@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import DadosProvider from '../../dados/DadosProvider'
@@ -39,6 +39,13 @@ function abrir() {
     </DadosProvider>,
   )
 }
+
+// O relógio fica parado em HOJE: senão, dias depois, a tarefa de "hoje"
+// passa de uma semana de atraso e vira "não realizada" (ver vencidas.js)
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(HOJE)
+})
 
 afterEach(() => {
   cleanup()
@@ -92,6 +99,7 @@ describe('AlertaPodeNao', () => {
 
   it('some sozinho depois de um tempo', async () => {
     vi.useFakeTimers()
+    vi.setSystemTime(HOJE)
     guardar([tarefa(2, 'Lista 3', '2026-11-19T23:59:00')])
     abrir()
 
@@ -104,6 +112,7 @@ describe('AlertaPodeNao', () => {
 
   it('um clique adianta a saída (sem sons ligados)', () => {
     vi.useFakeTimers()
+    vi.setSystemTime(HOJE)
     mudarPreferencia('sons', false)
     guardar([tarefa(2, 'Lista 3', '2026-11-19T23:59:00')])
     abrir()

@@ -29,10 +29,12 @@ export function ehNaoRealizada(status) {
   return status?.trim().toUpperCase() === 'NAO_REALIZADA'
 }
 
-export function ehAtrasada(item) {
+// `agora` só serve para quem precisa de outro momento (o relatório). Cuidado
+// ao passar direto num filter/some: o índice chegaria como `agora`.
+export function ehAtrasada(item, agora = new Date()) {
   if (!item?.prazo) return false
   if (ehConcluida(item.status) || ehNaoRealizada(item.status)) return false
-  return new Date(item.prazo) < new Date()
+  return new Date(item.prazo) < agora
 }
 
 export function categorizarEntrega(item) {

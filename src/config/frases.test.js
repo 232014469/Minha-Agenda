@@ -19,8 +19,8 @@ describe('fraseDoDia', () => {
     expect(indice(new Date(2026, 10, 18 + FRASES.length))).toBe(hoje)
   })
 
-  it('tem as 15 frases, cada uma com o seu grupo', () => {
-    expect(FRASES).toHaveLength(15)
+  it('tem as 17 frases, cada uma com o seu grupo', () => {
+    expect(FRASES).toHaveLength(17)
     expect(FRASES.every((frase) => frase.grupo && frase.texto)).toBe(true)
   })
 })

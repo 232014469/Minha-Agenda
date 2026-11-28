@@ -293,7 +293,7 @@ function dataPorExtenso(data) {
 export default function InicioPage() {
   const { materias, tarefas, semestre } = useDados()
   const resumo = resumirEntregas(tarefas)
-  const atrasadas = tarefas.filter(ehAtrasada).length
+  const atrasadas = tarefas.filter((tarefa) => ehAtrasada(tarefa)).length
   const agora = new Date()
 
   return (

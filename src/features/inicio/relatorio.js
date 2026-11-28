@@ -54,7 +54,7 @@ export function relatorioDeEntregas(tarefas, materias, agora = new Date()) {
   const naoRealizadas = tarefas.filter((tarefa) =>
     ehNaoRealizada(tarefa.status),
   ).length
-  const atrasadas = tarefas.filter((tarefa) => ehAtrasada(tarefa)).length
+  const atrasadas = tarefas.filter((tarefa) => ehAtrasada(tarefa, agora)).length
   const total = tarefas.length
 
   const comData = concluidas.filter(

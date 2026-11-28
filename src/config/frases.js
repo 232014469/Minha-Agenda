@@ -21,6 +21,11 @@ export const FRASES = [
   { grupo: '🧠', texto: 'Não desista, errado já tá dando faz tempo!' },
   { grupo: '🧠', texto: 'Não aceite sua feiura, vire padrão!' },
   {
+    grupo: '🧠',
+    texto:
+      'Se aceite, né? Não abuse também do se aceitar, porque às vezes pode ficar muito feio aí pros outros. Mas não se aceite 100% não, sempre dá pra melhorar, né?',
+  },
+  {
     grupo: '💅',
     texto:
       'Eu estou exercendo o meu direito. Está na lei que eu posso ser feia.',
@@ -52,6 +57,11 @@ export const FRASES = [
       'Busque a humilhação para não desistir. Vá atrás da pessoa e declare seu amor.',
   },
   { grupo: '🔊', texto: 'Não tenho marido nem dinheiro.' },
+  {
+    grupo: '🔊',
+    texto:
+      'Eu tenho que fazer minhas coisas, meu trabalho, não posso parar por causa desse seu filho. Essa criança vive doente. Eu nunca vi um filho que vive doente. Esse bebê... eu hein! Esse bebê é uma desgraça. Queima logo essa porra!',
+  },
 ]
 
 /** A frase do dia: troca à meia-noite (hora local) e segue a ordem da lista. */
