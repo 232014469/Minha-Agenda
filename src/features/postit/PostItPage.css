@@ -295,22 +295,31 @@
   font-weight: 900;
   line-height: 1;
   box-shadow: 0 1px 3px rgb(var(--sombra) / 0.3);
+  /* Todos pulsam na cor do selo; quanto mais urgente, mais rápido */
+  --pulso: #f6c453;
+
+  animation: postit-alerta-pulsa 2.4s ease-out infinite;
 }
 
 .postit-hoje .postit-alerta {
+  --pulso: #e8731c;
+
   background: #e8731c;
   color: #fff;
+  animation-duration: 2s;
 }
 
 .postit-atrasada .postit-alerta {
+  --pulso: var(--cor-alerta);
+
   background: var(--cor-alerta);
   color: #fff;
-  animation: postit-alerta-pulsa 1.6s ease-out infinite;
+  animation-duration: 1.6s;
 }
 
 @keyframes postit-alerta-pulsa {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cor-alerta) 60%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulso) 60%, transparent);
   }
 
   70%,
@@ -333,7 +342,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .postit-atrasada .postit-alerta {
+  .postit-alerta {
     animation: none;
   }
 }
