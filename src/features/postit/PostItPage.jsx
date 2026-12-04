@@ -12,7 +12,7 @@ import {
   ehConcluida,
   ehNaoRealizada,
 } from '../agenda/agendaUtils'
-import { formatarPrazoCurto } from '../inicio/inicioUtils'
+import { diasAte, formatarPrazoCurto } from '../inicio/inicioUtils'
 import './PostItPage.css'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
 
@@ -162,6 +162,16 @@ function PostIt({ tarefa, materia, area, colado, aoMover, aoEditar }) {
   // Editando: onde estava o post-it, para a janelinha sair dele
   const [editando, setEditando] = useState(null)
   const atrasada = ehAtrasada(tarefa)
+  // Só no que ainda está a fazer: atrasada, para hoje ou para amanhã ganha
+  // um selo de atenção (a atrasada, o mais forte)
+  const dias = area === 'atividades' ? diasAte(tarefa.prazo) : null
+  const urgencia = atrasada
+    ? 'atrasada'
+    : dias === 0
+      ? 'hoje'
+      : dias === 1
+        ? 'amanha'
+        : null
   function editar(evento) {
     // A janelinha é filha do post-it no React: cliques nela não reabrem
     if (evento.target.closest('.janela')) return
@@ -173,7 +183,9 @@ function PostIt({ tarefa, materia, area, colado, aoMover, aoEditar }) {
     <li
       className={`postit materia-cor-${materia?.cor ?? 'amarelo'}${
         atrasada ? ' postit-atrasado' : ''
-      }${colado ? ' postit-colado' : ''}`}
+      }${urgencia ? ` postit-urgente postit-${urgencia}` : ''}${
+        colado ? ' postit-colado' : ''
+      }`}
       draggable
       onDragStart={(evento) => {
         if (!evento.target.closest?.('.janela')) {
@@ -190,9 +202,25 @@ function PostIt({ tarefa, materia, area, colado, aoMover, aoEditar }) {
         <SeloAvaliativa tarefa={tarefa} />
         {tarefa.titulo}
       </p>
-      <p className={`postit-info${atrasada ? ' atrasada' : ''}`}>
-        {atrasada && <span aria-hidden="true">⚠ </span>}
-        {formatarPrazoCurto(tarefa.prazo).replace(', 23:59', '')}
+      {urgencia && (
+        <span
+          className="postit-alerta"
+          aria-hidden="true"
+          title={
+            {
+              atrasada: 'Atrasada',
+              hoje: 'Vence hoje',
+              amanha: 'Vence amanhã',
+            }[urgencia]
+          }
+        >
+          !
+        </span>
+      )}
+      <p className={`postit-info${urgencia ? ` ${urgencia}` : ''}`}>
+        {atrasada
+          ? 'Atrasada'
+          : formatarPrazoCurto(tarefa.prazo).replace(', 23:59', '')}
         {atrasada && <span className="postit-escondido">, atrasada</span>}
       </p>
       <span className="postit-mover">

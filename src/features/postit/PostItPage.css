@@ -266,6 +266,78 @@
   color: #fff;
 }
 
+/* Atenção: amanhã (amarelo), hoje (laranja) e atrasada (vermelho, o mais
+   forte, com contorno e o selo pulsando) */
+.postit-info.amanha {
+  background: #f6c453;
+  color: #4a3405;
+}
+
+.postit-info.hoje {
+  background: #e8731c;
+  color: #fff;
+}
+
+.postit-alerta {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 2px solid var(--cor-papel);
+  border-radius: 50%;
+  background: #f6c453;
+  color: #4a3405;
+  font-size: 0.65rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgb(var(--sombra) / 0.3);
+}
+
+.postit-hoje .postit-alerta {
+  background: #e8731c;
+  color: #fff;
+}
+
+.postit-atrasada .postit-alerta {
+  background: var(--cor-alerta);
+  color: #fff;
+  animation: postit-alerta-pulsa 1.6s ease-out infinite;
+}
+
+@keyframes postit-alerta-pulsa {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cor-alerta) 60%, transparent);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+.postit-hoje {
+  outline: 2px solid #e8731c;
+  outline-offset: 1px;
+}
+
+.postit.postit-atrasada {
+  outline: 2px solid var(--cor-alerta);
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--cor-alerta) 18%, transparent),
+    0 6px 12px -4px rgb(var(--sombra) / 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .postit-atrasada .postit-alerta {
+    animation: none;
+  }
+}
+
 /* Editar e mover: aparecem ao passar o mouse (no toque, sempre) */
 .postit-mover {
   position: absolute;
