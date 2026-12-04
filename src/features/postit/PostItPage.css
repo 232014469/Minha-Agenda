@@ -21,7 +21,7 @@
 .postit-pagina button:focus-visible,
 .postit-pagina select:focus-visible,
 .postit-pagina input:focus-visible {
-  outline: 3px solid var(--cor-lilas-escuro);
+  outline: 3px solid var(--tema);
   outline-offset: 2px;
 }
 
@@ -40,35 +40,253 @@
   list-style: none;
 }
 
-/* Todos do mesmo tamanho; o nome quebra só entre palavras, em até 3 linhas */
+/* Bloquinho de post-it de cada matéria: folhas empilhadas por baixo, o
+   nome inteiro (quebra só entre palavras) e um "+" de folha nova */
 .postit-bloco {
+  position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   box-sizing: border-box;
-  width: 7.75rem;
-  height: 4rem;
-  padding: 6px 8px;
+  width: 11rem;
+  height: 5rem;
+  padding: 10px 26px 8px 10px;
   border: 0;
-  border-radius: 2px 2px 8px 2px;
+  border-radius: 3px 3px 10px 3px;
   background: var(--painel-forte);
   box-shadow:
-    2px 2px 0 var(--painel-fundo),
-    4px 4px 0 var(--painel-forte),
-    4px 4px 6px rgb(var(--sombra) / 0.2);
+    3px 3px 0 var(--painel-fundo),
+    6px 6px 0 var(--painel-forte),
+    6px 7px 10px rgb(var(--sombra) / 0.18);
   color: var(--cor-texto);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
   text-align: left;
   cursor: grab;
+  transition: transform 0.15s;
+}
+
+.postit-bloco:hover {
+  transform: translateY(-2px) rotate(-1deg);
 }
 
 .postit-bloco-nome {
   display: -webkit-box;
   overflow: hidden;
   overflow-wrap: break-word;
+  hyphens: none;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.postit-bloco-mais {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(var(--vidro) / 0.6);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+/* Mural: Atividades ocupa a esquerda inteira; Concluídas e Não realizadas
+   ficam empilhadas à direita */
+.postit-areas {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.postit-area-atividades {
+  grid-row: span 2;
+}
+
+.postit-area {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 180px;
+  padding: 14px 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--cor-papel);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+/* Arrastando algo por cima: a área acende na cor do tema */
+.postit-area-alvo {
+  border: 2px dashed var(--tema);
+  background: color-mix(in srgb, var(--tema) 10%, var(--cor-papel));
+}
+
+.postit-grupos {
+  display: grid;
+  gap: 16px;
+}
+
+/* Cada matéria é uma fileira com o nome em cima */
+.postit-grupo {
+  display: grid;
+  gap: 8px;
+}
+
+.postit-grupo-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.postit-grupo-ponto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--painel-forte);
+}
+
+.postit-grupo-conta {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--painel-fundo);
+  font-size: 0.68rem;
+}
+
+.postit-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 6.5rem);
+  gap: 14px 12px;
+  margin: 0;
+  padding: 6px 4px 4px;
+  list-style: none;
+}
+
+/* Post-it: quadradinho com fita no alto, cantinho dobrado e um pouco torto */
+.postit {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
+  width: 6.5rem;
+  min-height: 6.5rem;
+  box-sizing: border-box;
+  padding: 12px 8px 6px;
+  border-radius: 2px 2px 14px 2px;
+  background:
+    linear-gradient(315deg, rgb(0 0 0 / 0.08) 0 7px, transparent 7px),
+    var(--painel-forte);
+  box-shadow:
+    0 1px 1px rgb(var(--sombra) / 0.12),
+    0 6px 12px -4px rgb(var(--sombra) / 0.28);
+  cursor: grab;
+  transform: rotate(-1.4deg);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.postit:nth-child(3n + 2) {
+  transform: rotate(1deg);
+}
+
+.postit:nth-child(3n) {
+  transform: rotate(-0.4deg);
+}
+
+.postit:hover {
+  z-index: 1;
+  box-shadow:
+    0 1px 1px rgb(var(--sombra) / 0.12),
+    0 12px 20px -6px rgb(var(--sombra) / 0.35);
+  transform: rotate(0deg) scale(1.04);
+}
+
+/* A fita que segura o post-it */
+.postit::before {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 34px;
+  height: 13px;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  content: '';
+  translate: -50% 0;
+  rotate: -3deg;
+}
+
+.postit-branco::before {
+  display: none;
+}
+
+/* Atrasado: fita avermelhada e a data em vermelho */
+.postit-atrasado::before {
+  background: color-mix(in srgb, var(--cor-alerta) 55%, rgb(255 255 255 / 0.4));
+}
+
+.postit-titulo {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.postit-info {
+  justify-self: start;
+  align-self: end;
+  margin: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(var(--vidro) / 0.5);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.postit-info.atrasada {
+  background: var(--cor-alerta);
+  color: #fff;
+}
+
+/* Editar e mover: aparecem ao passar o mouse (no toque, sempre) */
+.postit-mover {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: flex;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.postit:hover .postit-mover,
+.postit:focus-within .postit-mover {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .postit-mover {
+    position: static;
+    justify-content: flex-end;
+    margin: -2px -4px -4px 0;
+    opacity: 1;
+  }
 }
 
 .postit-bloco:active {
@@ -77,25 +295,6 @@
 
 .postit-bloco:hover {
   filter: brightness(0.97);
-}
-
-/* Áreas: Atividades e Concluídas grandes, Não realizadas menor */
-.postit-areas {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
-  gap: 12px;
-  align-items: stretch;
-}
-
-.postit-area {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  min-height: 200px;
-  padding: 12px 14px;
-  border: 1px dashed var(--cor-borda-forte);
-  border-radius: 14px;
-  background: var(--cor-papel);
 }
 
 .postit-area h2 span {
@@ -108,55 +307,9 @@
   background: var(--cor-apagada);
 }
 
-.postit-area-alvo {
-  border-color: var(--cor-lilas-escuro);
-  background: var(--cor-lilas-claro);
-}
-
 .postit-vazio {
   margin: 0;
   color: var(--cor-texto-suave);
-}
-
-.postit-grupos {
-  display: grid;
-  gap: 10px;
-}
-
-/* Cada fileira é uma matéria; uma linha fina separa uma da outra */
-.postit-grupos .postit-lista + .postit-lista {
-  padding-top: 12px;
-  border-top: 1px dashed var(--cor-borda);
-}
-
-.postit-lista {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 4.25rem);
-  gap: 10px;
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-}
-
-/* Post-it */
-.postit {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 3px;
-  width: 4.25rem;
-  min-height: 4.25rem;
-  box-sizing: border-box;
-  padding: 5px;
-  border-radius: 2px 2px 8px 2px;
-  background: var(--painel-forte);
-  box-shadow: 0 3px 6px rgb(var(--sombra) / 0.18);
-  cursor: grab;
-  transform: rotate(-1deg);
-}
-
-.postit:nth-child(even) {
-  transform: rotate(0.8deg);
 }
 
 .postit-area-concluidas .postit,
@@ -166,10 +319,6 @@
 
 .postit-area-concluidas .postit-titulo {
   text-decoration: line-through;
-}
-
-.postit-atrasado {
-  outline: 2px solid var(--cor-alerta);
 }
 
 .postit-escondido {
@@ -189,34 +338,6 @@
   color: var(--painel-destaque);
   font-size: 0.8rem;
   font-weight: 700;
-}
-
-.postit-titulo {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  font-size: 0.7rem;
-  font-weight: 700;
-  line-height: 1.15;
-  overflow-wrap: break-word;
-  hyphens: auto;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.postit-info {
-  margin: 0;
-  font-size: 0.66rem;
-}
-
-.postit-info strong {
-  color: var(--cor-alerta);
-}
-
-.postit-mover {
-  display: flex;
-  justify-content: flex-end;
-  margin: auto -3px -3px 0;
 }
 
 .postit-editar {
@@ -367,11 +488,14 @@
 
 @media (max-width: 1000px) {
   .postit-areas {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .postit-area-naorealizadas {
-    grid-column: 1 / -1;
+  .postit-area-atividades {
+    grid-row: auto;
+  }
+
+  .postit-area {
     min-height: 0;
   }
 }
@@ -381,6 +505,35 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Blocos dois a dois, ocupando a largura */
+  .postit-blocos ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+
+  .postit-bloco {
+    width: 100%;
+    height: 4.5rem;
+    font-size: 0.68rem;
+  }
+
+  /* Post-its um pouco menores: três por fileira */
+  .postit-lista {
+    grid-template-columns: repeat(auto-fill, 5.6rem);
+    gap: 12px 10px;
+  }
+
+  .postit {
+    width: 5.6rem;
+    min-height: 5.6rem;
+    padding: 11px 7px 5px;
+  }
+
+  .postit-titulo {
+    font-size: 0.64rem;
+  }
+
   .postit-area {
     min-height: 0;
   }
@@ -388,7 +541,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .postit,
-  .postit:nth-child(even) {
+  .postit:nth-child(3n + 2),
+  .postit:nth-child(3n),
+  .postit:hover {
     transform: none;
   }
 }

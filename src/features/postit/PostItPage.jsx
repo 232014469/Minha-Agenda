@@ -190,10 +190,10 @@ function PostIt({ tarefa, materia, area, colado, aoMover, aoEditar }) {
         <SeloAvaliativa tarefa={tarefa} />
         {tarefa.titulo}
       </p>
-      <p className="postit-info">
+      <p className={`postit-info${atrasada ? ' atrasada' : ''}`}>
+        {atrasada && <span aria-hidden="true">⚠ </span>}
         {formatarPrazoCurto(tarefa.prazo).replace(', 23:59', '')}
-        {atrasada && <strong> !</strong>}
-        {atrasada && <span className="postit-escondido">atrasada</span>}
+        {atrasada && <span className="postit-escondido">, atrasada</span>}
       </p>
       <span className="postit-mover">
         <button
@@ -329,6 +329,9 @@ export default function PostItPage() {
                 title={materia.nome}
               >
                 <span className="postit-bloco-nome">{materia.nome}</span>
+                <span className="postit-bloco-mais" aria-hidden="true">
+                  +
+                </span>
               </button>
             </li>
           ))}
@@ -388,42 +391,53 @@ export default function PostItPage() {
                 <div className="postit-grupos">
                   {grupos.map(
                     ({ materia, rascunhos: brancos, tarefas: dela }) => (
-                      <ul
+                      <div
                         key={materia.id}
-                        className="postit-lista"
-                        aria-label={`${area.titulo}: ${materia.nome}`}
+                        className={`postit-grupo materia-cor-${materia.cor}`}
                       >
-                        {brancos.map((rascunho) => (
-                          <PostItEmBranco
-                            key={`r${rascunho.chave}`}
-                            rascunho={rascunho}
-                            materia={materia}
-                            aoSalvar={(tarefa) => {
-                              setColadoDesde(Date.now())
-                              adicionarTarefa(tarefa)
-                              tirarRascunho(rascunho.chave)
-                            }}
-                            aoDescartar={() => tirarRascunho(rascunho.chave)}
-                          />
-                        ))}
-                        {dela.map((tarefa) => (
-                          <PostIt
-                            key={tarefa.id}
-                            tarefa={tarefa}
-                            materia={materia}
-                            area={area.chave}
-                            colado={
-                              coladoDesde !== null &&
-                              (tarefa.alteradoEm ?? 0) >= coladoDesde
-                            }
-                            aoMover={(destino) => mover(tarefa, destino)}
-                            aoEditar={(campos) => {
-                              setColadoDesde(Date.now())
-                              editarTarefa(tarefa.id, campos)
-                            }}
-                          />
-                        ))}
-                      </ul>
+                        <p className="postit-grupo-nome" aria-hidden="true">
+                          <span className="postit-grupo-ponto" />
+                          {materia.nome}
+                          <span className="postit-grupo-conta">
+                            {dela.length}
+                          </span>
+                        </p>
+                        <ul
+                          className="postit-lista"
+                          aria-label={`${area.titulo}: ${materia.nome}`}
+                        >
+                          {brancos.map((rascunho) => (
+                            <PostItEmBranco
+                              key={`r${rascunho.chave}`}
+                              rascunho={rascunho}
+                              materia={materia}
+                              aoSalvar={(tarefa) => {
+                                setColadoDesde(Date.now())
+                                adicionarTarefa(tarefa)
+                                tirarRascunho(rascunho.chave)
+                              }}
+                              aoDescartar={() => tirarRascunho(rascunho.chave)}
+                            />
+                          ))}
+                          {dela.map((tarefa) => (
+                            <PostIt
+                              key={tarefa.id}
+                              tarefa={tarefa}
+                              materia={materia}
+                              area={area.chave}
+                              colado={
+                                coladoDesde !== null &&
+                                (tarefa.alteradoEm ?? 0) >= coladoDesde
+                              }
+                              aoMover={(destino) => mover(tarefa, destino)}
+                              aoEditar={(campos) => {
+                                setColadoDesde(Date.now())
+                                editarTarefa(tarefa.id, campos)
+                              }}
+                            />
+                          ))}
+                        </ul>
+                      </div>
                     ),
                   )}
                 </div>
