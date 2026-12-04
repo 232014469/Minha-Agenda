@@ -1,0 +1,220 @@
+/* Painel de faltas e notas (PainelDeFaltas.jsx), na JanelaNaPagina */
+.janela.painel-faltas {
+  display: grid;
+  gap: 16px;
+  max-height: 88vh;
+  padding: 22px 24px;
+  border-radius: 18px;
+  background: var(--cor-papel);
+  box-shadow: 0 16px 44px rgb(0 0 0 / 0.25);
+  color: var(--cor-texto);
+}
+
+.painel-faltas-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.painel-faltas-topo h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.painel-faltas-topo p {
+  margin: 2px 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+}
+
+.painel-faltas-fechar {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cor-hover);
+  color: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Números de cima, na cor do tema como o cartão */
+.painel-faltas-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.painel-faltas-numeros div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tema) 16%, var(--cor-papel));
+}
+
+.painel-faltas-numeros div.alerta {
+  background: color-mix(in srgb, var(--cor-alerta) 14%, var(--cor-papel));
+}
+
+.painel-faltas-numeros dt {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+}
+
+.painel-faltas-numeros dd {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+}
+
+.painel-faltas-numeros small {
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+}
+
+/* Avisos */
+.painel-faltas-avisos {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel-faltas-avisos li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-left: 4px solid var(--cor-amarelo);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cor-amarelo) 14%, var(--cor-papel));
+  font-size: 0.82rem;
+}
+
+.painel-faltas-avisos li.gravidade-2,
+.painel-faltas-avisos li.gravidade-3 {
+  border-left-color: var(--cor-alerta);
+  background: color-mix(in srgb, var(--cor-alerta) 10%, var(--cor-papel));
+}
+
+.painel-faltas-avisos li.gravidade-3 {
+  font-weight: 700;
+}
+
+/* Cada matéria */
+.painel-faltas-materias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel-faltas-materia {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--painel-fundo);
+  box-shadow: inset 4px 0 0 var(--painel-forte);
+}
+
+.painel-faltas-materia.risco {
+  outline: 2px solid color-mix(in srgb, var(--cor-alerta) 60%, transparent);
+}
+
+.painel-faltas-cabeca {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.painel-faltas-cabeca a {
+  color: var(--cor-texto);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.painel-faltas-cabeca a:hover {
+  text-decoration: underline;
+}
+
+.painel-faltas-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.painel-faltas-botoes {
+  display: flex;
+  gap: 4px;
+}
+
+.painel-faltas-botoes button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 50%;
+  background: rgb(var(--vidro) / 0.6);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.painel-faltas-botoes button:hover:not(:disabled) {
+  border-color: var(--cor-texto);
+}
+
+.painel-faltas-botoes button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.painel-faltas-detalhes {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.painel-faltas-detalhes div {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 6px;
+}
+
+.painel-faltas-detalhes dt {
+  color: var(--cor-texto-suave);
+}
+
+.painel-faltas-detalhes dd {
+  margin: 0;
+}
+
+@media (max-width: 500px) {
+  .janela.painel-faltas {
+    padding: 18px 16px;
+  }
+
+  .painel-faltas-numeros dd {
+    font-size: 1.2rem;
+  }
+
+  .painel-faltas-detalhes div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

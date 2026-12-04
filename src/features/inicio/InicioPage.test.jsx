@@ -160,6 +160,25 @@ describe('Dashboard com dados', () => {
     expect(within(cartao).getByText('Prova 1')).toBeInTheDocument()
   })
 
+  it('abre o painel de faltas e notas e tira uma falta por lá', () => {
+    abrir()
+
+    fireEvent.click(screen.getByRole('button', { name: '+1 falta em Cálculo' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ver o painel de faltas e notas' }),
+    )
+
+    const painel = screen.getByRole('dialog', { name: 'Faltas e notas' })
+
+    expect(within(painel).getByText('Faltas no semestre')).toBeInTheDocument()
+    fireEvent.click(
+      within(painel).getByRole('button', { name: '−1 falta em Cálculo' }),
+    )
+    expect(
+      within(painel).getByRole('button', { name: '−1 falta em Cálculo' }),
+    ).toBeDisabled()
+  })
+
   it('abre o painel de provas pelo cartão amarelo', () => {
     abrir()
 

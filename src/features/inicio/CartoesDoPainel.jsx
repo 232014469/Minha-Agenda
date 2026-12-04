@@ -15,6 +15,7 @@ import {
   textoDosDias,
 } from './inicioUtils'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
+import PainelDeFaltas from './PainelDeFaltas'
 import PainelDeProvas from './PainelDeProvas'
 import { panoramaDeProvas } from './provas'
 import { aulasDoDia } from '../grade/horarios'
@@ -65,18 +66,47 @@ export function CartaoFaltas({ agora = new Date() }) {
   const aulasDeHoje = aulasDoDia(materias, agora)
   const aulaDe = (materia) =>
     aulasDeHoje.find((aula) => aula.materia.id === materia.id)
+  // Aberto: onde estava o cartão, para o painel sair dele (fechado: null)
+  const [painel, setPainel] = useState(null)
 
   return (
     <section
-      className="inicio-caixa inicio-faltas"
+      className={`inicio-caixa inicio-faltas${materias.length ? ' inicio-faltas-clicavel' : ''}`}
       aria-labelledby="faltas-painel-titulo"
+      onClick={(evento) => {
+        if (
+          materias.length &&
+          !evento.target.closest(
+            '.janela-fundo, a, button:not(.inicio-ampliar)',
+          )
+        ) {
+          setPainel(evento.currentTarget.getBoundingClientRect())
+        }
+      }}
     >
       <div className="inicio-caixa-topo">
         <h2 id="faltas-painel-titulo">Faltas e notas</h2>
         <span className="inicio-dica" title="Cada +1 é um encontro de 2 h">
           +1 = 2 h de falta
         </span>
+        {materias.length > 0 && (
+          <button
+            type="button"
+            className="inicio-ampliar"
+            aria-label="Ver o painel de faltas e notas"
+            title="Ver tudo de faltas e notas"
+          >
+            ⤢
+          </button>
+        )}
       </div>
+      {painel && (
+        <PainelDeFaltas
+          origem={painel}
+          agora={agora}
+          aoFechar={() => setPainel(null)}
+        />
+      )}
 
       {materias.length === 0 ? (
         <EstadoVazio mensagem="Cadastre as matérias para acompanhar as faltas." />
