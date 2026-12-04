@@ -15,6 +15,8 @@ import {
   textoDosDias,
 } from './inicioUtils'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
+import PainelDeProvas from './PainelDeProvas'
+import { panoramaDeProvas } from './provas'
 import { MEDIA_PARA_PASSAR, calcularNotas, formatarNota } from '../notas/notas'
 
 /** A linha de notas de uma matéria no cartão: menção, média e o que falta. */
@@ -103,19 +105,49 @@ export function CartaoFaltas() {
 
 /** Contagem regressiva para a próxima prova. */
 export function CartaoProva({ agora = new Date() }) {
-  const { tarefas, materias } = useDados()
+  const { tarefas, materias, semestre } = useDados()
   const prova = proximaProva(tarefas, agora)
   const materia = prova && materias.find((item) => item.id === prova.materiaId)
   const dias = prova ? diasAte(prova.prazo, agora) : null
+  const { alertas } = panoramaDeProvas(tarefas, materias, agora)
+  // Aberto: onde estava o cartão, para o painel sair dele (fechado: null)
+  const [painel, setPainel] = useState(null)
 
   return (
     <section
-      className={`inicio-caixa inicio-prova${dias !== null && dias <= 2 ? ' inicio-prova-perto' : ''}`}
+      className={`inicio-caixa inicio-prova${dias !== null && dias <= 2 ? ' inicio-prova-perto' : ''}${prova ? ' inicio-prova-clicavel' : ''}`}
       aria-labelledby="prova-titulo"
+      onClick={(evento) => {
+        if (prova && !evento.target.closest('.janela-fundo, a')) {
+          setPainel(evento.currentTarget.getBoundingClientRect())
+        }
+      }}
     >
-      <h2 id="prova-titulo">Próxima prova</h2>
+      <div className="inicio-caixa-topo">
+        <h2 id="prova-titulo">Próxima prova</h2>
+        {prova && (
+          <button
+            type="button"
+            className="inicio-ampliar"
+            aria-label="Ver o painel de provas"
+            title="Ver todas as provas e avisos"
+          >
+            ⤢
+          </button>
+        )}
+      </div>
+      {painel && (
+        <PainelDeProvas
+          tarefas={tarefas}
+          materias={materias}
+          semestre={semestre}
+          origem={painel}
+          agora={agora}
+          aoFechar={() => setPainel(null)}
+        />
+      )}
       {prova ? (
-        <Link to={`/materias/${prova.materiaId}`} className="inicio-prova-link">
+        <div className="inicio-prova-link">
           <span className="inicio-prova-quando">{textoDosDias(dias)}</span>
           <strong>
             <SeloAvaliativa tarefa={prova} />
@@ -123,7 +155,12 @@ export function CartaoProva({ agora = new Date() }) {
           </strong>
           <span>{materia?.nome}</span>
           <small>{formatarPrazoCurto(prova.prazo, agora)}</small>
-        </Link>
+          {alertas.length > 0 && (
+            <span className="inicio-prova-avisos">
+              ⚠ {alertas.length} {alertas.length === 1 ? 'aviso' : 'avisos'}
+            </span>
+          )}
+        </div>
       ) : (
         <p className="inicio-dica">
           Nenhuma prova marcada. <Link to="/agenda">Lançar na Agenda →</Link>

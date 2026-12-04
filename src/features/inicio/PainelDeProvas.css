@@ -1,0 +1,201 @@
+/* Painel de provas (PainelDeProvas.jsx), na JanelaNaPagina, nas cores do
+   cartão amarelo de onde ele sai */
+.janela.painel-provas {
+  display: grid;
+  gap: 16px;
+  max-height: 88vh;
+  padding: 22px 24px;
+  border-radius: 18px;
+  background: var(--cor-papel);
+  box-shadow: 0 16px 44px rgb(0 0 0 / 0.25);
+  color: var(--cor-texto);
+}
+
+.painel-provas h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.painel-provas-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.painel-provas-topo h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.painel-provas-topo p {
+  margin: 2px 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+}
+
+.painel-provas-fechar {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cor-hover);
+  color: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.painel-provas-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.painel-provas-numeros div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--cor-amarelo-claro);
+}
+
+.painel-provas-numeros dt {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+}
+
+.painel-provas-numeros dd {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+}
+
+/* Avisos */
+.painel-provas-alertas {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel-provas-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-left: 4px solid var(--cor-amarelo);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cor-amarelo) 14%, var(--cor-papel));
+}
+
+.painel-provas-alerta > span:last-child {
+  display: grid;
+  gap: 1px;
+}
+
+.painel-provas-alerta strong {
+  font-size: 0.85rem;
+}
+
+.painel-provas-alerta small {
+  color: var(--cor-texto-suave);
+  font-size: 0.76rem;
+}
+
+/* Duas provas no mesmo dia é o aviso mais sério */
+.painel-provas-mesmo-dia {
+  border-left-color: var(--cor-alerta);
+  background: color-mix(in srgb, var(--cor-alerta) 10%, var(--cor-papel));
+}
+
+.painel-provas-tranquilo {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+}
+
+/* Linha do tempo das provas, um dia por item */
+.painel-provas-dias {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel-provas-dia {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 4px 12px;
+}
+
+.painel-provas-data {
+  display: grid;
+  align-content: start;
+  font-size: 0.82rem;
+}
+
+.painel-provas-data span {
+  color: var(--cor-texto-suave);
+  font-size: 0.74rem;
+}
+
+.painel-provas-data span.perto {
+  color: var(--cor-alerta);
+  font-weight: 700;
+}
+
+.painel-provas-dia > ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel-provas-prova {
+  display: grid;
+  gap: 1px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--painel-fundo);
+  box-shadow: inset 4px 0 0 var(--painel-forte);
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.painel-provas-prova:hover {
+  box-shadow:
+    inset 4px 0 0 var(--painel-forte),
+    0 2px 8px rgb(var(--sombra) / 0.14);
+}
+
+.painel-provas-prova span {
+  color: var(--cor-texto-suave);
+  font-size: 0.76rem;
+}
+
+.painel-provas-junto {
+  grid-column: 2;
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.76rem;
+}
+
+@media (max-width: 500px) {
+  .janela.painel-provas {
+    padding: 18px 16px;
+  }
+
+  .painel-provas-dia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .painel-provas-junto {
+    grid-column: 1;
+  }
+}

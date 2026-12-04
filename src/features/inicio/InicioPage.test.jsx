@@ -160,6 +160,21 @@ describe('Dashboard com dados', () => {
     expect(within(cartao).getByText('Prova 1')).toBeInTheDocument()
   })
 
+  it('abre o painel de provas pelo cartão amarelo', () => {
+    abrir()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ver o painel de provas' }),
+    )
+
+    const painel = screen.getByRole('dialog', { name: 'Provas' })
+
+    expect(
+      within(painel).getByRole('heading', { name: 'Próximas provas' }),
+    ).toBeInTheDocument()
+    expect(within(painel).getByText('Prova 1')).toBeInTheDocument()
+  })
+
   it('registra falta pelo Dashboard e mostra quanto ainda pode faltar', () => {
     abrir()
 

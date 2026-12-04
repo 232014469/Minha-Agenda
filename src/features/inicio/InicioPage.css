@@ -168,6 +168,17 @@
 }
 
 /* Próxima prova */
+.inicio-prova .inicio-prova-link span.inicio-prova-avisos {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(var(--vidro) / 0.6);
+  color: var(--cor-alerta);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 .inicio-prova-link {
   display: grid;
   gap: 2px;
@@ -586,12 +597,14 @@
 
 /* O cartão da semana abre o mês ampliado ao clicar. */
 .inicio-semana-cartao,
-.inicio-progresso-clicavel {
+.inicio-progresso-clicavel,
+.inicio-prova-clicavel {
   cursor: pointer;
 }
 
 .inicio-semana-cartao:hover,
-.inicio-progresso-clicavel:hover {
+.inicio-progresso-clicavel:hover,
+.inicio-prova-clicavel:hover {
   box-shadow: 0 4px 14px rgb(var(--sombra) / 0.12);
 }
 
