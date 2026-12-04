@@ -94,8 +94,7 @@
 /* Painel das Configurações e janelas que abrem por cima: mais embaçados,
    para o texto ficar legível */
 :root[data-vidro] .config-painel,
-:root[data-vidro] .agenda-dia-janela,
-:root[data-vidro] .inicio-mes-janela {
+:root[data-vidro] .agenda-dia-janela {
   border: 1px solid var(--vidro-borda);
   box-shadow:
     var(--vidro-relevo),
@@ -107,10 +106,6 @@
 :root[data-vidro] .config-painel,
 :root[data-vidro] .agenda-dia-janela {
   background: rgb(var(--vidro) / 0.55);
-}
-
-:root[data-vidro] .inicio-mes-janela {
-  background: color-mix(in srgb, var(--cor-lilas) 60%, transparent);
 }
 
 /* Celular: a barra flutuante de baixo, de vidro claro */
