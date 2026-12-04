@@ -145,4 +145,14 @@ describe('Cor da matéria', () => {
       screen.queryByRole('heading', { name: 'Fluxograma' }),
     ).not.toBeInTheDocument()
   })
+
+  it('mostra o sol ao escolher o semestre de verão (final .4)', () => {
+    abrir()
+
+    expect(screen.queryByText('☀️ Verão')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Semestre'), {
+      target: { value: '2026.4' },
+    })
+    expect(screen.getByText('☀️ Verão')).toBeInTheDocument()
+  })
 })

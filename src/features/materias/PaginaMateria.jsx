@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { nomeDoSemestre } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
 import BarraProgresso from '../../shared/components/BarraProgresso'
 import BarraDeFaltas from '../faltas/BarraDeFaltas'
@@ -186,7 +187,9 @@ function DetalhesDaMateria({ id }) {
         <div className="materia-topo-titulo">
           <h1>{materia.nome}</h1>
           <div className="materia-etiquetas">
-            {materia.periodo && <span>Semestre {materia.periodo}</span>}
+            {materia.periodo && (
+              <span>Semestre {nomeDoSemestre(materia.periodo)}</span>
+            )}
             <span>{faltas.carga} h</span>
           </div>
         </div>

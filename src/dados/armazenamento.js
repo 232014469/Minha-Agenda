@@ -58,9 +58,15 @@ export function semestreDaData(data = new Date()) {
   return `${data.getFullYear()}.${data.getMonth() < 6 ? 1 : 2}`
 }
 
-/** Como o semestre aparece na tela. Matéria sem período fica em "Sem semestre". */
+/** Semestre de verão da UnB (jan/fev, depois do 2º): no SIGAA, "2026.4". */
+export function ehVerao(semestre) {
+  return /^\d{4}\.4$/.test(String(semestre ?? '').trim())
+}
+
+/** Como o semestre aparece na tela. Matéria sem período fica em "Sem semestre"; o verão ganha um sol. */
 export function nomeDoSemestre(semestre) {
-  return semestre ? semestre : 'Sem semestre'
+  if (!semestre) return 'Sem semestre'
+  return ehVerao(semestre) ? `${semestre} ☀️` : semestre
 }
 
 const texto = (valor) => typeof valor === 'string'

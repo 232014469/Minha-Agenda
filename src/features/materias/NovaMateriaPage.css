@@ -137,3 +137,31 @@
     animation: none;
   }
 }
+
+/* Semestre de verão (final .4): um sol ao lado do rótulo */
+.materias-rotulo-semestre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.materias-verao {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #f5b82e 30%, var(--cor-papel));
+  font-size: 0.72rem;
+  animation: materias-verao-surge 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes materias-verao-surge {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .materias-verao {
+    animation: none;
+  }
+}

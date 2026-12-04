@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  ehVerao,
+  nomeDoSemestre,
   CHAVE,
   CORES,
   DADOS_VAZIOS,
@@ -210,5 +212,15 @@ describe('proximoId', () => {
 
     expect(ids.size).toBeGreaterThan(150)
     expect([...ids].every(Number.isSafeInteger)).toBe(true)
+  })
+})
+
+describe('semestre de verão', () => {
+  it('reconhece o final .4 e mostra um sol', () => {
+    expect(ehVerao('2026.4')).toBe(true)
+    expect(ehVerao('2026.2')).toBe(false)
+    expect(nomeDoSemestre('2026.4')).toBe('2026.4 ☀️')
+    expect(nomeDoSemestre('2026.2')).toBe('2026.2')
+    expect(nomeDoSemestre('')).toBe('Sem semestre')
   })
 })

@@ -7,11 +7,15 @@ import {
 const percentual = (parte, total) =>
   total > 0 ? Math.round((parte / total) * 100) : 0
 
-/** "2026.2" + 3 semestres → "2028.1". */
+/**
+ * "2026.2" + 3 semestres → "2028.1". O verão ("2026.4", entre o 2026.2 e o
+ * 2027.1) não conta como semestre: soma a partir do 2026.2.
+ */
 export function somarSemestres(semestre, quantos) {
-  const [ano, periodo] = String(semestre).split('.').map(Number)
+  const [ano, lido] = String(semestre).split('.').map(Number)
+  const periodo = lido === 4 ? 2 : lido
 
-  if (!ano || !periodo) return null
+  if (!ano || !(periodo === 1 || periodo === 2)) return null
 
   const indice = ano * 2 + (periodo - 1) + quantos
 

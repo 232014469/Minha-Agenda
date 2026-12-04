@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { CORES, nomeDoSemestre } from '../../dados/armazenamento'
+import { CORES, ehVerao, nomeDoSemestre } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
 import SeletorCor from '../../shared/components/SeletorCor'
 import '../../shared/secao.css'
@@ -144,11 +144,16 @@ export default function NovaMateriaPage() {
             />
           </label>
           <label>
-            Semestre
+            <span className="materias-rotulo-semestre">
+              Semestre
+              {ehVerao(periodo) && (
+                <span className="materias-verao">☀️ Verão</span>
+              )}
+            </span>
             <input
               type="text"
               value={periodo}
-              placeholder="2026.2"
+              placeholder="2026.2 (verão: 2026.4)"
               maxLength={20}
               onChange={(evento) => setPeriodo(evento.target.value)}
             />

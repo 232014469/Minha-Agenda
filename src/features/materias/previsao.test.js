@@ -34,6 +34,8 @@ describe('somarSemestres', () => {
     expect(somarSemestres('2026.2', 1)).toBe('2027.1')
     expect(somarSemestres('2026.2', 3)).toBe('2028.1')
     expect(somarSemestres('', 1)).toBeNull()
+    // O verão (2026.4) fica entre o 2026.2 e o 2027.1
+    expect(somarSemestres('2026.4', 1)).toBe('2027.1')
   })
 })
 
