@@ -16,6 +16,7 @@ import {
 } from '../shared/gatinhos/gatos'
 import { useSincronizacao } from '../sync/useSincronizacao'
 import { encerrarAtrasadas } from './vencidas'
+import { camposDaTurma, materiaDaTurma } from '../features/grade/turmas'
 
 // Quando o item mudou, para a sincronização saber qual versão é a mais nova.
 const agora = () => Date.now()
@@ -136,6 +137,51 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
     },
     [],
   )
+
+  /**
+   * Grade do SIGAA (ver features/grade): cada turma atualiza a matéria do
+   * semestre que já existe (horários, sala, código e carga; o nome e a cor
+   * ficam) ou vira uma matéria nova. Passa a mostrar esse semestre.
+   */
+  const importarGrade = useCallback((periodo, turmas) => {
+    setDados((atuais) => {
+      const materias = [...atuais.materias]
+
+      for (const turma of turmas) {
+        const existente = materiaDaTurma(materias, turma, periodo)
+
+        if (existente) {
+          const indice = materias.indexOf(existente)
+
+          materias[indice] = {
+            ...existente,
+            ...camposDaTurma(turma),
+            alteradoEm: agora(),
+          }
+        } else {
+          const usadas = new Set(
+            materias
+              .filter((materia) => materia.periodo === periodo)
+              .map((materia) => materia.cor),
+          )
+
+          materias.push({
+            id: proximoId(materias),
+            nome: turma.nome,
+            periodo,
+            cor:
+              CORES.find((cor) => !usadas.has(cor)) ??
+              CORES[materias.length % CORES.length],
+            ...camposDaTurma(turma),
+            criadaEm: agora(),
+            alteradoEm: agora(),
+          })
+        }
+      }
+
+      return { ...atuais, semestre: periodo, materias }
+    })
+  }, [])
 
   const removerMateria = useCallback((id) => {
     setDados((atuais) => ({
@@ -333,6 +379,7 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       definirCargaHoraria,
       ajustarNotasDaMateria,
       adicionarMateria,
+      importarGrade,
       removerMateria,
       adicionarTarefa,
       alterarStatus,
@@ -356,6 +403,7 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       definirCargaHoraria,
       ajustarNotasDaMateria,
       adicionarMateria,
+      importarGrade,
       removerMateria,
       adicionarTarefa,
       alterarStatus,

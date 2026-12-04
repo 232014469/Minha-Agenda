@@ -17,6 +17,7 @@ import {
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
 import PainelDeProvas from './PainelDeProvas'
 import { panoramaDeProvas } from './provas'
+import { aulasDoDia } from '../grade/horarios'
 import { MEDIA_PARA_PASSAR, calcularNotas, formatarNota } from '../notas/notas'
 
 /** A linha de notas de uma matéria no cartão: menção, média e o que falta. */
@@ -58,8 +59,12 @@ function ResumoDeNotas({ materia, tarefas }) {
  * Faltas e notas de cada matéria do semestre, com "+1 falta" direto daqui.
  * A linha de notas só aparece quando a matéria tem avaliações.
  */
-export function CartaoFaltas() {
+export function CartaoFaltas({ agora = new Date() }) {
   const { materias, tarefas, registrarFalta } = useDados()
+  // Aulas de hoje (da grade do SIGAA): o +1 fica à mão nessas matérias
+  const aulasDeHoje = aulasDoDia(materias, agora)
+  const aulaDe = (materia) =>
+    aulasDeHoje.find((aula) => aula.materia.id === materia.id)
 
   return (
     <section
@@ -77,26 +82,39 @@ export function CartaoFaltas() {
         <EstadoVazio mensagem="Cadastre as matérias para acompanhar as faltas." />
       ) : (
         <ul className="inicio-faltas-lista">
-          {materias.map((materia) => (
-            <li key={materia.id}>
-              <Link
-                to={`/materias/${materia.id}`}
-                className="inicio-faltas-link"
-              >
-                <BarraDeFaltas materia={materia} />
-                <ResumoDeNotas materia={materia} tarefas={tarefas} />
-              </Link>
-              <button
-                type="button"
-                className="inicio-faltas-mais"
-                aria-label={`+1 falta em ${materia.nome}`}
-                title={`+1 falta (${HORAS_POR_ENCONTRO} h)`}
-                onClick={() => registrarFalta(materia.id, HORAS_POR_ENCONTRO)}
-              >
-                +1
-              </button>
-            </li>
-          ))}
+          {materias.map((materia) => {
+            const aula = aulaDe(materia)
+
+            return (
+              <li key={materia.id}>
+                <Link
+                  to={`/materias/${materia.id}`}
+                  className="inicio-faltas-link"
+                >
+                  <BarraDeFaltas materia={materia} />
+                  <ResumoDeNotas materia={materia} tarefas={tarefas} />
+                  {aula && (
+                    <span className="inicio-faltas-aula">
+                      Aula hoje · {aula.inicio}–{aula.fim}
+                    </span>
+                  )}
+                </Link>
+                <button
+                  type="button"
+                  className={`inicio-faltas-mais${aula ? ' com-aula' : ''}`}
+                  aria-label={`+1 falta em ${materia.nome}`}
+                  title={
+                    aula
+                      ? `Faltou na aula de hoje (${aula.inicio})? +1 falta (${HORAS_POR_ENCONTRO} h)`
+                      : `+1 falta (${HORAS_POR_ENCONTRO} h)`
+                  }
+                  onClick={() => registrarFalta(materia.id, HORAS_POR_ENCONTRO)}
+                >
+                  +1
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>

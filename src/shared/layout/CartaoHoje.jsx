@@ -5,6 +5,7 @@ import {
   proximasTarefas,
   textoDosDias,
 } from '../../features/inicio/inicioUtils'
+import { aulasDoDia } from '../../features/grade/horarios'
 import './CartaoHoje.css'
 
 const SEMANA = [
@@ -50,9 +51,10 @@ function quando(tarefa, agora) {
 }
 
 /**
- * Cartão "Hoje": o dia em destaque (dia da semana, número e mês) e a próxima
+ * Cartão "Hoje": o dia em destaque (dia da semana, número e mês), a próxima
  * entrega pendente com quanto falta (a atrasada aparece primeiro, em
- * vermelho). Atualiza sozinho a cada minuto, inclusive na virada do dia. No
+ * vermelho) e, com a grade do SIGAA importada, a aula de agora ou a próxima
+ * do dia. Atualiza sozinho a cada minuto, inclusive na virada do dia. No
  * celular, `compacto`, vira uma faixa em cima do título.
  */
 export default function CartaoHoje({ compacto = false }) {
@@ -66,6 +68,17 @@ export default function CartaoHoje({ compacto = false }) {
   }, [])
 
   const [proxima] = proximasTarefas(tarefas, materias, 1)
+  // Aula de agora ou a próxima de hoje (da grade do SIGAA)
+  const minutosAgora = agora.getHours() * 60 + agora.getMinutes()
+  const emMinutos = (hora) => {
+    const [h, m] = hora.split(':').map(Number)
+
+    return h * 60 + m
+  }
+  const aula = aulasDoDia(materias, agora).find(
+    (item) => emMinutos(item.fim) > minutosAgora,
+  )
+  const aulaAgora = aula && emMinutos(aula.inicio) <= minutosAgora
 
   if (compacto) {
     return (
@@ -117,6 +130,18 @@ export default function CartaoHoje({ compacto = false }) {
           <strong className="hoje-tarefa">Nada pendente 🎉</strong>
         )}
       </div>
+      {aula && (
+        <div className="hoje-proxima hoje-aula">
+          <span className="hoje-rotulo">
+            {aulaAgora ? 'Aula agora' : 'Próxima aula'}
+          </span>
+          <strong className="hoje-tarefa">{aula.materia.nome}</strong>
+          <span className="hoje-falta">
+            {aulaAgora ? `até ${aula.fim}` : `às ${aula.inicio}`}
+            {aula.materia.local && ` · ${aula.materia.local}`}
+          </span>
+        </div>
+      )}
     </section>
   )
 }

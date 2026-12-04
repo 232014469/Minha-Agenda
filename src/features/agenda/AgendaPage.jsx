@@ -29,6 +29,7 @@ import {
 import '../../shared/cores.css'
 import './AgendaPage.css'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
+import GradeDaSemana from '../grade/GradeDaSemana'
 
 const DIAS_DA_SEMANA = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM']
 const DIAS_POR_EXTENSO = [
@@ -778,7 +779,7 @@ export default function AgendaPage() {
 
   const conteudo = (
     <div
-      className={`agenda-grade${vista === 'quadro' ? ' agenda-grade-quadro' : ''}`}
+      className={`agenda-grade${vista === 'quadro' || vista === 'aulas' ? ' agenda-grade-quadro' : ''}`}
     >
       <section className="agenda-calendario" aria-label="Calendário">
         <div className="agenda-barra">
@@ -817,8 +818,15 @@ export default function AgendaPage() {
             >
               Quadro
             </button>
+            <button
+              type="button"
+              aria-pressed={vista === 'aulas'}
+              onClick={() => escolherVista('aulas')}
+            >
+              Aulas
+            </button>
           </div>
-          {vista !== 'quadro' && (
+          {vista !== 'quadro' && vista !== 'aulas' && (
             <div className="agenda-navegacao">
               <button
                 type="button"
@@ -848,7 +856,13 @@ export default function AgendaPage() {
         </div>
         {/* A key faz a vista nova aparecer com animação a cada troca */}
         <div key={vista} className="agenda-vista">
-          {vista === 'quadro' ? (
+          {vista === 'aulas' ? (
+            <GradeDaSemana
+              materias={materias.filter(
+                (materia) => !ocultas.has(materia.nome),
+              )}
+            />
+          ) : vista === 'quadro' ? (
             <Quadro
               itens={itens}
               alvo={alvo}
@@ -881,7 +895,7 @@ export default function AgendaPage() {
           )}
         </div>
       </section>
-      {vista !== 'quadro' && (
+      {vista !== 'quadro' && vista !== 'aulas' && (
         <aside className="agenda-lateral">
           <Filtro
             disciplinas={disciplinas}

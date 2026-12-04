@@ -983,3 +983,20 @@
   color: var(--cor-erro-texto);
   font-weight: 700;
 }
+
+/* Matéria com aula hoje (grade do SIGAA): o horário embaixo e o +1 em destaque */
+.inicio-faltas-aula {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(var(--vidro) / 0.6);
+  color: var(--cor-texto);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.inicio-faltas-mais.com-aula {
+  border-color: var(--cor-texto);
+  box-shadow: 0 0 0 3px rgb(var(--vidro) / 0.6);
+}

@@ -127,3 +127,10 @@
   flex: none;
   margin: 0;
 }
+
+/* Aula de agora ou a próxima, separada da entrega por um tracinho */
+.hoje-aula {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--cor-borda);
+}

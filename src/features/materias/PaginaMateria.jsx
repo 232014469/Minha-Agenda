@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { nomeDoSemestre } from '../../dados/armazenamento'
+import { descreverHorarios, horariosDa } from '../grade/horarios'
 import { useDados } from '../../dados/useDados'
 import BarraProgresso from '../../shared/components/BarraProgresso'
 import BarraDeFaltas from '../faltas/BarraDeFaltas'
@@ -191,6 +192,12 @@ function DetalhesDaMateria({ id }) {
               <span>Semestre {nomeDoSemestre(materia.periodo)}</span>
             )}
             <span>{faltas.carga} h</span>
+            {horariosDa(materia).length > 0 && (
+              <span title="Aulas (da grade do SIGAA)">
+                🕑 {descreverHorarios(horariosDa(materia))}
+              </span>
+            )}
+            {materia.local && <span>📍 {materia.local}</span>}
           </div>
         </div>
         <dl className="materia-resumo">

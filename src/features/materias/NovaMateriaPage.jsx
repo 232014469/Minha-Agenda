@@ -10,6 +10,7 @@ import {
   cargaDoHistorico,
   creditosDoFluxograma,
 } from '../faltas/faltas'
+import ImportarGrade from '../grade/ImportarGrade'
 import PlanoDeFormatura from '../plano/PlanoDeFormatura'
 import Fluxograma from './Fluxograma'
 import { lembrarMateriaNova, voarParaODashboard } from './vooDaMateria'
@@ -196,6 +197,8 @@ export default function NovaMateriaPage() {
           </p>
         )}
       </section>
+
+      <ImportarGrade />
 
       <div
         className="materias-vistas"
