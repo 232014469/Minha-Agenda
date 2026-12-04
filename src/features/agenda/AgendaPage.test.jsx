@@ -155,16 +155,23 @@ describe('Agenda com dados', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Preencha a matéria')
   })
 
-  it('muda a situação pelo seletor do Quadro', () => {
+  it('filtra por matéria pelo ícone da barra', () => {
     abrir()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Quadro' }))
-    fireEvent.change(screen.getByLabelText('Mover Lista 1 para'), {
-      target: { value: 'CONCLUIDA' },
-    })
+    expect(
+      screen.queryByRole('button', { name: 'Quadro' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getAllByText(/Lista 1/).length).toBeGreaterThan(0)
 
-    const salvo = JSON.parse(localStorage.getItem(CHAVE))
+    const filtro = screen.getByRole('button', { name: 'Filtrar por matéria' })
 
-    expect(salvo.tarefas[0].status).toBe('CONCLUIDA')
+    fireEvent.click(filtro)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Cálculo' }))
+
+    expect(screen.queryByText(/Lista 1/)).not.toBeInTheDocument()
+    expect(filtro).toHaveTextContent('0/1')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar todas' }))
+    expect(screen.getAllByText(/Lista 1/).length).toBeGreaterThan(0)
   })
 })

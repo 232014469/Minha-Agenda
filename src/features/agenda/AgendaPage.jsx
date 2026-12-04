@@ -8,12 +8,9 @@ import {
 import { Link, useLocation } from 'react-router'
 import { TIPOS } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
-import MenuDeOpcoes from '../../shared/components/MenuDeOpcoes'
 import {
   agruparPorDia,
-  categorizarEntrega,
   chaveDoDia,
-  compararPrazo,
   descreverSemana,
   diasDaSemana,
   ehAtrasada,
@@ -40,14 +37,6 @@ const DIAS_POR_EXTENSO = [
   'Sexta',
   'Sábado',
   'Domingo',
-]
-
-// `chave` é a coluna em que o item aparece; `status` é o valor que a API recebe.
-const COLUNAS = [
-  { chave: 'A_FAZER', status: 'A_FAZER', titulo: 'A fazer' },
-  { chave: 'EM_ANDAMENTO', status: 'EM_ANDAMENTO', titulo: 'Em andamento' },
-  { chave: 'CONCLUIDAS', status: 'CONCLUIDA', titulo: 'Concluídas' },
-  { chave: 'NAO_REALIZADA', status: 'NAO_REALIZADA', titulo: 'Não realizadas' },
 ]
 
 function descreverStatus(item) {
@@ -361,33 +350,94 @@ function ListaDoMes({ itens, corDe }) {
   )
 }
 
-function Filtro({ disciplinas, ocultas, corDe, aoAlternar }) {
+/**
+ * Filtro por matéria, num ícone na barra da agenda: abre uma listinha para
+ * ligar e desligar cada matéria (vale para todas as vistas). Com alguma
+ * escondida, o ícone mostra quantas estão aparecendo.
+ */
+function Filtro({ disciplinas, ocultas, corDe, aoAlternar, aoMostrarTodas }) {
+  const [aberto, setAberto] = useState(false)
+  const caixa = useRef(null)
+  const escondidas = disciplinas.filter((nome) => ocultas.has(nome)).length
+
+  // Fecha ao clicar fora ou no Esc
+  useEffect(() => {
+    if (!aberto) return undefined
+
+    function fora(evento) {
+      if (!caixa.current?.contains(evento.target)) setAberto(false)
+    }
+    function tecla(evento) {
+      if (evento.key === 'Escape') setAberto(false)
+    }
+
+    document.addEventListener('pointerdown', fora)
+    document.addEventListener('keydown', tecla)
+
+    return () => {
+      document.removeEventListener('pointerdown', fora)
+      document.removeEventListener('keydown', tecla)
+    }
+  }, [aberto])
+
   return (
-    <section className="agenda-caixa">
-      <h2>Filtrar por matéria</h2>
-      {disciplinas.length === 0 ? (
-        <p className="agenda-nota">Nenhuma matéria na agenda.</p>
-      ) : (
-        <ul className="agenda-filtro">
-          {disciplinas.map((nome) => (
-            <li key={nome}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!ocultas.has(nome)}
-                  onChange={() => aoAlternar(nome)}
-                />
-                <span
-                  className={`agenda-ponto agenda-ponto-${corDe(nome)}`}
-                  aria-hidden="true"
-                />
-                {nome}
-              </label>
-            </li>
-          ))}
-        </ul>
+    <div className="agenda-filtro-caixa" ref={caixa}>
+      <button
+        type="button"
+        className={`agenda-filtro-botao${escondidas ? ' ativo' : ''}`}
+        aria-label="Filtrar por matéria"
+        aria-expanded={aberto}
+        title="Filtrar por matéria"
+        onClick={() => setAberto((valor) => !valor)}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h16l-6 7.5V18l-4 2v-7.5L4 5Z" />
+        </svg>
+        {escondidas > 0 && (
+          <span className="agenda-filtro-conta">
+            {disciplinas.length - escondidas}/{disciplinas.length}
+          </span>
+        )}
+      </button>
+      {aberto && (
+        <div
+          className="agenda-filtro-menu"
+          role="group"
+          aria-label="Matérias na agenda"
+        >
+          <div className="agenda-filtro-topo">
+            <strong>Matérias</strong>
+            {escondidas > 0 && (
+              <button type="button" onClick={aoMostrarTodas}>
+                Mostrar todas
+              </button>
+            )}
+          </div>
+          {disciplinas.length === 0 ? (
+            <p className="agenda-nota">Nenhuma matéria na agenda.</p>
+          ) : (
+            <ul className="agenda-filtro">
+              {disciplinas.map((nome) => (
+                <li key={nome}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!ocultas.has(nome)}
+                      onChange={() => aoAlternar(nome)}
+                    />
+                    <span
+                      className={`agenda-ponto materia-cor-${corDe(nome)}`}
+                      aria-hidden="true"
+                    />
+                    {nome}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
-    </section>
+    </div>
   )
 }
 
@@ -496,133 +546,10 @@ function AdicionarTarefa({ materias, aoAdicionar }) {
   )
 }
 
-// Quadro de três colunas: arrastar o cartão (ou o seletor "Mover para") muda a situação.
-function Quadro({ itens, alvo, setAlvo, soltar, mover, erroAcao, corDe }) {
-  return (
-    <>
-      <p className="agenda-dica">
-        Arraste um cartão para outra coluna, ou use o ícone ⇄ do cartão.
-      </p>
-      {erroAcao && (
-        <p className="agenda-erro-acao" role="alert">
-          {erroAcao}
-        </p>
-      )}
-      <div className="agenda-kanban">
-        {COLUNAS.map((coluna) => {
-          const atividadesDaColuna = itens
-            .filter((item) => categorizarEntrega(item) === coluna.chave)
-            .sort(compararPrazo)
-
-          return (
-            <section
-              key={coluna.chave}
-              className={`agenda-coluna agenda-coluna-${coluna.chave.toLowerCase()}${
-                alvo === coluna.chave ? ' agenda-coluna-alvo' : ''
-              }`}
-              aria-labelledby={`coluna-titulo-${coluna.chave}`}
-              onDragOver={(evento) => {
-                evento.preventDefault()
-                setAlvo(coluna.chave)
-              }}
-              onDragLeave={() => setAlvo(null)}
-              onDrop={(evento) => soltar(evento, coluna.status)}
-            >
-              <div className="agenda-coluna-topo">
-                <h2 id={`coluna-titulo-${coluna.chave}`}>{coluna.titulo}</h2>
-                <span
-                  className="agenda-coluna-contagem"
-                  aria-label={`${atividadesDaColuna.length} atividades em ${coluna.titulo}`}
-                >
-                  {atividadesDaColuna.length}
-                </span>
-              </div>
-
-              {atividadesDaColuna.length === 0 ? (
-                <p className="agenda-coluna-vazio">
-                  Arraste um cartão para cá.
-                </p>
-              ) : (
-                <ul className="agenda-coluna-lista">
-                  {atividadesDaColuna.map((item) => {
-                    const atrasada = ehAtrasada(item)
-                    return (
-                      <li
-                        key={item.id}
-                        draggable
-                        onDragStart={(evento) => {
-                          evento.dataTransfer.setData(
-                            'text/plain',
-                            String(item.id),
-                          )
-                          evento.dataTransfer.effectAllowed = 'move'
-                        }}
-                        onDragEnd={() => setAlvo(null)}
-                        className={`agenda-card materia-cor-${corDe(
-                          item.disciplina,
-                        )}${atrasada ? ' atrasada' : ''}`}
-                      >
-                        <h3>
-                          <SeloAvaliativa tarefa={item} />
-                          {item.titulo}
-                        </h3>
-                        {item.disciplina && (
-                          <span className="agenda-card-materia">
-                            {item.disciplina}
-                          </span>
-                        )}
-                        {item.descricao && <p>{item.descricao}</p>}
-                        <div className="agenda-card-meta">
-                          {item.prazo && (
-                            <span className="agenda-prazo">
-                              {formatarPrazoDdMm(item.prazo)}
-                              {atrasada && (
-                                <span
-                                  className="agenda-alerta-atraso"
-                                  role="status"
-                                  aria-label="Atividade atrasada"
-                                >
-                                  {' '}
-                                  (Atrasada)
-                                </span>
-                              )}
-                            </span>
-                          )}
-                          {item.tipo && (
-                            <span className="agenda-badge-tipo">
-                              {item.tipo}
-                            </span>
-                          )}
-                        </div>
-                        <span className="agenda-mover">
-                          <MenuDeOpcoes
-                            rotulo={`Mover ${item.titulo} para`}
-                            valor={coluna.status}
-                            opcoes={COLUNAS.map((opcao) => ({
-                              valor: opcao.status,
-                              titulo: opcao.titulo,
-                            }))}
-                            aoMudar={(status) => mover(item.id, status)}
-                          />
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-          )
-        })}
-      </div>
-    </>
-  )
-}
-
 export default function AgendaPage() {
-  const { materias, tarefas, adicionarTarefa, alterarStatus } = useDados()
+  const { materias, tarefas, adicionarTarefa } = useDados()
   // Vindo do "Ver tudo" do Dashboard: a agenda abre com animação
   const abrindo = Boolean(useLocation().state?.abrindo)
-  const [alvo, setAlvo] = useState(null)
   const [vista, setVista] = useState('mes')
   const vistasRef = useRef(null)
 
@@ -671,30 +598,6 @@ export default function AgendaPage() {
     disciplina: materias.find((materia) => materia.id === tarefa.materiaId)
       ?.nome,
   }))
-
-  function mover(id, status) {
-    const atual = itens.find((item) => item.id === id)
-
-    if (
-      !atual ||
-      categorizarEntrega(atual) === categorizarEntrega({ status })
-    ) {
-      return
-    }
-
-    alterarStatus(id, status)
-  }
-
-  function soltar(evento, status) {
-    evento.preventDefault()
-    setAlvo(null)
-
-    const id = Number(evento.dataTransfer.getData('text/plain'))
-
-    if (!Number.isNaN(id)) {
-      mover(id, status)
-    }
-  }
 
   function mudarMes(passo) {
     setMostrado(({ ano, mes }) => {
@@ -779,7 +682,7 @@ export default function AgendaPage() {
 
   const conteudo = (
     <div
-      className={`agenda-grade${vista === 'quadro' || vista === 'aulas' ? ' agenda-grade-quadro' : ''}`}
+      className={`agenda-grade${vista === 'aulas' ? ' agenda-grade-larga' : ''}`}
     >
       <section className="agenda-calendario" aria-label="Calendário">
         <div className="agenda-barra">
@@ -813,46 +716,48 @@ export default function AgendaPage() {
             </button>
             <button
               type="button"
-              aria-pressed={vista === 'quadro'}
-              onClick={() => escolherVista('quadro')}
-            >
-              Quadro
-            </button>
-            <button
-              type="button"
               aria-pressed={vista === 'aulas'}
               onClick={() => escolherVista('aulas')}
             >
               Aulas
             </button>
           </div>
-          {vista !== 'quadro' && vista !== 'aulas' && (
-            <div className="agenda-navegacao">
-              <button
-                type="button"
-                aria-label={
-                  vista === 'semana' ? 'Semana anterior' : 'Mês anterior'
-                }
-                onClick={() => navegar(-1)}
-              >
-                ‹
-              </button>
-              <h2 aria-live="polite">
-                {vista === 'semana'
-                  ? descreverSemana(semana)
-                  : nomeDoMes(mostrado.ano, mostrado.mes)}
-              </h2>
-              <button
-                type="button"
-                aria-label={
-                  vista === 'semana' ? 'Próxima semana' : 'Próximo mês'
-                }
-                onClick={() => navegar(1)}
-              >
-                ›
-              </button>
-            </div>
-          )}
+          <div className="agenda-barra-direita">
+            {vista !== 'aulas' && (
+              <div className="agenda-navegacao">
+                <button
+                  type="button"
+                  aria-label={
+                    vista === 'semana' ? 'Semana anterior' : 'Mês anterior'
+                  }
+                  onClick={() => navegar(-1)}
+                >
+                  ‹
+                </button>
+                <h2 aria-live="polite">
+                  {vista === 'semana'
+                    ? descreverSemana(semana)
+                    : nomeDoMes(mostrado.ano, mostrado.mes)}
+                </h2>
+                <button
+                  type="button"
+                  aria-label={
+                    vista === 'semana' ? 'Próxima semana' : 'Próximo mês'
+                  }
+                  onClick={() => navegar(1)}
+                >
+                  ›
+                </button>
+              </div>
+            )}
+            <Filtro
+              disciplinas={disciplinas}
+              ocultas={ocultas}
+              corDe={corDe}
+              aoAlternar={alternarMateria}
+              aoMostrarTodas={() => setOcultas(new Set())}
+            />
+          </div>
         </div>
         {/* A key faz a vista nova aparecer com animação a cada troca */}
         <div key={vista} className="agenda-vista">
@@ -861,15 +766,6 @@ export default function AgendaPage() {
               materias={materias.filter(
                 (materia) => !ocultas.has(materia.nome),
               )}
-            />
-          ) : vista === 'quadro' ? (
-            <Quadro
-              itens={itens}
-              alvo={alvo}
-              setAlvo={setAlvo}
-              soltar={soltar}
-              mover={mover}
-              corDe={corDe}
             />
           ) : vista === 'mes' ? (
             <Calendario
@@ -895,14 +791,8 @@ export default function AgendaPage() {
           )}
         </div>
       </section>
-      {vista !== 'quadro' && vista !== 'aulas' && (
+      {vista !== 'aulas' && (
         <aside className="agenda-lateral">
-          <Filtro
-            disciplinas={disciplinas}
-            ocultas={ocultas}
-            corDe={corDe}
-            aoAlternar={alternarMateria}
-          />
           <AdicionarTarefa materias={materias} aoAdicionar={adicionarTarefa} />
         </aside>
       )}

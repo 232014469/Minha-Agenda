@@ -544,6 +544,109 @@ button.agenda-dia-numero:focus-visible {
   text-align: center;
 }
 
+/* Filtro por matéria: um ícone de funil na barra, que abre a lista */
+.agenda-barra-direita {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.agenda-filtro-caixa {
+  position: relative;
+}
+
+.agenda-filtro-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agenda-filtro-botao svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.agenda-filtro-botao:hover,
+.agenda-filtro-botao[aria-expanded='true'] {
+  background: var(--cor-hover);
+}
+
+/* Com matéria escondida, o funil fica na cor do tema */
+.agenda-filtro-botao.ativo {
+  border-color: var(--tema);
+  background: var(--tema);
+  color: var(--tema-texto, #fff);
+}
+
+.agenda-filtro-botao.ativo svg {
+  fill: currentColor;
+}
+
+.agenda-filtro-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 8px;
+  width: min(17rem, 80vw);
+  padding: 12px 14px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-papel);
+  box-shadow: 0 10px 28px rgb(var(--sombra) / 0.22);
+  transform-origin: top right;
+  animation: agenda-filtro-abre 0.18s ease-out;
+}
+
+@keyframes agenda-filtro-abre {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-4px);
+  }
+}
+
+.agenda-filtro-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.agenda-filtro-topo button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-filtro-menu {
+    animation: none;
+  }
+}
+
 /* Filtro por matéria */
 .agenda-filtro {
   display: grid;
@@ -577,24 +680,8 @@ button.agenda-dia-numero:focus-visible {
   border-radius: 50%;
 }
 
-.agenda-ponto-lilas {
-  background: var(--ponto-lilas);
-}
-
-.agenda-ponto-amarelo {
-  background: var(--ponto-amarelo);
-}
-
-.agenda-ponto-verde {
-  background: var(--ponto-verde);
-}
-
-.agenda-ponto-rosa {
-  background: var(--ponto-rosa);
-}
-
-.agenda-ponto-azul {
-  background: var(--ponto-azul);
+.agenda-ponto {
+  background: var(--painel-forte, var(--ponto-lilas));
 }
 
 /* Adicionar tarefas */
@@ -825,223 +912,8 @@ button.agenda-dia-numero:focus-visible {
   }
 }
 
-/* Quadro: quatro colunas, arrastar ou "Mover para" muda a situação */
-.agenda-grade-quadro {
+.agenda-grade-larga {
   grid-template-columns: minmax(0, 1fr);
-}
-
-.agenda-kanban {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  align-items: start;
-}
-
-.agenda-coluna {
-  --coluna: var(--cor-borda-forte);
-
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 160px;
-  padding: 12px;
-  border: 1px solid var(--cor-borda);
-  border-top: 4px solid var(--coluna);
-  border-radius: 14px;
-  background: var(--cor-papel);
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.agenda-coluna-a_fazer {
-  --coluna: #f0b8aa;
-}
-
-.agenda-coluna-em_andamento {
-  --coluna: #f2c862;
-}
-
-.agenda-coluna-concluidas {
-  --coluna: var(--cor-verde);
-}
-
-.agenda-coluna-nao_realizada {
-  --coluna: var(--cor-borda-forte);
-}
-
-.agenda-coluna-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.agenda-coluna-topo h2 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.agenda-coluna-contagem {
-  min-width: 22px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--cor-menu);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.agenda-coluna-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.agenda-coluna-vazio {
-  margin: 0;
-  padding: 18px 8px;
-  border: 1px dashed var(--cor-borda);
-  border-radius: 10px;
-  color: var(--cor-texto-suave);
-  font-size: 0.75rem;
-  text-align: center;
-}
-
-.agenda-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 9px 30px 9px 12px;
-  border: 1px solid var(--cor-borda);
-  border-left: 4px solid var(--painel-forte, var(--cor-lilas));
-  border-radius: 10px;
-  background: var(--cor-superficie);
-  transition: box-shadow 0.15s ease;
-}
-
-.agenda-card:hover {
-  box-shadow: 0 3px 10px rgb(var(--sombra) / 0.1);
-}
-
-.agenda-card h3 {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-.agenda-card-materia {
-  display: block;
-  overflow: hidden;
-  color: var(--cor-texto-suave);
-  font-size: 0.72rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.agenda-card-materia::before {
-  content: '';
-  display: inline-block;
-  margin: 0 5px 1px 0;
-  vertical-align: middle;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--painel-destaque, var(--cor-lilas-escuro));
-}
-
-.agenda-card p {
-  margin: 2px 0 0;
-  color: var(--cor-texto-suave);
-  font-size: 0.75rem;
-  line-height: 1.35;
-}
-
-.agenda-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  margin-top: 3px;
-  color: var(--cor-texto-suave);
-  font-size: 0.7rem;
-}
-
-.agenda-prazo {
-  color: var(--cor-texto);
-  font-weight: 700;
-}
-
-.agenda-card.atrasada .agenda-prazo,
-.agenda-alerta-atraso {
-  color: var(--cor-alerta);
-}
-
-.agenda-coluna-concluidas .agenda-card h3 {
-  color: var(--cor-texto-suave);
-  text-decoration: line-through;
-}
-
-.agenda-coluna-concluidas .agenda-card,
-.agenda-coluna-nao_realizada .agenda-card {
-  opacity: 0.8;
-}
-
-.agenda-dica {
-  margin: 0 0 10px;
-  color: var(--cor-texto-suave);
-  font-size: 0.75rem;
-}
-
-.agenda-erro-acao {
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--cor-erro-fundo);
-  color: var(--cor-erro-texto);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.agenda-coluna-alvo {
-  border-color: var(--cor-lilas);
-  background: var(--cor-lilas-claro);
-}
-
-.agenda-card[draggable='true'] {
-  cursor: grab;
-}
-
-.agenda-mover {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  color: var(--cor-texto-suave);
-}
-
-.agenda-mover .menu-opcoes {
-  width: 22px;
-  height: 22px;
-}
-
-@media (max-width: 1000px) {
-  .agenda-kanban {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .agenda-kanban {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .agenda-coluna {
-    min-height: 0;
-  }
 }
 
 /* Abrindo pelo "Ver tudo" do Dashboard: o título desce, o calendário se
