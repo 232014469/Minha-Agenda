@@ -29,6 +29,8 @@ import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
 import GradeDaSemana from '../grade/GradeDaSemana'
 
 const DIAS_DA_SEMANA = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM']
+/** Quantas etiquetas cabem num dia do mês antes do "+2 outras". */
+const CHIPS_POR_DIA = 3
 const DIAS_POR_EXTENSO = [
   'Segunda',
   'Terça',
@@ -47,8 +49,9 @@ function descreverStatus(item) {
   return 'a fazer'
 }
 
+// No mês, cada atividade é uma etiqueta com o título, na cor da matéria
 function Chip({ item, cor }) {
-  const classes = ['agenda-chip', `agenda-chip-${cor}`]
+  const classes = ['agenda-chip', `agenda-chip-${cor}`, `materia-cor-${cor}`]
 
   if (ehConcluida(item.status) || ehNaoRealizada(item.status)) {
     classes.push('agenda-chip-concluida')
@@ -58,11 +61,11 @@ function Chip({ item, cor }) {
   return (
     <li
       className={classes.join(' ')}
-      title={`${item.titulo} · ${item.disciplina ?? ''}`}
+      title={`${item.titulo} · ${item.tipo || 'Atividade'} · ${item.disciplina ?? ''}`}
     >
       <span className="agenda-chip-tipo" aria-hidden="true">
         <SeloAvaliativa tarefa={item} />
-        {item.tipo || 'Atividade'}
+        {item.titulo || item.tipo || 'Atividade'}
       </span>
       <span className="agenda-so-leitor">
         {item.titulo}, {item.disciplina}, {descreverStatus(item)}
@@ -99,6 +102,9 @@ function Calendario({ ano, mes, porDia, corDe, hoje, aoAbrirDia }) {
 
               if (dia.foraDoMes) classes.push('agenda-dia-fora')
               if (dia.chave === chaveDeHoje) classes.push('agenda-dia-hoje')
+              if ([0, 6].includes(dia.data.getDay())) {
+                classes.push('agenda-dia-fds')
+              }
 
               return (
                 <td
@@ -133,13 +139,21 @@ function Calendario({ ano, mes, porDia, corDe, hoje, aoAbrirDia }) {
                   )}
                   {itens.length > 0 && (
                     <ul className="agenda-chips">
-                      {itens.map((item) => (
+                      {itens.slice(0, CHIPS_POR_DIA).map((item) => (
                         <Chip
                           key={item.id}
                           item={item}
                           cor={corDe(item.disciplina)}
                         />
                       ))}
+                      {itens.length > CHIPS_POR_DIA && (
+                        <li className="agenda-chip-mais" aria-hidden="true">
+                          +{itens.length - CHIPS_POR_DIA}{' '}
+                          {itens.length - CHIPS_POR_DIA === 1
+                            ? 'outra'
+                            : 'outras'}
+                        </li>
+                      )}
                     </ul>
                   )}
                 </td>
@@ -156,7 +170,7 @@ function Calendario({ ano, mes, porDia, corDe, hoje, aoAbrirDia }) {
 function CartaoDeEntrega({ item, cor, ordem }) {
   return (
     <li
-      className={`agenda-cartao agenda-chip-${cor}${
+      className={`agenda-cartao agenda-chip-${cor} materia-cor-${cor}${
         ehConcluida(item.status) ? ' agenda-chip-concluida' : ''
       }${ehAtrasada(item) ? ' agenda-chip-atrasada' : ''}`}
       style={ordem === undefined ? undefined : { '--ordem': ordem }}
@@ -332,7 +346,7 @@ function ListaDoMes({ itens, corDe }) {
       {itens.map((item) => (
         <li
           key={item.id}
-          className={`agenda-lista-item agenda-chip-${corDe(item.disciplina)}${
+          className={`agenda-lista-item agenda-chip-${corDe(item.disciplina)} materia-cor-${corDe(item.disciplina)}${
             ehAtrasada(item) ? ' agenda-chip-atrasada' : ''
           }${ehConcluida(item.status) ? ' agenda-chip-concluida' : ''}`}
         >
@@ -618,6 +632,21 @@ export default function AgendaPage() {
     )
   }
 
+  // Fora do mês (ou semana) de hoje, o botão "Hoje" volta para ele
+  const agoraMesmo = new Date()
+  const noPeriodoDeHoje =
+    vista === 'semana'
+      ? chaveDoDia(semana) === chaveDoDia(inicioDaSemana(agoraMesmo))
+      : mostrado.ano === agoraMesmo.getFullYear() &&
+        mostrado.mes === agoraMesmo.getMonth()
+
+  function irParaHoje() {
+    const hoje = new Date()
+
+    setMostrado({ ano: hoje.getFullYear(), mes: hoje.getMonth() })
+    setSemana(inicioDaSemana(hoje))
+  }
+
   function navegar(passo) {
     if (vista === 'semana') mudarSemana(passo)
     else mudarMes(passo)
@@ -723,6 +752,15 @@ export default function AgendaPage() {
             </button>
           </div>
           <div className="agenda-barra-direita">
+            {vista !== 'aulas' && !noPeriodoDeHoje && (
+              <button
+                type="button"
+                className="agenda-hoje"
+                onClick={irParaHoje}
+              >
+                Hoje
+              </button>
+            )}
             {vista !== 'aulas' && (
               <div className="agenda-navegacao">
                 <button
@@ -735,9 +773,14 @@ export default function AgendaPage() {
                   ‹
                 </button>
                 <h2 aria-live="polite">
-                  {vista === 'semana'
-                    ? descreverSemana(semana)
-                    : nomeDoMes(mostrado.ano, mostrado.mes)}
+                  {vista === 'semana' ? (
+                    descreverSemana(semana)
+                  ) : (
+                    <>
+                      {nomeDoMes(mostrado.ano, mostrado.mes).split(' ')[0]}{' '}
+                      <span className="agenda-ano">{mostrado.ano}</span>
+                    </>
+                  )}
                 </h2>
                 <button
                   type="button"
