@@ -146,6 +146,7 @@ function DetalhesDaMateria({ id }) {
     removerMateria,
     registrarFalta,
     definirCargaHoraria,
+    definirProfessor,
   } = useDados()
   const [filtro, setFiltro] = useState('todas')
   const [confirmando, setConfirmando] = useState(false)
@@ -194,10 +195,20 @@ function DetalhesDaMateria({ id }) {
             <span>{faltas.carga} h</span>
             {horariosDa(materia).length > 0 && (
               <span title="Aulas (da grade do SIGAA)">
-                🕑 {descreverHorarios(horariosDa(materia))}
+                <span aria-hidden="true">🕑</span>{' '}
+                {descreverHorarios(horariosDa(materia))}
               </span>
             )}
-            {materia.local && <span>📍 {materia.local}</span>}
+            {materia.local && (
+              <span>
+                <span aria-hidden="true">📍</span> {materia.local}
+              </span>
+            )}
+            <Professor
+              key={materia.id}
+              nome={materia.professor ?? ''}
+              aoSalvar={(nome) => definirProfessor(materia.id, nome)}
+            />
           </div>
         </div>
         <dl className="materia-resumo">
@@ -355,5 +366,56 @@ function DetalhesDaMateria({ id }) {
         </aside>
       </div>
     </div>
+  )
+}
+
+/** Etiqueta do professor: clicar deixa escrever (ou corrigir) o nome. */
+function Professor({ nome, aoSalvar }) {
+  const [editando, setEditando] = useState(false)
+  const [texto, setTexto] = useState(nome)
+
+  if (editando) {
+    return (
+      <form
+        className="materia-professor-form"
+        onSubmit={(evento) => {
+          evento.preventDefault()
+          aoSalvar(texto)
+          setEditando(false)
+        }}
+      >
+        <span aria-hidden="true">👤</span>
+        <input
+          type="text"
+          aria-label="Professor"
+          placeholder="Nome do professor"
+          value={texto}
+          maxLength={120}
+          autoFocus
+          onChange={(evento) => setTexto(evento.target.value)}
+          onKeyDown={(evento) => {
+            if (evento.key === 'Escape') {
+              setTexto(nome)
+              setEditando(false)
+            }
+          }}
+        />
+        <button type="submit">Salvar</button>
+      </form>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      className={`materia-professor${nome ? '' : ' vazio'}`}
+      title={nome ? 'Editar o professor' : 'Adicionar o professor'}
+      onClick={() => {
+        setTexto(nome)
+        setEditando(true)
+      }}
+    >
+      <span aria-hidden="true">👤</span> {nome || 'Adicionar professor'}
+    </button>
   )
 }

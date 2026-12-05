@@ -25,7 +25,7 @@ export function materiaDaTurma(materias, turma, periodo) {
   )
 }
 
-/** O que a turma traz para a matéria (horários, sala, código e carga). */
+/** O que a turma traz para a matéria (horários, sala, professor, código e carga). */
 export function camposDaTurma(turma) {
   return {
     codigo: turma.codigo,
@@ -33,6 +33,7 @@ export function camposDaTurma(turma) {
     local: turma.local,
     codigoHorario: turma.codigoHorario,
     horarios: turma.horarios,
+    ...(turma.professor && { professor: turma.professor }),
     ...(turma.cargaHoraria && { cargaHoraria: turma.cargaHoraria }),
   }
 }

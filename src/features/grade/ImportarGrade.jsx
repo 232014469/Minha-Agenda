@@ -110,8 +110,8 @@ export default function ImportarGrade() {
       </header>
       <p className="grade-explica">
         Cole o atestado de matrícula e as matérias do semestre ganham os dias e
-        horários das aulas, a sala e a carga horária. Nome, matrícula e
-        professores não são guardados.
+        horários das aulas, a sala, o professor e a carga horária. O seu nome e
+        a sua matrícula não são guardados.
       </p>
       {!aberto && comHorario > 0 && !feito && (
         <p className="grade-feito">✓ {resumo}</p>

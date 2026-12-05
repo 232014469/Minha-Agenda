@@ -112,6 +112,26 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
     }))
   }, [])
 
+  /** Nome do professor (ou professores) da matéria; vazio tira. */
+  const definirProfessor = useCallback((id, nome) => {
+    const professor = String(nome ?? '')
+      .trim()
+      .slice(0, 120)
+
+    setDados((atuais) => ({
+      ...atuais,
+      materias: atuais.materias.map((materia) => {
+        if (materia.id !== id) return materia
+
+        const atualizada = { ...materia, professor, alteradoEm: agora() }
+
+        if (!professor) delete atualizada.professor
+
+        return atualizada
+      }),
+    }))
+  }, [])
+
   /** Cadastra a matéria e passa a mostrar o semestre dela. */
   const adicionarMateria = useCallback(
     ({ nome, periodo, cor, cargaHoraria }) => {
@@ -401,6 +421,7 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       salvou,
       registrarFalta,
       definirCargaHoraria,
+      definirProfessor,
       ajustarNotasDaMateria,
       adicionarMateria,
       importarGrade,
@@ -426,6 +447,7 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       guardarProgressoCurso,
       registrarFalta,
       definirCargaHoraria,
+      definirProfessor,
       ajustarNotasDaMateria,
       adicionarMateria,
       importarGrade,

@@ -202,14 +202,27 @@ function nomeConhecido(codigo) {
   return DISCIPLINAS.find((disciplina) => disciplina.codigo === codigo)?.nome
 }
 
+/** Linha (ou coluna) com o nome de um docente: só letras, 2 palavras ou mais. */
+function ehNomeDeDocente(texto) {
+  const limpo = String(texto ?? '')
+    .replace(/\s*\(\d+\s*h\)\s*$/i, '')
+    .trim()
+
+  return (
+    /^[A-ZÀ-Ú][A-ZÀ-Ú'. -]+$/.test(limpo) &&
+    limpo.split(/\s+/).length >= 2 &&
+    !/MATRICULAD|DISCIPLINA|TURMA|HOR[ÁA]RIO|DOCENTE/.test(limpo)
+  )
+}
+
 const PREPOSICAO_NO_FIM = /\s(?:DE|DA|DO|DAS|DOS|E|EM|PARA|A)$/
 
 /**
  * Lê o atestado (ou comprovante) de matrícula do SIGAA, copiado do PDF, e
- * devolve só o que o app usa — nada de nome, matrícula ou professores:
+ * devolve só o que o app usa — nada do nome nem da matrícula do aluno:
  * - `periodo`: "2026.2";
- * - `turmas`: `[{ codigo, nome, turma, local, codigoHorario, horarios,
- *   cargaHoraria }]`.
+ * - `turmas`: `[{ codigo, nome, professor, turma, local, codigoHorario,
+ *   horarios, cargaHoraria }]`.
  * Cada leitor de PDF copia as colunas numa ordem; o que não muda é a ordem
  * das turmas: a n-ésima disciplina combina com a n-ésima situação
  * ("01 MATRICULADO(A) 24T23") e o n-ésimo "Local:". Devolve `null` se o texto
@@ -241,7 +254,9 @@ export function lerAtestado(texto) {
 
     if (!achado) return
 
-    let nome = achado[2].split(/\s{2,}|\s+\d{1,3}\s+MATRICULAD/i)[0].trim()
+    const colunas = achado[2].split(/\s{2,}|\s+\d{1,3}\s+MATRICULAD/i)
+    let nome = colunas[0].trim()
+    let continuacao = -1
 
     // Nome quebrado em duas linhas ("MÉTODOS DE ... DE" / "SOFTWARE"): junta
     // a próxima se for uma palavra ou duas (o professor vem com mais)
@@ -257,10 +272,36 @@ export function lerAtestado(texto) {
         seguinte.split(' ').length <= 2
       ) {
         nome = `${nome} ${seguinte}`
+        continuacao = linhas.indexOf(
+          linhas.slice(indice + 1).find((outra) => outra.trim()),
+          indice + 1,
+        )
       }
     }
 
-    disciplinas.push({ codigo: achado[1], nome })
+    // Docentes: nas linhas logo abaixo do nome (até o "Tipo:"/"Local:" ou a
+    // situação) ou, em algumas cópias, na mesma linha, depois do nome
+    const docentes = colunas.slice(1).filter(ehNomeDeDocente)
+
+    for (let outra = indice + 1; outra < linhas.length; outra += 1) {
+      const texto = linhas[outra].trim()
+
+      if (!texto || outra === continuacao) continue
+      if (/^[A-Z]{3}\d{4}\b|Tipo:|Local:|MATRICULAD|^\d{1,3}\s/i.test(texto)) {
+        break
+      }
+      docentes.push(...texto.split(/\s{2,}|,\s*/).filter(ehNomeDeDocente))
+    }
+
+    disciplinas.push({
+      codigo: achado[1],
+      nome,
+      professor: docentes
+        .map((docente) =>
+          nomeBonito(docente.replace(/\s*\(\d+\s*h\)\s*$/i, '')),
+        )
+        .join(', '),
+    })
   })
 
   const situacoes = [
@@ -275,7 +316,7 @@ export function lerAtestado(texto) {
     ...lista.matchAll(/Local:\s*(.+?)\s*(?=\s\d{1,3}\s+MATRICULAD|\n|$)/gi),
   ].map(([, local]) => local.trim())
 
-  const turmas = disciplinas.map(({ codigo, nome }, indice) => {
+  const turmas = disciplinas.map(({ codigo, nome, professor }, indice) => {
     const { turma = '', codigoHorario = '' } =
       situacoes.length === disciplinas.length ? situacoes[indice] : {}
     const horarios = tabela.get(codigo)?.length
@@ -286,6 +327,7 @@ export function lerAtestado(texto) {
     return {
       codigo,
       nome: nomeConhecido(codigo) ?? nomeBonito(nome),
+      professor,
       turma,
       local: locais.length === disciplinas.length ? locais[indice] : '',
       codigoHorario,

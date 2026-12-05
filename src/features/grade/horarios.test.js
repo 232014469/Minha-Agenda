@@ -57,7 +57,7 @@ describe('horários da UnB', () => {
     expect(horariosPorSemana('24T6 24N1')).toBe(4)
   })
 
-  it('lê o atestado de matrícula sem guardar nomes de pessoas', () => {
+  it('lê o atestado de matrícula com o professor, sem o nome do aluno', () => {
     const lido = lerAtestado(ATESTADO)
 
     expect(lido.periodo).toBe('2026.2')
@@ -76,7 +76,10 @@ describe('horários da UnB', () => {
     expect(descreverHorarios(lido.turmas[2].horarios)).toBe(
       'Ter e Qui, 19:00–20:40',
     )
-    expect(JSON.stringify(lido)).not.toMatch(/PROFESSOR|FULANO|000000000/)
+    expect(lido.turmas[0].professor).toBe('Professor Um da Silva')
+    expect(lido.turmas[1].professor).toBe('Professor Tres Dias Souza')
+    expect(lido.turmas[2].professor).toBe('Professor Cinco Alves')
+    expect(JSON.stringify(lido)).not.toMatch(/FULANO|000000000/i)
   })
 
   it('não confunde outro texto com um atestado', () => {
