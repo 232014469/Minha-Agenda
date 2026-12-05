@@ -341,7 +341,40 @@
     0 6px 12px -4px rgb(var(--sombra) / 0.28);
 }
 
+/* Aberto pelo quadro "Esta semana": cresce, balança e brilha */
+.postit.postit-destacado {
+  z-index: 3;
+  outline: 3px solid var(--cor-texto);
+  outline-offset: 3px;
+  animation: postit-destaque 0.8s ease-in-out 4;
+}
+
+@keyframes postit-destaque {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(var(--sombra) / 0);
+    transform: rotate(0deg) scale(1.12);
+  }
+
+  30% {
+    transform: rotate(-4deg) scale(1.18);
+  }
+
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--tema) 35%, transparent);
+  }
+
+  70% {
+    transform: rotate(3deg) scale(1.18);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .postit.postit-destacado {
+    animation: none;
+    transform: scale(1.12);
+  }
+
   .postit-alerta {
     animation: none;
   }

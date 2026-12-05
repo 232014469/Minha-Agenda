@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { useDados } from '../../dados/useDados'
 import { EVENTO_ALERTA_POSTIT } from '../gatinhos/gatos'
 import '../cores.css'
@@ -14,7 +15,7 @@ const AVISOS = {
 
 /**
  * Quadro fixo no menu lateral com as atividades pendentes da semana, em
- * post-its só para ver (não são clicáveis). Fica sempre à mostra. O post-it
+ * post-its. Clicar num post-it abre a página Post it com ele em destaque. Fica sempre à mostra. O post-it
  * de cada atividade atrasada ou de hoje avisada pelo alerta "Pode não!" pisca
  * por alguns segundos.
  */
@@ -75,6 +76,12 @@ export default function QuadroDaSemana({ hoje = new Date() }) {
                   urgencia ? ` · ${AVISOS[urgencia]}` : ''
                 }`}
               >
+                <Link
+                  className="semana-abrir"
+                  to="/post-it"
+                  state={{ destacar: tarefa.id }}
+                  aria-label={`Ver ${tarefa.titulo} no Post it`}
+                />
                 {urgencia && (
                   <span className="semana-selo" aria-hidden="true">
                     !

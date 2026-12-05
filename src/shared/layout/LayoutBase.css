@@ -250,6 +250,23 @@
   transform: rotate(0deg) scale(1.04);
 }
 
+/* O post-it inteiro é o link para a página Post it */
+.semana-abrir {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.semana-abrir:focus-visible {
+  outline: 3px solid var(--cor-texto);
+  outline-offset: 3px;
+}
+
+.semana-postit:has(.semana-abrir) {
+  cursor: pointer;
+}
+
 /* A fita que segura o post-it */
 .semana-postit::before {
   position: absolute;

@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { TIPOS } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
 import MenuDeOpcoes from '../../shared/components/MenuDeOpcoes'
@@ -181,6 +181,7 @@ function PostIt({ tarefa, materia, area, colado, aoMover, aoEditar }) {
 
   return (
     <li
+      data-postit-id={tarefa.id}
       className={`postit materia-cor-${materia?.cor ?? 'amarelo'}${
         atrasada ? ' postit-atrasado' : ''
       }${urgencia ? ` postit-urgente postit-${urgencia}` : ''}${
@@ -285,6 +286,30 @@ export default function PostItPage() {
   const [coladoDesde, setColadoDesde] = useState(null)
 
   const materiaDe = (id) => materias.find((materia) => materia.id === id)
+
+  // Veio do quadro "Esta semana": rola até o post-it e ele pisca um pouco
+  const { key: chaveDaVisita, state: vindo } = useLocation()
+  const destacar = vindo?.destacar
+
+  useEffect(() => {
+    if (destacar === undefined) return undefined
+
+    const postit = document.querySelector(`[data-postit-id="${destacar}"]`)
+
+    if (!postit) return undefined
+    postit.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    postit.classList.remove('postit-destacado')
+    // Reinicia a animação mesmo se ele já estava destacado
+    void postit.offsetWidth
+    postit.classList.add('postit-destacado')
+
+    const fim = setTimeout(
+      () => postit.classList.remove('postit-destacado'),
+      3200,
+    )
+
+    return () => clearTimeout(fim)
+  }, [destacar, chaveDaVisita])
 
   function novoRascunho(materiaId) {
     if (!materiaDe(materiaId)) return
