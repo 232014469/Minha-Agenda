@@ -210,25 +210,173 @@
   list-style: none;
 }
 
+/* Post-it da semana: mesmo jeito dos da página Post it (fita no alto,
+   cantinho dobrado, um pouco torto e a data num selinho) */
 .semana-postit {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-height: 62px;
-  padding: 6px;
-  border-radius: 2px 2px 8px 2px;
-  background: var(--painel-forte);
-  box-shadow: 0 3px 6px rgb(var(--sombra) / 0.18);
+  gap: 3px;
+  min-height: 4.6rem;
+  box-sizing: border-box;
+  padding: 10px 7px 6px;
+  border-radius: 2px 2px 12px 2px;
+  background:
+    linear-gradient(315deg, rgb(0 0 0 / 0.08) 0 6px, transparent 6px),
+    var(--painel-forte);
+  box-shadow:
+    0 1px 1px rgb(var(--sombra) / 0.12),
+    0 6px 12px -4px rgb(var(--sombra) / 0.28);
   cursor: default;
-  transform: rotate(-1.5deg);
+  transform: rotate(-1.4deg);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
 }
 
-.semana-postit:nth-child(even) {
-  transform: rotate(1.2deg);
+.semana-postit:nth-child(3n + 2) {
+  transform: rotate(1deg);
+}
+
+.semana-postit:nth-child(3n) {
+  transform: rotate(-0.4deg);
+}
+
+.semana-postit:hover {
+  z-index: 1;
+  box-shadow:
+    0 1px 1px rgb(var(--sombra) / 0.12),
+    0 12px 20px -6px rgb(var(--sombra) / 0.35);
+  transform: rotate(0deg) scale(1.04);
+}
+
+/* A fita que segura o post-it */
+.semana-postit::before {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 28px;
+  height: 10px;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  content: '';
+  translate: -50% 0;
+  rotate: -3deg;
+}
+
+.semana-titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.semana-materia {
+  overflow: hidden;
+  color: var(--painel-destaque);
+  font-size: 0.6rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A data num selinho, embaixo, como nos post-its da página */
+.semana-dia {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgb(var(--vidro) / 0.5);
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+/* Atenção: amanhã (amarelo), hoje (laranja) e atrasada (vermelho) */
+.semana-amanha .semana-dia {
+  background: #f6c453;
+  color: #4a3405;
+}
+
+.semana-hoje .semana-dia {
+  background: #e8731c;
+  color: #fff;
+}
+
+.semana-atrasada .semana-dia {
+  background: var(--cor-alerta);
+  color: #fff;
 }
 
 .semana-hoje {
-  outline: 2px solid var(--cor-texto);
+  outline: 2px solid #e8731c;
+  outline-offset: 1px;
+}
+
+.semana-postit.semana-atrasada {
+  outline: 2px solid var(--cor-alerta);
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--cor-alerta) 18%, transparent),
+    0 6px 12px -4px rgb(var(--sombra) / 0.28);
+}
+
+.semana-atrasada::before {
+  background: color-mix(in srgb, var(--cor-alerta) 55%, rgb(255 255 255 / 0.4));
+}
+
+/* O selo "!" pulsando; quanto mais urgente, mais rápido */
+.semana-selo {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 2px solid var(--cor-menu);
+  border-radius: 50%;
+  background: #f6c453;
+  color: #4a3405;
+  font-size: 0.65rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgb(var(--sombra) / 0.3);
+  --pulso: #f6c453;
+
+  animation: semana-selo-pulsa 2.4s ease-out infinite;
+}
+
+.semana-hoje .semana-selo {
+  --pulso: #e8731c;
+
+  background: #e8731c;
+  color: #fff;
+  animation-duration: 2s;
+}
+
+.semana-atrasada .semana-selo {
+  --pulso: var(--cor-alerta);
+
+  background: var(--cor-alerta);
+  color: #fff;
+  animation-duration: 1.6s;
+}
+
+@keyframes semana-selo-pulsa {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulso) 60%, transparent);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
 }
 
 /* Avisado pelo alerta "Pode não!": treme e pisca em vermelho */
@@ -241,7 +389,7 @@
   0%,
   100% {
     box-shadow: 0 0 0 0 rgb(240 90 80 / 0);
-    transform: rotate(-1.5deg) scale(1);
+    transform: rotate(-1.4deg) scale(1);
   }
 
   25% {
@@ -258,40 +406,15 @@
   }
 }
 
-.semana-dia {
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.semana-titulo {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.15;
-  overflow-wrap: break-word;
-  hyphens: auto;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.semana-materia {
-  margin-top: auto;
-  overflow: hidden;
-  color: var(--painel-destaque);
-  font-size: 0.6rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .semana-postit,
-  .semana-postit:nth-child(even) {
+  .semana-postit:nth-child(3n + 2),
+  .semana-postit:nth-child(3n) {
     transform: none;
   }
 
-  .semana-postit.semana-alerta {
+  .semana-postit.semana-alerta,
+  .semana-selo {
     animation: none;
   }
 }

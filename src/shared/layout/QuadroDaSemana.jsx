@@ -4,6 +4,13 @@ import { EVENTO_ALERTA_POSTIT } from '../gatinhos/gatos'
 import '../cores.css'
 import { atividadesDaSemana, rotuloDoDia } from './semana'
 import SeloAvaliativa from '../components/SeloAvaliativa'
+import { ehAtrasada } from '../../features/agenda/agendaUtils'
+
+const AVISOS = {
+  atrasada: 'Atrasada',
+  hoje: 'Vence hoje',
+  amanha: 'Vence amanhã',
+}
 
 /**
  * Quadro fixo no menu lateral com as atividades pendentes da semana, em
@@ -47,23 +54,41 @@ export default function QuadroDaSemana({ hoje = new Date() }) {
         <ul className="semana-lista">
           {daSemana.map((tarefa) => {
             const dia = rotuloDoDia(tarefa.prazo, hoje)
+            // Mesmo aviso dos post-its da página Post it: amanhã, hoje e
+            // atrasada ganham o selo "!" pulsando, cada um na sua cor.
+            const urgencia = ehAtrasada(tarefa, hoje)
+              ? 'atrasada'
+              : dia === 'Hoje'
+                ? 'hoje'
+                : dia === 'Amanhã'
+                  ? 'amanha'
+                  : null
 
             return (
               <li
                 key={tarefa.id}
                 className={`semana-postit materia-cor-${corDe(tarefa.materiaId)}${
-                  dia === 'Hoje' ? ' semana-hoje' : ''
+                  urgencia ? ` semana-${urgencia}` : ''
                 }${alertados.includes(tarefa.id) ? ' semana-alerta' : ''}`}
                 data-tarefa-id={tarefa.id}
-                title={`${tarefa.titulo} · ${nomeDe(tarefa.materiaId)}`}
+                title={`${tarefa.titulo} · ${nomeDe(tarefa.materiaId)}${
+                  urgencia ? ` · ${AVISOS[urgencia]}` : ''
+                }`}
               >
-                <span className="semana-dia">{dia}</span>
+                {urgencia && (
+                  <span className="semana-selo" aria-hidden="true">
+                    !
+                  </span>
+                )}
                 <span className="semana-titulo">
                   <SeloAvaliativa tarefa={tarefa} />
                   {tarefa.titulo}
                 </span>
                 <span className="semana-materia">
                   {nomeDe(tarefa.materiaId)}
+                </span>
+                <span className="semana-dia">
+                  {urgencia === 'atrasada' ? 'Atrasada' : dia}
                 </span>
               </li>
             )
