@@ -316,6 +316,29 @@ export function lerAtestado(texto) {
     ...lista.matchAll(/Local:\s*(.+?)\s*(?=\s\d{1,3}\s+MATRICULAD|\n|$)/gi),
   ].map(([, local]) => local.trim())
 
+  // Em algumas cópias os docentes não vêm junto da disciplina, mas todos
+  // mais para o fim, cada um logo acima do "Tipo:" da sua turma, na mesma
+  // ordem das disciplinas
+  const docentesAntesDoTipo = []
+
+  linhas.forEach((linha, indice) => {
+    if (!/^\s*Tipo:/i.test(linha)) return
+
+    const nomes = []
+
+    for (let acima = indice - 1; acima >= 0; acima -= 1) {
+      const texto = linhas[acima].trim()
+
+      if (!ehNomeDeDocente(texto)) break
+      nomes.unshift(texto)
+    }
+    docentesAntesDoTipo.push(nomes)
+  })
+
+  const docentesSoltos =
+    docentesAntesDoTipo.length === disciplinas.length &&
+    disciplinas.every((disciplina) => !disciplina.professor)
+
   const turmas = disciplinas.map(({ codigo, nome, professor }, indice) => {
     const { turma = '', codigoHorario = '' } =
       situacoes.length === disciplinas.length ? situacoes[indice] : {}
@@ -327,7 +350,13 @@ export function lerAtestado(texto) {
     return {
       codigo,
       nome: nomeConhecido(codigo) ?? nomeBonito(nome),
-      professor,
+      professor: docentesSoltos
+        ? docentesAntesDoTipo[indice]
+            .map((docente) =>
+              nomeBonito(docente.replace(/\s*\(\d+\s*h\)\s*$/i, '')),
+            )
+            .join(', ')
+        : professor,
       turma,
       local: locais.length === disciplinas.length ? locais[indice] : '',
       codigoHorario,

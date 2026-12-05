@@ -44,6 +44,48 @@ Horários Dom Seg Ter Qua Qui Sex Sab
 20:40 --- --- MAT0038 --- MAT0038 --- ---
 ATENÇÃO`
 
+// O mesmo atestado copiado por outro leitor de PDF: as colunas vêm
+// separadas e os docentes ficam todos no fim, cada um acima do "Tipo:"
+const ATESTADO_EM_COLUNAS = `ATESTADO DE MATRÍCULA
+Período Letivo:
+2026.2 (10/08/2026 à 14/12/2026)
+TURMAS MATRICULADAS: 2
+Turma
+
+Status
+
+FGA0003 COMPILADORES 1
+
+Cód.
+
+Componentes Curriculares/Docentes
+
+01
+
+MATRICULADO(A)
+
+24T23
+
+MAT0038 TEORIA DOS NÚMEROS 1
+
+01
+
+MATRICULADO(A)
+
+35N12
+
+PROFESSOR UM DA SILVA
+Tipo: DISCIPLINA
+Local: FCTE - S2/I9
+
+PROFESSORA DOIS
+PROFESSOR TRES ALVES
+Tipo: DISCIPLINA
+Local: ICC ASS 415/10
+
+TABELA DE HORÁRIOS:
+ATENÇÃO`
+
 describe('horários da UnB', () => {
   it('lê o código do SIGAA em dias e horas, juntando os horários seguidos', () => {
     expect(horariosDoCodigo('24T23')).toEqual([
@@ -80,6 +122,16 @@ describe('horários da UnB', () => {
     expect(lido.turmas[1].professor).toBe('Professor Tres Dias Souza')
     expect(lido.turmas[2].professor).toBe('Professor Cinco Alves')
     expect(JSON.stringify(lido)).not.toMatch(/FULANO|000000000/i)
+  })
+
+  it('acha o professor quando os docentes vêm todos no fim', () => {
+    const lido = lerAtestado(ATESTADO_EM_COLUNAS)
+
+    expect(lido.turmas.map((turma) => turma.professor)).toEqual([
+      'Professor Um da Silva',
+      'Professora Dois, Professor Tres Alves',
+    ])
+    expect(lido.turmas[1].local).toBe('ICC ASS 415/10')
   })
 
   it('não confunde outro texto com um atestado', () => {
