@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EVENTO_EXTRAS, ITENS_EXTRAS } from '../../sync/extras'
 import {
   adicionarSemestre,
+  adicionarVerao,
   encaixar,
   guardarPlano,
   lerPlano,
@@ -11,6 +12,7 @@ import {
   removerSemestre,
   resumirPlano,
   validarPlano,
+  veraoDepois,
 } from './plano'
 
 const VAZIO = { semestres: [], itens: [] }
@@ -32,6 +34,32 @@ describe('plano de formatura', () => {
     plano = adicionarSemestre(plano, '2026.2')
 
     expect(plano.semestres).toEqual(['2027.1', '2027.2'])
+  })
+
+  it('põe o verão entre o 2º semestre e o próximo ano', () => {
+    let plano = adicionarSemestre(VAZIO, '2026.2')
+    expect(veraoDepois('2026.2')).toBe('2026.4')
+    expect(veraoDepois('2027.1')).toBeNull()
+
+    plano = adicionarVerao(plano, '2026.4')
+    plano = encaixar(
+      plano,
+      { codigo: 'MAT0026', nome: 'Cálculo 2', horas: 90 },
+      '2026.4',
+    )
+    expect(plano.semestres).toEqual(['2026.4', '2027.1'])
+    expect(validarPlano(plano)).toEqual(plano)
+
+    // O verão não conta como semestre até a formatura
+    const resumo = resumirPlano({
+      plano,
+      semestre: '2026.2',
+      faltando: [],
+    })
+    expect(resumo.formatura).toBe('2026.4')
+    expect(resumo.semestresAte).toBe(0)
+    expect(resumo.veroesAte).toBe(1)
+    expect(adicionarSemestre(plano, '2026.4').semestres).toContain('2027.1')
   })
 
   it('encaixa, move e tira semestres (o que estava nele volta a faltar)', () => {

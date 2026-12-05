@@ -176,6 +176,30 @@
   border-color: color-mix(in srgb, var(--tema) 60%, var(--cor-borda));
 }
 
+/* Verão: coluna ensolarada */
+.plano-semestre.verao {
+  border-color: color-mix(in srgb, #f4b740 55%, var(--cor-borda));
+  background: color-mix(in srgb, #f6c453 14%, transparent);
+}
+
+.plano-novo-verao {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px dashed color-mix(in srgb, #f4b740 70%, var(--cor-borda));
+  border-radius: 999px;
+  background: color-mix(in srgb, #f6c453 12%, transparent);
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.plano-novo-verao:hover {
+  background: color-mix(in srgb, #f6c453 28%, transparent);
+  color: var(--cor-texto);
+}
+
 .plano-semestre.passado {
   opacity: 0.85;
 }

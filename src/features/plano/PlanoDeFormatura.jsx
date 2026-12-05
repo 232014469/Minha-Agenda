@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
-import { semestreDaData } from '../../dados/armazenamento'
+import {
+  ehVerao,
+  nomeDoSemestre,
+  semestreDaData,
+} from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
 import { CARGAS } from '../faltas/faltas'
 import {
   CREDITOS_PUXADO,
   EVENTO_EXTRAS_RECEBIDOS,
   adicionarSemestre,
+  adicionarVerao,
   encaixar,
   guardarPlano,
   lerPlano,
@@ -17,6 +22,7 @@ import {
   removerSemestre,
   resumirPlano,
   tirarItem,
+  veraoDepois,
 } from './plano'
 import '../../shared/cores.css'
 import './PlanoDeFormatura.css'
@@ -47,7 +53,7 @@ export default function PlanoDeFormatura({ aoCadastrar }) {
   // semestre, cada uma no seu
   const semestre = semestreDaData()
   const todasAsMaterias = todos.materias.filter((materia) =>
-    /^\d{4}\.[12]$/.test(materia.periodo ?? ''),
+    /^\d{4}\.[124]$/.test(materia.periodo ?? ''),
   )
   const materiasDe = (periodo) =>
     todasAsMaterias.filter((materia) => materia.periodo === periodo)
@@ -151,6 +157,8 @@ export default function PlanoDeFormatura({ aoCadastrar }) {
                 {resumo.semestresAte}{' '}
                 {resumo.semestresAte === 1 ? 'semestre' : 'semestres'}, contando
                 o atual
+                {resumo.veroesAte > 0 &&
+                  ` + ${resumo.veroesAte} ${resumo.veroesAte === 1 ? 'verão' : 'verões'} ☀️`}
               </span>
             </>
           ) : faltando.length ? (
@@ -214,7 +222,7 @@ export default function PlanoDeFormatura({ aoCadastrar }) {
                   <option value="">Encaixar…</option>
                   {semestres.map((opcao) => (
                     <option key={opcao} value={opcao}>
-                      {opcao}
+                      {nomeDoSemestre(opcao)}
                     </option>
                   ))}
                   {proximo && <option value={proximo}>{proximo} (novo)</option>}
@@ -235,14 +243,19 @@ export default function PlanoDeFormatura({ aoCadastrar }) {
           const doSemestre = materiasDe(periodo)
           const horas = resumo.horasPorSemestre[periodo] ?? 0
           const puxado = creditos(horas) > CREDITOS_PUXADO
+          const verao = ehVerao(periodo)
+          // Depois de um 2º semestre (de agora em diante), dá para pôr o verão
+          const proximoVerao = veraoDepois(periodo)
+          const podeVerao =
+            proximoVerao && !passado && !semestres.includes(proximoVerao)
 
           return (
             <article
               key={periodo}
               className={`plano-semestre${atual ? ' atual' : ''}${
                 passado ? ' passado' : ''
-              }${alvo === periodo ? ' alvo' : ''}`}
-              aria-label={`Semestre ${periodo}`}
+              }${verao ? ' verao' : ''}${alvo === periodo ? ' alvo' : ''}`}
+              aria-label={verao ? `Verão ${periodo}` : `Semestre ${periodo}`}
               onDragOver={(evento) => {
                 evento.preventDefault()
                 if (alvo !== periodo) setAlvo(periodo)
@@ -254,7 +267,7 @@ export default function PlanoDeFormatura({ aoCadastrar }) {
               onDrop={(evento) => soltar(evento, periodo)}
             >
               <header>
-                <h3>{periodo}</h3>
+                <h3>{nomeDoSemestre(periodo)}</h3>
                 {atual && <span className="plano-etiqueta">Agora</span>}
                 {passado && itens.length > 0 && (
                   <span className="plano-etiqueta aviso">Replanejar</span>
@@ -269,7 +282,7 @@ export default function PlanoDeFormatura({ aoCadastrar }) {
                   <button
                     type="button"
                     className="plano-tirar-semestre"
-                    aria-label={`Tirar o semestre ${periodo} do plano`}
+                    aria-label={`Tirar o ${verao ? 'verão' : 'semestre'} ${periodo} do plano`}
                     title="Tirar semestre (as disciplinas voltam para encaixar)"
                     onClick={() =>
                       setPlano((plano) => removerSemestre(plano, periodo))
@@ -346,7 +359,7 @@ export default function PlanoDeFormatura({ aoCadastrar }) {
                           .filter((opcao) => opcao !== periodo)
                           .map((opcao) => (
                             <option key={opcao} value={opcao}>
-                              Para {opcao}
+                              Para {nomeDoSemestre(opcao)}
                             </option>
                           ))}
                         {proximo && (
@@ -367,6 +380,19 @@ export default function PlanoDeFormatura({ aoCadastrar }) {
                 semestre={periodo}
                 aoAdicionar={(disciplina) => levarPara(periodo, disciplina)}
               />
+
+              {podeVerao && (
+                <button
+                  type="button"
+                  className="plano-novo-verao"
+                  title="Semestre de verão, entre o 2º semestre e o próximo ano"
+                  onClick={() =>
+                    setPlano((plano) => adicionarVerao(plano, proximoVerao))
+                  }
+                >
+                  + Verão {proximoVerao} <span aria-hidden="true">☀️</span>
+                </button>
+              )}
             </article>
           )
         })}

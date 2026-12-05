@@ -14,7 +14,8 @@ export { EVENTO_EXTRAS_RECEBIDOS }
 export const CREDITOS_PUXADO = 30
 
 const CHAVE = ITENS_EXTRAS.plano
-const SEMESTRE = /^\d{4}\.[12]$/
+// 2027.1, 2027.2 e o verão 2027.4 (que vem depois do 2027.2)
+const SEMESTRE = /^\d{4}\.[124]$/
 const PLANO_VAZIO = { semestres: [], itens: [] }
 
 export const normalizar = (texto) =>
@@ -24,11 +25,32 @@ export const normalizar = (texto) =>
     .trim()
     .toLowerCase()
 
-/** "2026.2" → número que cresce com o tempo (para ordenar e comparar). */
+const POSICAO_NO_ANO = { 1: 0, 2: 1, 4: 2 }
+
+/**
+ * "2026.2" → número que cresce com o tempo (para ordenar e comparar). O
+ * verão (2026.4) fica entre o 2026.2 e o 2027.1.
+ */
 export function ordemDoSemestre(semestre) {
   const [ano, periodo] = String(semestre).split('.').map(Number)
 
-  return ano * 2 + (periodo - 1)
+  return ano * 3 + (POSICAO_NO_ANO[periodo] ?? 0)
+}
+
+/** O verão logo depois de um segundo semestre: 2026.2 → 2026.4. */
+export function veraoDepois(semestre) {
+  const [ano, periodo] = String(semestre).split('.')
+
+  return periodo === '2' ? `${ano}.4` : null
+}
+
+/** Põe um semestre de verão no plano (vazio, para encaixar disciplinas). */
+export function adicionarVerao(plano, verao) {
+  if (!/^\d{4}\.4$/.test(verao) || plano.semestres.includes(verao)) {
+    return plano
+  }
+
+  return { ...plano, semestres: [...plano.semestres, verao].sort(porOrdem) }
 }
 
 const porOrdem = (a, b) => ordemDoSemestre(a) - ordemDoSemestre(b)
@@ -282,6 +304,9 @@ export function resumirPlano({ plano, materias = [], semestre, faltando }) {
     horasPorSemestre,
     horasSemSemestre,
     formatura: faltando.length === 0 ? (daquiPraFrente.at(-1) ?? null) : null,
-    semestresAte: daquiPraFrente.length,
+    // Verão não conta como semestre: aparece à parte
+    semestresAte: daquiPraFrente.filter((chave) => !chave.endsWith('.4'))
+      .length,
+    veroesAte: daquiPraFrente.filter((chave) => chave.endsWith('.4')).length,
   }
 }
