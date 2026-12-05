@@ -1020,3 +1020,16 @@
   border-color: var(--cor-texto);
   box-shadow: 0 0 0 3px rgb(var(--vidro) / 0.6);
 }
+
+/* No cartão verde de Faltas, a barra "tudo certo" fica num verde bem mais
+   fechado (no escuro, mais claro), para não sumir no fundo do cartão */
+.inicio-cartoes
+  .faltas-barra:not(.faltas-atencao, .faltas-perigo, .faltas-reprovado) {
+  --faltas-cor: #3f6b3a;
+}
+
+:root[data-modo='escuro']
+  .inicio-cartoes
+  .faltas-barra:not(.faltas-atencao, .faltas-perigo, .faltas-reprovado) {
+  --faltas-cor: #a6dd8f;
+}
