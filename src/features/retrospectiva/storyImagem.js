@@ -1,43 +1,21 @@
 import { diaEMes } from './resumoDoSemestre'
+import { ICONES, PALETA, SEM_SERIFA, SERIFA } from './visual'
 
 /**
  * A retrospectiva em uma imagem 1080×1920 (9:16), do tamanho dos stories do
- * Instagram. O que importa fica longe das bordas de cima e de baixo (as
- * 250 px que o Instagram cobre com o nome, a barra e a caixa de resposta).
+ * Instagram, no mesmo visual da tela: papel claro, título com serifa e os
+ * números como etapas de uma trilha (cartões numerados que se alternam,
+ * ligados por uma linha tracejada). O que importa fica longe das bordas de
+ * cima e de baixo (as 250 px que o Instagram cobre).
  */
 export const LARGURA = 1080
 export const ALTURA = 1920
 const MARGEM_SEGURA = 250
+const X = 90
 
-const TITULO = '"Concert One", "Courier New", monospace'
-const TEXTO = '"Courier Prime", "Courier New", monospace'
-
-/** As três cores de uma matéria (as mesmas do app), lidas do CSS. */
-function coresDaMateria(cor) {
-  const sonda = document.createElement('span')
-
-  sonda.className = `materia-cor-${cor}`
-  sonda.style.display = 'none'
-  document.body.append(sonda)
-
-  const estilo = getComputedStyle(sonda)
-  const ler = (nome, reserva) => estilo.getPropertyValue(nome).trim() || reserva
-  const cores = {
-    fundo: ler('--painel-fundo', '#fdf0c6'),
-    forte: ler('--painel-forte', '#f4c84a'),
-    destaque: ler('--painel-destaque', '#7f5300'),
-  }
-
-  sonda.remove()
-
-  return cores
-}
-
-function caixa(ctx, x, y, largura, altura, raio, cor) {
+function retangulo(ctx, x, y, largura, altura, raio) {
   ctx.beginPath()
   ctx.roundRect(x, y, largura, altura, raio)
-  ctx.fillStyle = cor
-  ctx.fill()
 }
 
 /** Escreve quebrando em linhas; devolve o y logo depois do texto. */
@@ -67,50 +45,241 @@ function caber(ctx, texto, larguraMaxima) {
   let atual = String(texto)
 
   if (ctx.measureText(atual).width <= larguraMaxima) return atual
-  while (atual.length > 1 && ctx.measureText(`${atual}…`).width > larguraMaxima)
+  while (
+    atual.length > 1 &&
+    ctx.measureText(`${atual}…`).width > larguraMaxima
+  ) {
     atual = atual.slice(0, -1)
+  }
 
   return `${atual.trimEnd()}…`
 }
 
-function bolinhas(ctx) {
-  // Confete de papel: bolinhas e estrelinhas soltas nas bordas (fora da
-  // área segura, então podem ficar embaixo da interface do Instagram)
-  const pecas = [
-    [90, 120, 46, '#f39a52'],
-    [980, 170, 30, '#7fbfee'],
-    [880, 90, 18, '#ef93bd'],
-    [150, 1790, 34, '#86bb7c'],
-    [960, 1760, 52, '#b49be0'],
-    [60, 1500, 16, '#f4c84a'],
-    [1030, 1180, 22, '#5fc6b6'],
-  ]
-
-  for (const [x, y, raio, cor] of pecas) {
-    ctx.beginPath()
-    ctx.arc(x, y, raio, 0, Math.PI * 2)
-    ctx.fillStyle = cor
-    ctx.fill()
+/** Texto em caixa alta e espaçado (onde o navegador sabe espaçar). */
+function espacado(ctx, texto, x, y, espaco) {
+  if ('letterSpacing' in ctx) {
+    ctx.letterSpacing = `${espaco}px`
+    ctx.fillText(texto, x, y)
+    ctx.letterSpacing = '0px'
+    return
   }
 
-  ctx.font = `64px ${TEXTO}`
-  ctx.fillStyle = '#e8731c'
-  ctx.fillText('✦', 40, 330)
-  ctx.fillStyle = '#7557c0'
-  ctx.fillText('✦', 980, 1620)
+  // Sem letterSpacing: letra por letra
+  let atual = x
+  const centro = ctx.textAlign === 'center'
+
+  if (centro) {
+    const total =
+      [...texto].reduce(
+        (soma, letra) => soma + ctx.measureText(letra).width,
+        0,
+      ) +
+      espaco * (texto.length - 1)
+
+    atual = x - total / 2
+    ctx.textAlign = 'left'
+  }
+  for (const letra of texto) {
+    ctx.fillText(letra, atual, y)
+    atual += ctx.measureText(letra).width + espaco
+  }
+  if (centro) ctx.textAlign = 'center'
 }
 
-function blocoDeNumero(ctx, x, y, largura, altura, cor, numero, rotulo) {
-  caixa(ctx, x, y, largura, altura, 36, cor.fundo)
-  ctx.fillStyle = cor.forte
-  ctx.fillRect(x, y + 28, 10, altura - 56)
-  ctx.fillStyle = '#432d1e'
+function icone(ctx, nome, x, y, tamanho, cor, largura = 1.8) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(tamanho / 24, tamanho / 24)
+  ctx.strokeStyle = cor
+  ctx.lineWidth = largura
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const caminho of ICONES[nome]) ctx.stroke(new Path2D(caminho))
+  ctx.restore()
+}
+
+function nuvem(ctx, x, y, escala) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(escala, escala)
+  ctx.shadowColor = 'rgba(80, 70, 50, 0.10)'
+  ctx.shadowBlur = 30
+  ctx.shadowOffsetY = 14
+  ctx.fillStyle = '#ffffff'
+  for (const [cx, cy, r] of [
+    [0, 0, 60],
+    [70, -30, 72],
+    [150, -6, 58],
+    [205, 14, 42],
+    [-55, 18, 40],
+  ]) {
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.fillRect(-55, 10, 260, 48)
+  ctx.restore()
+}
+
+function aviao(ctx, x, y, escala) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(escala, escala)
+  ctx.shadowColor = 'rgba(60, 50, 30, 0.18)'
+  ctx.shadowBlur = 24
+  ctx.shadowOffsetY = 16
+  ctx.fillStyle = '#ffffff'
+  ctx.fill(new Path2D('M4 40 L116 4 L60 86 L48 56 Z'))
+  ctx.shadowColor = 'transparent'
+  ctx.fillStyle = '#e9e3d8'
+  ctx.fill(new Path2D('M116 4 L48 56 L60 86 Z'))
+  ctx.fillStyle = '#f4efe6'
+  ctx.fill(new Path2D('M116 4 L48 56 L30 50 Z'))
+  ctx.strokeStyle = '#d9d0c0'
+  ctx.lineWidth = 1.2
+  ctx.stroke(new Path2D('M4 40 L116 4 L60 86 L48 56 Z M116 4 L48 56'))
+  ctx.restore()
+}
+
+function enfeites(ctx) {
+  // Círculos finos no canto, sol clarinho, pontinhos e nuvens
+  ctx.save()
+  ctx.strokeStyle = 'rgba(196, 154, 74, 0.28)'
+  ctx.lineWidth = 2
+  for (let r = 40; r <= 240; r += 34) {
+    ctx.beginPath()
+    ctx.arc(0, 0, r, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(LARGURA, ALTURA - 330, r * 0.8, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.fillStyle = 'rgba(196, 154, 74, 0.12)'
+  ctx.beginPath()
+  ctx.arc(20, 1280, 120, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(980, 180, 170, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(31, 45, 74, 0.05)'
+  ctx.fill()
+  ctx.fillStyle = PALETA.petroleo
+  for (let linha = 0; linha < 4; linha += 1) {
+    for (let coluna = 0; coluna < 5; coluna += 1) {
+      ctx.beginPath()
+      ctx.arc(960 + coluna * 22, 740 + linha * 22, 3.4, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
+  nuvem(ctx, -60, 1060, 0.9)
+  nuvem(ctx, 900, 980, 0.75)
+  nuvem(ctx, 860, 1820, 0.9)
+}
+
+/** Linha tracejada que passa pelos cartões, como uma trilha. */
+function trilha(ctx, pontos) {
+  if (pontos.length < 2) return
+  ctx.save()
+  ctx.strokeStyle = PALETA.tinta
+  ctx.globalAlpha = 0.55
+  ctx.lineWidth = 3.5
+  ctx.setLineDash([3, 13])
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(pontos[0][0], pontos[0][1])
+  for (let i = 1; i < pontos.length; i += 1) {
+    const [xa, ya] = pontos[i - 1]
+    const [xb, yb] = pontos[i]
+    const meio = (ya + yb) / 2
+
+    ctx.bezierCurveTo(xa, meio, xb, meio, xb, yb)
+  }
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** Um cartão numerado, com ícone redondo, número, título e fitinha. */
+function cartao(
+  ctx,
+  {
+    x,
+    y,
+    largura,
+    altura,
+    cor,
+    numero,
+    rotulo,
+    valor,
+    detalhe,
+    nomeDoIcone,
+    valorPequeno,
+  },
+) {
+  // Sombra e papel
+  ctx.save()
+  ctx.shadowColor = 'rgba(60, 50, 30, 0.16)'
+  ctx.shadowBlur = 40
+  ctx.shadowOffsetY = 18
+  retangulo(ctx, x, y, largura, altura, [10, 36, 36, 36])
+  ctx.fillStyle = PALETA.cartao
+  ctx.fill()
+  ctx.restore()
+  retangulo(ctx, x, y, largura, altura, [10, 36, 36, 36])
+  ctx.strokeStyle = PALETA.linha
+  ctx.lineWidth = 2
+  ctx.stroke()
+
+  // Fitinha na lateral direita
+  ctx.fillStyle = cor
+  ctx.beginPath()
+  ctx.moveTo(x + largura - 6, y + 40)
+  ctx.lineTo(x + largura + 34, y + 40)
+  ctx.lineTo(x + largura + 18, y + 84)
+  ctx.lineTo(x + largura + 34, y + 128)
+  ctx.lineTo(x + largura - 6, y + 128)
+  ctx.closePath()
+  ctx.fill()
+
+  // Ícone redondo saindo do canto
+  ctx.save()
+  ctx.shadowColor = 'rgba(60, 50, 30, 0.25)'
+  ctx.shadowBlur = 18
+  ctx.shadowOffsetY = 8
+  ctx.beginPath()
+  ctx.arc(x + 12, y + 12, 52, 0, Math.PI * 2)
+  ctx.fillStyle = PALETA.cartao
+  ctx.fill()
+  ctx.restore()
+  ctx.beginPath()
+  ctx.arc(x + 12, y + 12, 45, 0, Math.PI * 2)
+  ctx.fillStyle = cor
+  ctx.fill()
+  icone(ctx, nomeDoIcone, x + 12 - 24, y + 12 - 24, 48, '#ffffff', 2)
+
+  // Número
+  ctx.font = `bold 30px ${SERIFA}`
+  const larguraDoNumero = ctx.measureText(numero).width + 26
+
+  ctx.fillStyle = cor
+  retangulo(ctx, x + 86, y - 22, larguraDoNumero, 44, 5)
+  ctx.fill()
+  ctx.fillStyle = '#ffffff'
   ctx.textAlign = 'left'
-  ctx.font = `92px ${TITULO}`
-  ctx.fillText(caber(ctx, numero, largura - 72), x + 40, y + 118)
-  ctx.font = `bold 30px ${TEXTO}`
-  ctx.fillStyle = cor.destaque
-  escrever(ctx, rotulo, x + 40, y + 168, largura - 72, 36)
+  ctx.fillText(numero, x + 99, y + 10)
+
+  // Título, valor e detalhe
+  ctx.fillStyle = PALETA.tinta
+  ctx.font = `bold 30px ${SEM_SERIFA}`
+  espacado(ctx, rotulo.toUpperCase(), x + 76, y + 76, 4)
+  ctx.font = `bold ${valorPequeno ? 56 : 78}px ${SERIFA}`
+  ctx.fillText(
+    caber(ctx, valor, largura - 110),
+    x + 76,
+    y + (valorPequeno ? 144 : 152),
+  )
+  ctx.fillStyle = PALETA.texto
+  ctx.font = `30px ${SEM_SERIFA}`
+  ctx.fillText(caber(ctx, detalhe, largura - 110), x + 76, y + altura - 28)
 }
 
 /** Desenha a retrospectiva no canvas (1080×1920). */
@@ -119,174 +288,216 @@ export async function desenharStory(canvas, { dados, titulo }) {
   canvas.height = ALTURA
 
   const ctx = canvas.getContext('2d')
+  const palavra = dados.tipo === 'mes' ? 'mês' : 'semestre'
 
-  // As fontes do app, se já estiverem carregadas (senão vai a reserva)
   try {
-    await Promise.all([
-      document.fonts.load(`92px ${TITULO}`),
-      document.fonts.load(`bold 30px ${TEXTO}`),
-    ])
+    await document.fonts?.ready
   } catch {
-    // Sem a API de fontes: segue com a fonte de reserva
+    // Sem a API de fontes: segue com o que tiver
   }
 
-  // Papel creme com uma faixa lilás no alto
-  ctx.fillStyle = '#fbf3e6'
+  ctx.fillStyle = PALETA.papel
   ctx.fillRect(0, 0, LARGURA, ALTURA)
-  const faixa = ctx.createLinearGradient(0, 0, 0, 900)
-
-  faixa.addColorStop(0, '#d9c8f3')
-  faixa.addColorStop(1, 'rgba(217, 200, 243, 0)')
-  ctx.fillStyle = faixa
-  ctx.fillRect(0, 0, LARGURA, 900)
-  bolinhas(ctx)
-
-  const x = 90
-  const largura = LARGURA - x * 2
-  let y = MARGEM_SEGURA + 40
+  enfeites(ctx)
+  aviao(ctx, 760, 150, 2.2)
 
   // Cabeçalho
-  ctx.textAlign = 'left'
-  ctx.fillStyle = '#6b5a4c'
-  ctx.font = `bold 34px ${TEXTO}`
-  ctx.fillText('MY STUDY · RETROSPECTIVA', x, y)
-  y += 96
-  ctx.fillStyle = '#432d1e'
-  // O título encolhe se não couber (o verão tem o ☀️ a mais)
-  let tamanho = 104
+  let y = MARGEM_SEGURA + 50
 
-  ctx.font = `${tamanho}px ${TITULO}`
-  while (ctx.measureText(titulo).width > largura && tamanho > 60) {
+  ctx.textAlign = 'left'
+  ctx.fillStyle = PALETA.dourado
+  ctx.font = `600 30px ${SEM_SERIFA}`
+  icone(ctx, 'estrela', X, y - 30, 34, PALETA.dourado, 2)
+  espacado(ctx, 'MY STUDY · RETROSPECTIVA', X + 50, y, 7)
+
+  y += 120
+  let tamanho = 118
+
+  ctx.font = `bold ${tamanho}px ${SERIFA}`
+  while (
+    ctx.measureText(`${titulo}.`).width > LARGURA - X * 2 &&
+    tamanho > 64
+  ) {
     tamanho -= 4
-    ctx.font = `${tamanho}px ${TITULO}`
+    ctx.font = `bold ${tamanho}px ${SERIFA}`
   }
-  ctx.fillText(titulo, x, y)
-  y += 60
+  ctx.fillStyle = PALETA.tinta
+  ctx.fillText(titulo, X, y)
+  ctx.fillStyle = PALETA.dourado
+  ctx.fillText('.', X + ctx.measureText(titulo).width, y)
+
+  // Divisor com coração
+  y += 56
+  ctx.strokeStyle = 'rgba(196, 154, 74, 0.7)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(X + 40, y)
+  ctx.lineTo(X + 270, y)
+  ctx.moveTo(X + 350, y)
+  ctx.lineTo(X + 580, y)
+  ctx.stroke()
+  icone(ctx, 'coracao', X + 290, y - 20, 40, PALETA.dourado, 2)
 
   // Perfil
-  y += 30
-  caixa(ctx, x, y, largura, 300, 44, '#ffffff')
-  ctx.font = `120px ${TEXTO}`
-  ctx.textAlign = 'left'
-  ctx.fillText(dados.perfil.emoji, x + 40, y + 160)
-  ctx.fillStyle = '#7557c0'
-  ctx.font = `bold 28px ${TEXTO}`
-  ctx.fillText('SEU PERFIL', x + 210, y + 78)
-  ctx.fillStyle = '#432d1e'
-  ctx.font = `68px ${TITULO}`
-  const depoisDoNome = escrever(
-    ctx,
-    dados.perfil.nome,
-    x + 210,
-    y + 150,
-    largura - 250,
-    70,
+  y += 80
+  ctx.fillStyle = PALETA.tinta
+  ctx.font = `36px ${SEM_SERIFA}`
+  ctx.fillText(
+    caber(
+      ctx,
+      `Seu perfil: ${dados.perfil.nome} ${dados.perfil.emoji}`,
+      LARGURA - X * 2,
+    ),
+    X,
+    y,
   )
-  ctx.fillStyle = '#6b5a4c'
-  ctx.font = `28px ${TEXTO}`
-  escrever(
-    ctx,
-    dados.perfil.texto,
-    x + 40,
-    Math.max(depoisDoNome, y + 230),
-    largura - 80,
-    36,
-  )
-  y += 340
+  ctx.fillStyle = PALETA.suave
+  ctx.font = `30px ${SEM_SERIFA}`
+  y = escrever(ctx, dados.perfil.texto, X, y + 52, LARGURA - X * 2 - 60, 40)
 
-  // Quatro números
-  const meia = (largura - 30) / 2
-  const altura = 230
-  // Os quatro primeiros números que existem, nesta ordem
-  const numeros = [
-    [
-      'lilas',
-      String(dados.concluidas),
-      dados.concluidas === 1 ? 'entrega concluída' : 'entregas concluídas',
-    ],
-    dados.tipo === 'mes' && [
-      'amarelo',
-      String(dados.total),
-      dados.total === 1 ? 'entrega no mês' : 'entregas no mês',
-    ],
-    dados.pontualidade !== null && [
-      'laranja',
-      `${dados.pontualidade}%`,
-      'no prazo',
-    ],
-    dados.mediaGeral !== null && [
-      'rosa',
-      String(dados.mediaGeral).replace('.', ','),
-      'média das notas',
-    ],
-    dados.provas > 0 && [
-      'azul',
-      String(dados.provas),
-      dados.provas === 1 ? 'prova' : 'provas',
-    ],
-    dados.horasDeFalta !== null && [
-      'verde',
-      `${dados.horasDeFalta} h`,
-      'de faltas',
-    ],
-    [
-      'turquesa',
-      String(dados.materias),
-      dados.materias === 1 ? 'matéria' : 'matérias',
-    ],
+  // As etapas: os primeiros números que existem
+  const etapas = [
+    dados.total > 0 && {
+      cor: PALETA.dourado,
+      nomeDoIcone: 'feito',
+      rotulo: 'Entregas',
+      valor: `${dados.concluidas} de ${dados.total}`,
+      detalhe:
+        dados.concluidas === 1 ? 'entrega concluída' : 'entregas concluídas',
+    },
+    dados.pontualidade !== null && {
+      cor: PALETA.salvia,
+      nomeDoIcone: 'relogio',
+      rotulo: 'No prazo',
+      valor: `${dados.pontualidade}%`,
+      detalhe: 'das entregas dentro do prazo',
+    },
+    dados.campea && {
+      cor: PALETA.petroleo,
+      nomeDoIcone: 'livro',
+      rotulo: `Matéria do ${palavra}`,
+      valor: dados.campea.materia.nome,
+      valorPequeno: true,
+      detalhe: `${dados.campea.feitas} de ${dados.campea.total} entregas`,
+    },
+    dados.semanaPuxada && {
+      cor: PALETA.terracota,
+      nomeDoIcone: 'calendario',
+      rotulo: 'Semana mais puxada',
+      valor: diaEMes(dados.semanaPuxada.inicio),
+      detalhe: `${dados.semanaPuxada.quantas} ${dados.semanaPuxada.quantas === 1 ? 'entrega' : 'entregas'} em 7 dias`,
+    },
+    dados.mediaGeral !== null && {
+      cor: PALETA.rosa,
+      nomeDoIcone: 'estrela',
+      rotulo: 'Notas',
+      valor: String(dados.mediaGeral).replace('.', ','),
+      detalhe: 'de média nas matérias',
+    },
   ]
     .filter(Boolean)
-    .slice(0, 4)
+    .slice(0, 3)
 
-  numeros.forEach(([cor, numero, rotulo], indice) => {
-    blocoDeNumero(
-      ctx,
-      x + (indice % 2) * (meia + 30),
-      y + Math.floor(indice / 2) * (altura + 30),
-      meia,
-      altura,
-      coresDaMateria(cor),
-      numero,
-      rotulo,
-    )
+  const largura = 600
+  const altura = 215
+  const passo = 245
+  let topo = Math.max(y + 50, 730)
+  const posicoes = etapas.map((_, indice) => {
+    const x = indice % 2 === 0 ? X + 40 : LARGURA - X - largura - 40
+    const posicao = { x, y: topo }
+
+    topo += passo
+    return posicao
   })
-  // As linhas de números e um respiro antes do que vem embaixo
-  y += Math.ceil(numeros.length / 2) * (altura + 30) + 10
 
-  // Matéria do semestre e semana mais puxada
-  if (dados.campea) {
-    const cor = coresDaMateria(dados.campea.materia.cor)
-
-    caixa(ctx, x, y, largura, 150, 36, cor.forte)
-    ctx.fillStyle = cor.destaque
-    ctx.font = `bold 28px ${TEXTO}`
-    ctx.fillText(
-      dados.tipo === 'mes' ? 'MATÉRIA DO MÊS' : 'MATÉRIA DO SEMESTRE',
-      x + 40,
-      y + 52,
-    )
-    ctx.fillStyle = '#432d1e'
-    ctx.font = `52px ${TITULO}`
-    ctx.fillText(
-      caber(ctx, dados.campea.materia.nome, largura - 80),
-      x + 40,
-      y + 115,
-    )
-    y += 180
-  }
-
-  if (dados.semanaPuxada && y < ALTURA - MARGEM_SEGURA - 90) {
-    ctx.fillStyle = '#6b5a4c'
-    ctx.font = `bold 30px ${TEXTO}`
-    escrever(
-      ctx,
-      `Semana mais puxada: ${diaEMes(dados.semanaPuxada.inicio)}, com ${dados.semanaPuxada.quantas} ${dados.semanaPuxada.quantas === 1 ? 'entrega' : 'entregas'}.`,
-      x,
-      y + 34,
+  trilha(
+    ctx,
+    posicoes.map(({ x, y: cima }, indice) => [
+      indice % 2 === 0 ? x + largura + 60 : x - 30,
+      cima + altura / 2,
+    ]),
+  )
+  etapas.forEach((etapa, indice) => {
+    cartao(ctx, {
+      ...etapa,
+      ...posicoes[indice],
       largura,
-      40,
+      altura,
+      numero: String(indice + 1).padStart(2, '0'),
+    })
+  })
+
+  // Linha de baixo: números pequenos com ícone
+  const rodape = [
+    {
+      nomeDoIcone: 'livro',
+      valor: dados.materias,
+      rotulo: dados.materias === 1 ? 'matéria' : 'matérias',
+    },
+    {
+      nomeDoIcone: 'alvo',
+      valor: dados.provas,
+      rotulo: dados.provas === 1 ? 'prova' : 'provas',
+    },
+    dados.horasDeFalta !== null && {
+      nomeDoIcone: 'presenca',
+      valor: `${dados.horasDeFalta} h`,
+      rotulo: 'de falta',
+    },
+    {
+      nomeDoIcone: 'trofeu',
+      valor: dados.concluidas,
+      rotulo: dados.concluidas === 1 ? 'concluída' : 'concluídas',
+    },
+  ].filter(Boolean)
+  const linhaDeBaixo = ALTURA - MARGEM_SEGURA - 210
+  const coluna = (LARGURA - X * 2) / rodape.length
+
+  ctx.strokeStyle = 'rgba(196, 154, 74, 0.5)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.moveTo(X, linhaDeBaixo)
+  ctx.lineTo(LARGURA - X, linhaDeBaixo)
+  ctx.stroke()
+  ctx.textAlign = 'center'
+  rodape.forEach((item, indice) => {
+    const centro = X + coluna * indice + coluna / 2
+
+    if (indice > 0) {
+      ctx.strokeStyle = PALETA.linha
+      ctx.beginPath()
+      ctx.moveTo(X + coluna * indice, linhaDeBaixo + 30)
+      ctx.lineTo(X + coluna * indice, linhaDeBaixo + 150)
+      ctx.stroke()
+    }
+    icone(
+      ctx,
+      item.nomeDoIcone,
+      centro - 22,
+      linhaDeBaixo + 26,
+      44,
+      PALETA.tinta,
+      1.6,
     )
-  }
+    ctx.fillStyle = PALETA.tinta
+    ctx.font = `bold 44px ${SERIFA}`
+    ctx.fillText(String(item.valor), centro, linhaDeBaixo + 122)
+    ctx.fillStyle = PALETA.suave
+    ctx.font = `600 24px ${SEM_SERIFA}`
+    espacado(ctx, item.rotulo.toUpperCase(), centro, linhaDeBaixo + 158, 3)
+  })
+
+  // Assinatura
+  ctx.fillStyle = PALETA.tinta
+  ctx.font = `600 26px ${SEM_SERIFA}`
+  espacado(
+    ctx,
+    `SEU ${palavra.toUpperCase()}. SEU RITMO. SEU MY STUDY.`,
+    LARGURA / 2,
+    ALTURA - MARGEM_SEGURA + 6,
+    6,
+  )
+  ctx.textAlign = 'left'
 
   return canvas
 }

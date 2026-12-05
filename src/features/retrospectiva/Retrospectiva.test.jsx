@@ -42,13 +42,19 @@ describe('Retrospectiva', () => {
     expect(
       screen.getByRole('dialog', { name: 'Retrospectiva · Semestre 2026.2' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('My Study apresenta')).toBeInTheDocument()
+    expect(
+      screen.getByText('Todo semestre começa com um plano'),
+    ).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'ArrowRight' })
-    expect(screen.getByText('Você concluiu')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Entregas' }),
+    ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Story anterior' }))
-    expect(screen.getByText('My Study apresenta')).toBeInTheDocument()
+    expect(
+      screen.getByText('Todo semestre começa com um plano'),
+    ).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(aoFechar).toHaveBeenCalled()
@@ -74,8 +80,10 @@ describe('Retrospectiva', () => {
       />,
     )
 
-    expect(screen.getByText(/Seu mês de/)).toHaveTextContent('novembro')
+    expect(
+      screen.getByRole('heading', { name: 'Seu novembro.' }),
+    ).toBeInTheDocument()
     fireEvent.keyDown(window, { key: 'ArrowRight' })
-    expect(screen.getByText('de 1 entrega do mês')).toBeInTheDocument()
+    expect(screen.getByText(/entrega concluída no mês/)).toBeInTheDocument()
   })
 })

@@ -1,15 +1,32 @@
-/* Retrospectiva do semestre: stories em 9:16 por cima de tudo */
+/*
+ * Retrospectiva em stories, com cara de cartão impresso: papel claro,
+ * título com serifa, rótulos espaçados, cartões numerados com fitinha e uma
+ * trilha tracejada ao fundo. As cores vêm de visual.js (--acento muda a cada
+ * story) e não mudam com o tema nem com o modo escuro.
+ */
 .retro-fundo {
   position: fixed;
   inset: 0;
   z-index: 60;
   display: grid;
   place-items: center;
-  background: rgb(30 20 12 / 0.72);
+  background: rgb(24 30 44 / 0.62);
+  backdrop-filter: blur(3px);
   animation: retro-aparece 0.25s ease-out;
 }
 
 .retro {
+  --papel: #f7f3ec;
+  --cartao: #fffdf9;
+  --tinta: #1f2d4a;
+  --texto: #4a4f5c;
+  --suave: #8a8478;
+  --linha: #e4dccd;
+  --dourado: #c49a4a;
+  --serifa: Georgia, 'Times New Roman', 'DejaVu Serif', serif;
+  --sem-serifa:
+    -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
   position: relative;
   display: flex;
   flex-direction: column;
@@ -18,80 +35,80 @@
   max-width: 100vw;
   overflow: hidden;
   box-sizing: border-box;
-  padding: 26px 26px 22px;
-  border-radius: 24px;
-  background:
-    radial-gradient(
-      circle at 85% 12%,
-      rgb(255 255 255 / 0.35),
-      transparent 40%
-    ),
-    linear-gradient(
-      165deg,
-      var(--painel-forte) 0%,
-      var(--painel-forte) 45%,
-      var(--painel-fundo) 100%
-    );
-  box-shadow: 0 30px 60px rgb(0 0 0 / 0.35);
-  color: var(--cor-texto);
-  transition: background 0.4s;
+  padding: 22px 26px 18px;
+  border-radius: 22px;
+  background: var(--papel);
+  box-shadow: 0 30px 60px rgb(0 0 0 / 0.3);
+  color: var(--texto);
+  font-family: var(--sem-serifa);
   user-select: none;
 }
 
-/* As barrinhas do alto, uma por story */
+/* Barrinhas do alto, uma por story */
 .retro-progresso {
   position: relative;
   z-index: 3;
   display: flex;
   gap: 4px;
+  margin-right: 44px;
 }
 
 .retro-progresso span {
   flex: 1;
-  height: 4px;
+  height: 3px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.45);
+  background: var(--linha);
 }
 
-.retro-progresso span.feito {
-  background: var(--cor-texto);
+.retro-progresso span.feito,
+.retro-progresso i {
+  background: var(--tinta);
 }
 
 .retro-progresso i {
   display: block;
   width: 100%;
   height: 100%;
-  background: var(--cor-texto);
   transform-origin: left;
   animation: retro-enche linear forwards;
 }
 
 .retro-fechar {
   position: absolute;
-  top: 34px;
-  right: 18px;
+  top: 12px;
+  right: 14px;
   z-index: 4;
-  width: 34px;
-  height: 34px;
-  border: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--linha);
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.5);
-  color: var(--cor-texto);
+  background: var(--cartao);
+  color: var(--tinta);
   font: inherit;
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
 }
 
 .retro-fechar:hover {
-  background: rgb(255 255 255 / 0.8);
+  border-color: var(--tinta);
+}
+
+.retro-fechar:focus-visible,
+.retro-botao:focus-visible {
+  outline: 2px solid var(--dourado);
+  outline-offset: 2px;
+}
+
+.retro-fechar:focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Toque nas laterais (por baixo dos botões de verdade) */
 .retro-lado {
   position: absolute;
-  top: 70px;
+  top: 60px;
   bottom: 0;
   z-index: 1;
   width: 35%;
@@ -111,6 +128,100 @@
   cursor: e-resize;
 }
 
+/* Enfeites do papel */
+.retro-enfeites > * {
+  position: absolute;
+  pointer-events: none;
+}
+
+.retro-nuvem {
+  width: 150px;
+  height: 46px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow:
+    30px -18px 0 4px #fff,
+    70px -10px 0 8px #fff;
+  filter: blur(1.5px) drop-shadow(0 8px 10px rgb(80 70 50 / 0.08));
+  opacity: 0.9;
+  animation: retro-flutua 9s ease-in-out infinite alternate;
+}
+
+.retro-nuvem-1 {
+  bottom: 22%;
+  left: -70px;
+}
+
+.retro-nuvem-2 {
+  top: 30%;
+  right: -60px;
+  scale: 0.8;
+  animation-delay: -4s;
+}
+
+.retro-circulos {
+  top: -60px;
+  left: -60px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle,
+    transparent 0 14px,
+    color-mix(in srgb, var(--dourado) 35%, transparent) 14px 15px
+  );
+  opacity: 0.6;
+}
+
+.retro-pontos {
+  right: 22px;
+  bottom: 30%;
+  width: 54px;
+  height: 40px;
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--acento) 70%, transparent) 1.6px,
+      transparent 2px
+    )
+    0 0 / 11px 10px;
+}
+
+.retro-sol {
+  bottom: 12%;
+  left: -40px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--dourado) 14%, transparent);
+}
+
+.retro-trilha {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.retro-trilha path {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+  opacity: 0.35;
+  animation: retro-tracejado 30s linear infinite;
+}
+
+.retro-aviao {
+  position: absolute;
+  top: 56px;
+  right: 18px;
+  z-index: 1;
+  width: 96px;
+  filter: drop-shadow(0 10px 12px rgb(60 50 30 / 0.15));
+  animation: retro-voa 4s ease-in-out infinite alternate;
+}
+
+/* Conteúdo de cada story */
 .retro-conteudo {
   position: relative;
   z-index: 2;
@@ -118,148 +229,304 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
   pointer-events: none;
 }
 
 .retro-conteudo > * {
-  margin: 0;
-  animation: retro-entra 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: retro-entra 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.retro-conteudo > :nth-child(2) {
-  animation-delay: 0.12s;
+.retro-svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  vertical-align: -0.15em;
 }
 
-.retro-conteudo > :nth-child(3) {
-  animation-delay: 0.28s;
-}
-
-.retro-conteudo > :nth-child(4) {
-  animation-delay: 0.42s;
-}
-
-.retro-conteudo > :nth-child(5) {
-  animation-delay: 0.55s;
-}
-
-.retro-pequeno {
-  color: var(--painel-destaque);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+.retro-sobrancelha {
+  margin: 0 0 10px;
+  color: var(--dourado);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
 }
 
-.retro-gigante,
-.retro-grande,
-.retro-numero {
-  font-family: var(--fonte-titulo);
-  font-weight: 400;
+.retro-titulo {
+  margin: 0;
+  color: var(--tinta);
+  font-family: var(--serifa);
+  font-size: clamp(2.3rem, 7.2vh, 3.6rem);
+  font-weight: 700;
   line-height: 1.02;
+  letter-spacing: -0.01em;
 }
 
-.retro-gigante {
-  font-size: clamp(2.2rem, 7vh, 3.4rem);
+.retro-ponto {
+  color: var(--dourado);
 }
 
-.retro-grande {
-  font-size: clamp(1.7rem, 5vh, 2.5rem);
+.retro-divisor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 260px;
+  margin: 16px 0;
+  color: var(--dourado);
+}
+
+.retro-divisor span {
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--dourado) 55%, transparent);
+}
+
+.retro-subtitulo {
+  margin: 0;
+  color: var(--tinta);
+  font-size: 1rem;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+}
+
+.retro-resumo {
+  justify-self: start;
+  margin: 22px 0 0;
+  color: var(--suave);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.retro-abertura-corpo > *,
+.retro-perfil-corpo > * {
+  animation: retro-entra 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.retro-abertura-corpo > :nth-child(2),
+.retro-perfil-corpo > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.retro-abertura-corpo > :nth-child(3),
+.retro-perfil-corpo > :nth-child(3) {
+  animation-delay: 0.22s;
+}
+
+.retro-abertura-corpo > :nth-child(4),
+.retro-perfil-corpo > :nth-child(4) {
+  animation-delay: 0.34s;
+}
+
+.retro-abertura-corpo > :nth-child(5) {
+  animation-delay: 0.46s;
+}
+
+/* Cartão numerado */
+.retro-cartao {
+  position: relative;
+  margin: 0 18px 0 22px;
+  padding: 44px 26px 26px 30px;
+  border: 1px solid var(--linha);
+  border-radius: 6px 26px 26px 26px;
+  background: var(--cartao);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.8) inset,
+    0 18px 34px -18px rgb(60 50 30 / 0.28);
+}
+
+.retro-cartao-icone {
+  position: absolute;
+  top: -30px;
+  left: -24px;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border: 4px solid var(--cartao);
+  border-radius: 50%;
+  background: var(--acento);
+  color: #fff;
+  font-size: 1.7rem;
+  box-shadow: 0 6px 14px -4px rgb(60 50 30 / 0.35);
+  animation: retro-pula 0.7s 0.15s both;
+}
+
+.retro-cartao-numero {
+  position: absolute;
+  top: -12px;
+  left: 56px;
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: var(--acento);
+  color: #fff;
+  font-family: var(--serifa);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.retro-cartao-rotulo {
+  margin: 0 0 12px;
+  color: var(--tinta);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.retro-cartao-corpo {
+  display: grid;
+  gap: 10px;
+}
+
+.retro-cartao-linha {
+  position: relative;
+  display: block;
+  width: 62%;
+  height: 1px;
+  margin-top: 18px;
+  background: var(--tinta);
+  opacity: 0.6;
+}
+
+.retro-cartao-linha::after {
+  position: absolute;
+  top: -2px;
+  right: -12px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tinta);
+  content: '';
+}
+
+/* A fitinha que sai pela lateral direita */
+.retro-cartao-fita {
+  position: absolute;
+  top: 26px;
+  right: -18px;
+  width: 30px;
+  height: 64px;
+  background: var(--acento);
+  clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%);
+  filter: brightness(0.95);
+}
+
+.retro-numero {
+  margin: 0;
+  color: var(--tinta);
+  font-family: var(--serifa);
+  font-size: clamp(3.4rem, 12vh, 5.6rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  animation: retro-pula 0.7s 0.25s both;
+}
+
+.retro-numero small {
+  color: var(--suave);
+  font-family: var(--sem-serifa);
+  font-size: 0.24em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.retro-titulo-medio {
+  margin: 0;
+  color: var(--tinta);
+  font-family: var(--serifa);
+  font-size: clamp(1.7rem, 5vh, 2.4rem);
+  font-weight: 700;
+  line-height: 1.08;
   overflow-wrap: anywhere;
 }
 
-.retro-numero {
-  font-size: clamp(4.5rem, 17vh, 8.5rem);
-  letter-spacing: -0.02em;
-}
-
-.retro-conteudo > .retro-numero {
-  animation-name: retro-pula;
-  animation-duration: 0.7s;
-}
-
-.retro-numero-medio {
-  font-size: clamp(3.5rem, 12vh, 6rem);
-}
-
 .retro-texto {
-  max-width: 30ch;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-
-.retro-emoji {
-  font-size: clamp(4rem, 14vh, 6.5rem);
-  line-height: 1;
-}
-
-.retro-conteudo > .retro-emoji {
-  animation-name: retro-pula;
+  margin: 0;
+  color: var(--texto);
+  font-size: 0.95rem;
+  line-height: 1.5;
 }
 
 .retro-barra {
-  height: 14px;
+  height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.5);
+  background: var(--linha);
 }
 
 .retro-barra span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--painel-destaque);
+  background: var(--acento);
   transform-origin: left;
   animation: retro-enche 1.2s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Bolinhas que flutuam ao fundo, mudando de lugar a cada story */
-.retro-decoracao span {
-  position: absolute;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.28);
-  animation: retro-flutua 7s ease-in-out infinite alternate;
+/* Perfil: emoji, nome e a frase como citação */
+.retro-emoji {
+  margin: 4px 0 8px;
+  font-size: clamp(3.4rem, 11vh, 5rem);
+  line-height: 1;
 }
 
-.retro-decoracao span:nth-child(1) {
-  right: -60px;
-  bottom: 18%;
-  width: 220px;
-  height: 220px;
+.retro-titulo-perfil {
+  font-size: clamp(2rem, 6vh, 3rem);
 }
 
-.retro-decoracao span:nth-child(2) {
-  top: 16%;
-  left: -40px;
-  width: 110px;
-  height: 110px;
-  animation-delay: -2s;
+.retro-citacao {
+  position: relative;
+  margin: 22px 0 0;
+  padding: 0 0 0 4px;
+  color: var(--tinta);
+  font-family: var(--serifa);
+  font-size: 1.15rem;
+  font-style: italic;
+  line-height: 1.5;
 }
 
-.retro-decoracao span:nth-child(3) {
-  right: 22%;
-  bottom: -30px;
-  width: 80px;
-  height: 80px;
-  background: color-mix(in srgb, var(--painel-destaque) 25%, transparent);
-  animation-delay: -4s;
+.retro-aspas {
+  display: block;
+  height: 0.55em;
+  color: var(--dourado);
+  font-size: 3rem;
+  font-style: normal;
+  line-height: 1;
 }
 
-.retro-entregas .retro-decoracao span:nth-child(1),
-.retro-notas .retro-decoracao span:nth-child(1) {
-  top: 12%;
-  bottom: auto;
+.retro-citacao-coracao {
+  display: block;
+  margin-top: 12px;
+  color: var(--dourado);
+  font-size: 1.1rem;
 }
 
-.retro-semana .retro-decoracao span:nth-child(2) {
-  top: auto;
-  bottom: 30%;
+.retro-rodape {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  color: var(--suave);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.retro-rodape .retro-svg {
+  color: var(--dourado);
 }
 
 .retro-gatinho {
   position: absolute;
-  right: 22px;
-  bottom: 14px;
+  right: 18px;
+  bottom: 30px;
   z-index: 2;
   pointer-events: none;
 }
@@ -268,9 +535,19 @@
 .retro-final {
   display: grid;
   justify-items: center;
+  align-content: center;
   gap: 12px;
   height: 100%;
   pointer-events: auto;
+  text-align: center;
+}
+
+.retro-final .retro-sobrancelha {
+  margin: 0;
+}
+
+.retro-titulo-final {
+  font-size: clamp(1.5rem, 4.2vh, 2rem);
 }
 
 .retro-conteudo:has(.retro-final) {
@@ -280,12 +557,14 @@
 .retro-previa {
   display: grid;
   place-items: center;
-  height: min(56vh, 520px);
+  height: min(48vh, 440px);
   aspect-ratio: 9 / 16;
   overflow: hidden;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 0.5);
-  box-shadow: 0 12px 24px rgb(0 0 0 / 0.18);
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--cartao);
+  box-shadow: 0 18px 30px -14px rgb(60 50 30 / 0.35);
+  rotate: -1.5deg;
 }
 
 .retro-previa img {
@@ -305,19 +584,22 @@
 }
 
 .retro-botao {
-  padding: 10px 14px;
-  border: 2px solid var(--cor-texto);
+  padding: 11px 14px;
+  border: 1px solid var(--tinta);
   border-radius: 999px;
   background: transparent;
-  color: var(--cor-texto);
+  color: var(--tinta);
   font: inherit;
+  font-size: 0.8rem;
   font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   cursor: pointer;
 }
 
 .retro-botao-forte {
-  background: var(--cor-texto);
-  color: var(--painel-fundo);
+  background: var(--tinta);
+  color: var(--papel);
 }
 
 .retro-botao:disabled {
@@ -328,6 +610,7 @@
 .retro-aviso {
   min-height: 1.2em;
   margin: 0;
+  color: var(--tinta);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -363,7 +646,7 @@
 @keyframes retro-entra {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(22px);
   }
 }
 
@@ -375,7 +658,7 @@
 
   60% {
     opacity: 1;
-    transform: scale(1.08);
+    transform: scale(1.06);
   }
 
   100% {
@@ -391,7 +674,20 @@
 
 @keyframes retro-flutua {
   to {
-    transform: translate(-18px, -26px) scale(1.08);
+    translate: 14px -8px;
+  }
+}
+
+@keyframes retro-voa {
+  to {
+    translate: -8px 6px;
+    rotate: -4deg;
+  }
+}
+
+@keyframes retro-tracejado {
+  to {
+    stroke-dashoffset: -180;
   }
 }
 
@@ -405,13 +701,19 @@
   }
 
   .retro-previa {
-    height: 50dvh;
+    height: 46dvh;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .retro-conteudo > *,
-  .retro-decoracao span,
+  .retro-abertura-corpo > *,
+  .retro-perfil-corpo > *,
+  .retro-nuvem,
+  .retro-aviao,
+  .retro-trilha path,
+  .retro-numero,
+  .retro-cartao-icone,
   .retro-barra span {
     animation: none;
   }

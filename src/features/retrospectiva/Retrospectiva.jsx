@@ -10,7 +10,7 @@ import {
   tarefasDoMes,
 } from './resumoDoSemestre'
 import { baixar, compartilharStory, imagemDoStory } from './storyImagem'
-import '../../shared/cores.css'
+import { ICONES, PALETA } from './visual'
 import './Retrospectiva.css'
 
 /** Quanto tempo cada story fica na tela antes de passar sozinho. */
@@ -18,44 +18,67 @@ const DURACAO_MS = 6500
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
 
+/** Um ícone de traço da retrospectiva (ver visual.js). */
+export function Icone({ nome, className = '' }) {
+  return (
+    <svg
+      className={`retro-svg ${className}`.trim()}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {ICONES[nome].map((caminho) => (
+        <path key={caminho} d={caminho} />
+      ))}
+    </svg>
+  )
+}
+
+/**
+ * Um cartão numerado, como uma etapa de uma jornada: ícone redondo no
+ * canto, número, título espaçado, o conteúdo, uma linha com pontinho e a
+ * fitinha na lateral, tudo na cor de destaque do story.
+ */
+function Cartao({ numero, rotulo, icone, children }) {
+  return (
+    <article className="retro-cartao">
+      <span className="retro-cartao-icone">
+        <Icone nome={icone} />
+      </span>
+      <span className="retro-cartao-numero">{numero}</span>
+      <h2 className="retro-cartao-rotulo">{rotulo}</h2>
+      <div className="retro-cartao-corpo">{children}</div>
+      <span className="retro-cartao-linha" aria-hidden="true" />
+      <span className="retro-cartao-fita" aria-hidden="true" />
+    </article>
+  )
+}
+
 /** Os stories do semestre (ou do mês), só com o que tem dado para mostrar. */
 function montarStories(dados, recorte) {
   const doMes = recorte.tipo === 'mes'
   const palavra = doMes ? 'mês' : 'semestre'
-
-  const stories = [
-    {
-      chave: 'abertura',
-      cor: 'lilas',
-      gatinho: 'jump',
-      conteudo: (
-        <>
-          <p className="retro-pequeno">My Study apresenta</p>
-          <h2 className="retro-gigante">
-            {doMes ? 'Seu mês de' : 'Seu semestre'}
-            <br />
-            {doMes ? recorte.curto : nomeDoSemestre(recorte.semestre)}
-          </h2>
-          <p className="retro-texto">
-            {dados.materias
-              ? `${plural(dados.materias, 'matéria', 'matérias')}, ${plural(dados.total, 'entrega', 'entregas')} e muita história. Bora relembrar?`
-              : `Ainda não tem matéria neste ${palavra}, mas dá para espiar.`}
-          </p>
-        </>
-      ),
-    },
-  ]
+  const etapas = []
 
   if (dados.total) {
-    stories.push({
+    etapas.push({
       chave: 'entregas',
-      cor: 'amarelo',
-      conteudo: (
+      acento: PALETA.dourado,
+      icone: 'feito',
+      rotulo: 'Entregas',
+      corpo: (
         <>
-          <p className="retro-pequeno">Você concluiu</p>
-          <p className="retro-numero">{dados.concluidas}</p>
+          <p className="retro-numero">
+            {dados.concluidas}
+            <small> de {dados.total}</small>
+          </p>
           <p className="retro-texto">
-            de {plural(dados.total, 'entrega', 'entregas')} do {palavra}
+            {dados.concluidas === 1
+              ? 'entrega concluída'
+              : 'entregas concluídas'}{' '}
+            no {palavra}.
+            {dados.provas > 0 &&
+              ` Entre elas, ${plural(dados.provas, 'prova', 'provas')}.`}
           </p>
           <div
             className="retro-barra"
@@ -66,29 +89,25 @@ function montarStories(dados, recorte) {
               style={{ width: `${(dados.concluidas / dados.total) * 100}%` }}
             />
           </div>
-          {dados.provas > 0 && (
-            <p className="retro-texto">
-              Entre elas, {plural(dados.provas, 'prova', 'provas')}.{' '}
-              {dados.naoRealizadas === 0 && 'E nenhuma ficou para trás!'}
-            </p>
-          )}
         </>
       ),
     })
   }
 
   if (dados.pontualidade !== null) {
-    stories.push({
+    etapas.push({
       chave: 'pontualidade',
-      cor: 'laranja',
-      conteudo: (
+      acento: PALETA.salvia,
+      icone: 'relogio',
+      rotulo: 'No prazo',
+      corpo: (
         <>
-          <p className="retro-pequeno">Entregue no prazo</p>
           <p className="retro-numero">{dados.pontualidade}%</p>
           <p className="retro-texto">
+            das entregas saíram dentro do prazo.{' '}
             {dados.naUltimaHora > 0
-              ? `${plural(dados.naUltimaHora, 'delas saiu', 'delas saíram')} nas últimas 24 horas. Emoção até o fim!`
-              : 'E nada de correria na véspera. Que tranquilidade!'}
+              ? `${plural(dados.naUltimaHora, 'delas foi', 'delas foram')} nas últimas 24 horas.`
+              : 'Sem correria na véspera.'}
           </p>
         </>
       ),
@@ -96,20 +115,21 @@ function montarStories(dados, recorte) {
   }
 
   if (dados.campea) {
-    stories.push({
+    etapas.push({
       chave: 'materia',
-      cor: dados.campea.materia.cor,
-      conteudo: (
+      acento: PALETA.petroleo,
+      icone: 'livro',
+      rotulo: `Matéria do ${palavra}`,
+      corpo: (
         <>
-          <p className="retro-pequeno">A matéria que mais te ocupou</p>
-          <h2 className="retro-grande">{dados.campea.materia.nome}</h2>
+          <p className="retro-titulo-medio">{dados.campea.materia.nome}</p>
           <p className="retro-texto">
             {plural(
               dados.campea.feitas,
               'entrega concluída',
               'entregas concluídas',
             )}{' '}
-            de {dados.campea.total}. Ela foi a protagonista do {palavra}.
+            de {dados.campea.total}. A protagonista do {palavra}.
           </p>
         </>
       ),
@@ -117,23 +137,21 @@ function montarStories(dados, recorte) {
   }
 
   if (dados.semanaPuxada) {
-    stories.push({
+    etapas.push({
       chave: 'semana',
-      cor: 'azul',
-      conteudo: (
+      acento: PALETA.terracota,
+      icone: 'calendario',
+      rotulo: 'Semana mais puxada',
+      corpo: (
         <>
-          <p className="retro-pequeno">Sua semana mais puxada</p>
-          <h2 className="retro-grande">
-            Semana de {diaEMes(dados.semanaPuxada.inicio)}
-          </h2>
-          <p className="retro-numero retro-numero-medio">
-            {dados.semanaPuxada.quantas}
+          <p className="retro-titulo-medio">
+            {diaEMes(dados.semanaPuxada.inicio)}
           </p>
           <p className="retro-texto">
-            {dados.semanaPuxada.quantas === 1 ? 'entrega' : 'entregas'} em sete
+            {plural(dados.semanaPuxada.quantas, 'entrega', 'entregas')} em sete
             dias.
             {dados.diaCorrido &&
-              ` E o dia que mais teve prazo foi ${dados.diaCorrido.nome}.`}
+              ` O dia mais cheio de prazos foi ${dados.diaCorrido.nome}.`}
           </p>
         </>
       ),
@@ -141,20 +159,23 @@ function montarStories(dados, recorte) {
   }
 
   if (dados.materias && dados.horasDeFalta !== null) {
-    stories.push({
+    etapas.push({
       chave: 'faltas',
-      cor: 'verde',
-      gatinho: dados.horasDeFalta === 0 ? 'sit' : 'liedown',
-      conteudo: (
+      acento: PALETA.marinho,
+      icone: 'presenca',
+      rotulo: 'Presença',
+      corpo: (
         <>
-          <p className="retro-pequeno">Faltas no semestre</p>
-          <p className="retro-numero">{dados.horasDeFalta} h</p>
+          <p className="retro-numero">
+            {dados.horasDeFalta}
+            <small> h de falta</small>
+          </p>
           <p className="retro-texto">
             {dados.horasDeFalta === 0
-              ? 'Presença perfeita! Nenhuma falta em nenhuma matéria.'
+              ? 'Presença perfeita em todas as matérias.'
               : `${plural(dados.semFaltas, 'matéria ficou', 'matérias ficaram')} sem nenhuma falta.${
                   dados.maisFaltas
-                    ? ` A que mais faltou foi ${dados.maisFaltas.materia.nome}.`
+                    ? ` A que mais pesou: ${dados.maisFaltas.materia.nome}.`
                     : ''
                 }`}
           </p>
@@ -164,14 +185,16 @@ function montarStories(dados, recorte) {
   }
 
   if (dados.mediaGeral !== null) {
-    stories.push({
+    etapas.push({
       chave: 'notas',
-      cor: 'rosa',
-      conteudo: (
+      acento: PALETA.rosa,
+      icone: 'estrela',
+      rotulo: 'Notas',
+      corpo: (
         <>
-          <p className="retro-pequeno">Média das suas notas</p>
           <p className="retro-numero">
             {String(dados.mediaGeral).replace('.', ',')}
+            <small> de média</small>
           </p>
           {dados.melhorNota && (
             <p className="retro-texto">
@@ -187,25 +210,119 @@ function montarStories(dados, recorte) {
     })
   }
 
-  stories.push({
-    chave: 'perfil',
-    cor: 'anil',
-    gatinho: 'idle_blink',
-    conteudo: (
-      <>
-        <p className="retro-pequeno">Seu perfil de estudante</p>
-        <p className="retro-emoji" aria-hidden="true">
-          {dados.perfil.emoji}
-        </p>
-        <h2 className="retro-grande">{dados.perfil.nome}</h2>
-        <p className="retro-texto">{dados.perfil.texto}</p>
-      </>
-    ),
-  })
+  return [
+    {
+      chave: 'abertura',
+      acento: PALETA.dourado,
+      gatinho: 'jump',
+      conteudo: (
+        <div className="retro-abertura-corpo">
+          <p className="retro-sobrancelha">
+            <Icone nome="estrela" />{' '}
+            {doMes ? 'Todo mês conta' : 'Todo semestre começa com um plano'}
+          </p>
+          <h2 className="retro-titulo">
+            {doMes ? `Seu ${recorte.curto}` : 'Seu semestre'}
+            <span className="retro-ponto">.</span>
+          </h2>
+          <p className="retro-divisor" aria-hidden="true">
+            <span />
+            <Icone nome="coracao" />
+            <span />
+          </p>
+          <p className="retro-subtitulo">
+            Estudar. Entregar. Respirar.
+            <br />
+            {doMes
+              ? `Veja como foi ${recorte.titulo.toLowerCase()}.`
+              : `Veja como foi o ${nomeDoSemestre(recorte.semestre)}.`}
+          </p>
+          <p className="retro-resumo">
+            {dados.materias
+              ? `${plural(dados.materias, 'matéria', 'matérias')} · ${plural(dados.total, 'entrega', 'entregas')}`
+              : `Ainda sem matérias neste ${palavra}`}
+          </p>
+        </div>
+      ),
+    },
+    ...etapas.map((etapa, indice) => ({
+      ...etapa,
+      conteudo: (
+        <Cartao
+          numero={String(indice + 1).padStart(2, '0')}
+          rotulo={etapa.rotulo}
+          icone={etapa.icone}
+        >
+          {etapa.corpo}
+        </Cartao>
+      ),
+    })),
+    {
+      chave: 'perfil',
+      acento: PALETA.dourado,
+      gatinho: 'idle_blink',
+      conteudo: (
+        <div className="retro-perfil-corpo">
+          <p className="retro-sobrancelha">
+            <Icone nome="estrela" /> Seu perfil de estudante
+          </p>
+          <p className="retro-emoji" aria-hidden="true">
+            {dados.perfil.emoji}
+          </p>
+          <h2 className="retro-titulo retro-titulo-perfil">
+            {dados.perfil.nome}
+            <span className="retro-ponto">.</span>
+          </h2>
+          <blockquote className="retro-citacao">
+            <span className="retro-aspas" aria-hidden="true">
+              “
+            </span>
+            {dados.perfil.texto}
+            <Icone nome="coracao" className="retro-citacao-coracao" />
+          </blockquote>
+        </div>
+      ),
+    },
+    { chave: 'final', acento: PALETA.marinho, final: true },
+  ]
+}
 
-  stories.push({ chave: 'final', cor: 'cinza', final: true })
+/** Enfeites do papel: nuvens, círculos finos, pontinhos e brilhos. */
+function Enfeites() {
+  return (
+    <div className="retro-enfeites" aria-hidden="true">
+      <span className="retro-nuvem retro-nuvem-1" />
+      <span className="retro-nuvem retro-nuvem-2" />
+      <span className="retro-circulos" />
+      <span className="retro-pontos" />
+      <span className="retro-sol" />
+      <svg
+        className="retro-trilha"
+        viewBox="0 0 300 560"
+        preserveAspectRatio="none"
+      >
+        <path d="M250 -10 C 300 90, 120 120, 170 220 S 40 330, 120 420 S 220 520, 160 580" />
+      </svg>
+    </div>
+  )
+}
 
-  return stories
+/** Avião de papel (abertura), puxando a trilha tracejada. */
+function Aviao() {
+  return (
+    <svg className="retro-aviao" viewBox="0 0 120 90" aria-hidden="true">
+      <path d="M4 40 L116 4 L60 86 L48 56 Z" fill="#ffffff" />
+      <path d="M116 4 L48 56 L60 86" fill="#e9e3d8" />
+      <path d="M116 4 L48 56 L30 50 Z" fill="#f4efe6" />
+      <path
+        d="M4 40 L116 4 L60 86 L48 56 Z M116 4 L48 56"
+        fill="none"
+        stroke="#d9d0c0"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
 }
 
 /**
@@ -273,7 +390,8 @@ export default function Retrospectiva({
   return createPortal(
     <div className="retro-fundo" onClick={aoFechar}>
       <section
-        className={`retro materia-cor-${story.cor} retro-${story.chave}`}
+        className={`retro retro-${story.chave}`}
+        style={{ '--acento': story.acento }}
         role="dialog"
         aria-modal="true"
         aria-label={`Retrospectiva · ${recorte.titulo}`}
@@ -313,11 +431,8 @@ export default function Retrospectiva({
           ×
         </button>
 
-        <div className="retro-decoracao" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
+        <Enfeites />
+        {story.chave === 'abertura' && <Aviao />}
 
         <div className="retro-conteudo" key={story.chave} aria-live="polite">
           {story.final ? (
@@ -327,9 +442,14 @@ export default function Retrospectiva({
           )}
         </div>
 
+        <p className="retro-rodape" aria-hidden="true">
+          Seu {recorte.tipo === 'mes' ? 'mês' : 'semestre'}. Seu ritmo.{' '}
+          <Icone nome="coracao" />
+        </p>
+
         {story.gatinho && (
           <div className="retro-gatinho">
-            <Sprite gato={gato} animacao={story.gatinho} fps={7} escala={4} />
+            <Sprite gato={gato} animacao={story.gatinho} fps={7} escala={3} />
           </div>
         )}
 
@@ -402,9 +522,13 @@ function Final({ dados, recorte }) {
 
   return (
     <div className="retro-final">
-      <p className="retro-pequeno">
-        {recorte.tipo === 'mes' ? 'Seu mês' : 'Seu semestre'} em um story
+      <p className="retro-sobrancelha">
+        <Icone nome="estrela" /> Pronto para postar
       </p>
+      <h2 className="retro-titulo retro-titulo-final">
+        Seu {recorte.tipo === 'mes' ? 'mês' : 'semestre'} em um story
+        <span className="retro-ponto">.</span>
+      </h2>
       <div className="retro-previa">
         {imagem ? (
           <img
