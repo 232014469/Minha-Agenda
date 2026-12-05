@@ -26,7 +26,7 @@ import {
   lerMateriasNovas,
 } from '../materias/vooDaMateria'
 import './InicioPage.css'
-import Retrospectiva from '../retrospectiva/Retrospectiva'
+import BotaoRetrospectiva from '../retrospectiva/BotaoRetrospectiva'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
 
 /** Uma frase por dia, alternando na ordem da lista. */
@@ -296,7 +296,6 @@ export default function InicioPage() {
   const resumo = resumirEntregas(tarefas)
   const atrasadas = tarefas.filter((tarefa) => ehAtrasada(tarefa)).length
   const agora = new Date()
-  const [retrospectiva, setRetrospectiva] = useState(false)
 
   return (
     <section className="inicio">
@@ -305,23 +304,13 @@ export default function InicioPage() {
         <span className="inicio-data">{dataPorExtenso(agora)}</span>
         <span aria-hidden="true"> · </span>
         <span>Semestre {nomeDoSemestre(semestre)}</span>
-        <button
-          type="button"
-          className="inicio-retro"
-          onClick={() => setRetrospectiva(true)}
-        >
-          <span aria-hidden="true">✨</span> Retrospectiva
-        </button>
-        <span className="inicio-resumo-dia">{resumoDoDia(tarefas, agora)}</span>
-      </p>
-      {retrospectiva && (
-        <Retrospectiva
+        <BotaoRetrospectiva
           materias={materias}
           tarefas={tarefas}
           semestre={semestre}
-          aoFechar={() => setRetrospectiva(false)}
         />
-      )}
+        <span className="inicio-resumo-dia">{resumoDoDia(tarefas, agora)}</span>
+      </p>
       <div className="inicio-grade">
         <div className="inicio-principal">
           <div className="inicio-cartoes">

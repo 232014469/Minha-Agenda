@@ -4,7 +4,11 @@ import { nomeDoSemestre } from '../../dados/armazenamento'
 import { usePreferencias } from '../../shared/preferencias'
 import Sprite from '../../shared/gatinhos/Sprite'
 import { ehGato } from '../../shared/gatinhos/gatos'
-import { calcularRetrospectiva, diaEMes } from './resumoDoSemestre'
+import {
+  calcularRetrospectiva,
+  diaEMes,
+  tarefasDoMes,
+} from './resumoDoSemestre'
 import { baixar, compartilharStory, imagemDoStory } from './storyImagem'
 import '../../shared/cores.css'
 import './Retrospectiva.css'
@@ -14,8 +18,11 @@ const DURACAO_MS = 6500
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
 
-/** Os stories do semestre, só com o que tem dado para mostrar. */
-function montarStories(dados, semestre) {
+/** Os stories do semestre (ou do mês), só com o que tem dado para mostrar. */
+function montarStories(dados, recorte) {
+  const doMes = recorte.tipo === 'mes'
+  const palavra = doMes ? 'mês' : 'semestre'
+
   const stories = [
     {
       chave: 'abertura',
@@ -25,14 +32,14 @@ function montarStories(dados, semestre) {
         <>
           <p className="retro-pequeno">Wolf Study apresenta</p>
           <h2 className="retro-gigante">
-            Seu semestre
+            {doMes ? 'Seu mês de' : 'Seu semestre'}
             <br />
-            {nomeDoSemestre(semestre)}
+            {doMes ? recorte.curto : nomeDoSemestre(recorte.semestre)}
           </h2>
           <p className="retro-texto">
             {dados.materias
               ? `${plural(dados.materias, 'matéria', 'matérias')}, ${plural(dados.total, 'entrega', 'entregas')} e muita história. Bora relembrar?`
-              : 'Ainda não tem matéria neste semestre, mas dá para espiar.'}
+              : `Ainda não tem matéria neste ${palavra}, mas dá para espiar.`}
           </p>
         </>
       ),
@@ -48,7 +55,7 @@ function montarStories(dados, semestre) {
           <p className="retro-pequeno">Você concluiu</p>
           <p className="retro-numero">{dados.concluidas}</p>
           <p className="retro-texto">
-            de {plural(dados.total, 'entrega', 'entregas')} do semestre
+            de {plural(dados.total, 'entrega', 'entregas')} do {palavra}
           </p>
           <div
             className="retro-barra"
@@ -102,7 +109,7 @@ function montarStories(dados, semestre) {
               'entrega concluída',
               'entregas concluídas',
             )}{' '}
-            de {dados.campea.total}. Ela foi a protagonista do semestre.
+            de {dados.campea.total}. Ela foi a protagonista do {palavra}.
           </p>
         </>
       ),
@@ -133,7 +140,7 @@ function montarStories(dados, semestre) {
     })
   }
 
-  if (dados.materias) {
+  if (dados.materias && dados.horasDeFalta !== null) {
     stories.push({
       chave: 'faltas',
       cor: 'verde',
@@ -210,17 +217,20 @@ function montarStories(dados, semestre) {
 export default function Retrospectiva({
   materias,
   tarefas,
-  semestre,
+  recorte,
   aoFechar,
 }) {
   const dados = useMemo(
-    () => calcularRetrospectiva({ materias, tarefas }),
-    [materias, tarefas],
+    () =>
+      calcularRetrospectiva({
+        materias,
+        tarefas:
+          recorte.tipo === 'mes' ? tarefasDoMes(tarefas, recorte) : tarefas,
+        tipo: recorte.tipo,
+      }),
+    [materias, tarefas, recorte],
   )
-  const stories = useMemo(
-    () => montarStories(dados, semestre),
-    [dados, semestre],
-  )
+  const stories = useMemo(() => montarStories(dados, recorte), [dados, recorte])
   const [atual, setAtual] = useState(0)
   const [pausado, setPausado] = useState(false)
   const { mascote } = usePreferencias()
@@ -266,7 +276,7 @@ export default function Retrospectiva({
         className={`retro materia-cor-${story.cor} retro-${story.chave}`}
         role="dialog"
         aria-modal="true"
-        aria-label={`Retrospectiva do semestre ${semestre}`}
+        aria-label={`Retrospectiva · ${recorte.titulo}`}
         onClick={(evento) => evento.stopPropagation()}
         onPointerDown={() => setPausado(true)}
         onPointerUp={() => setPausado(false)}
@@ -311,7 +321,7 @@ export default function Retrospectiva({
 
         <div className="retro-conteudo" key={story.chave} aria-live="polite">
           {story.final ? (
-            <Final dados={dados} semestre={semestre} />
+            <Final dados={dados} recorte={recorte} />
           ) : (
             story.conteudo
           )}
@@ -347,16 +357,16 @@ export default function Retrospectiva({
 }
 
 /** O último: a imagem pronta para os stories, para compartilhar ou baixar. */
-function Final({ dados, semestre }) {
+function Final({ dados, recorte }) {
   const [imagem, setImagem] = useState(null)
   const [aviso, setAviso] = useState('')
-  const nome = nomeDoSemestre(semestre)
+  const { titulo, arquivo } = recorte
 
   useEffect(() => {
     let ativo = true
     let endereco
 
-    imagemDoStory({ dados, semestre: nome })
+    imagemDoStory({ dados, titulo })
       .then((pronta) => {
         if (!ativo || !pronta) return
         endereco = URL.createObjectURL(pronta)
@@ -370,12 +380,14 @@ function Final({ dados, semestre }) {
       ativo = false
       if (endereco) URL.revokeObjectURL(endereco)
     }
-  }, [dados, nome])
+  }, [dados, titulo])
 
   async function compartilhar() {
-    const resultado = await compartilharStory({ dados, semestre: nome }).catch(
-      () => 'erro',
-    )
+    const resultado = await compartilharStory({
+      dados,
+      titulo,
+      arquivo,
+    }).catch(() => 'erro')
 
     setAviso(
       resultado === 'baixado'
@@ -390,12 +402,14 @@ function Final({ dados, semestre }) {
 
   return (
     <div className="retro-final">
-      <p className="retro-pequeno">Seu semestre em um story</p>
+      <p className="retro-pequeno">
+        {recorte.tipo === 'mes' ? 'Seu mês' : 'Seu semestre'} em um story
+      </p>
       <div className="retro-previa">
         {imagem ? (
           <img
             src={imagem.endereco}
-            alt={`Retrospectiva ${nome}: ${dados.perfil.nome}, ${dados.concluidas} entregas concluídas`}
+            alt={`Retrospectiva ${titulo}: ${dados.perfil.nome}, ${dados.concluidas} entregas concluídas`}
           />
         ) : (
           <span className="retro-carregando">Montando a imagem…</span>
@@ -414,7 +428,7 @@ function Final({ dados, semestre }) {
           type="button"
           className="retro-botao"
           onClick={() =>
-            imagem && baixar(imagem.pronta, `retrospectiva-${semestre}.png`)
+            imagem && baixar(imagem.pronta, `retrospectiva-${arquivo}.png`)
           }
           disabled={!imagem}
         >

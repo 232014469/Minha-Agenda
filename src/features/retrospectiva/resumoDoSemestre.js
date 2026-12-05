@@ -85,8 +85,16 @@ export function escolherPerfil({
  * - a semana mais puxada e o dia da semana com mais prazos;
  * - faltas (horas) e notas (média das matérias que já têm nota);
  * - o perfil, que resume tudo.
+ *
+ * Com `tipo: 'mes'` (as tarefas já filtradas pelo mês), faltas e notas
+ * ficam de fora (`null`): elas só existem para o semestre inteiro.
  */
-export function calcularRetrospectiva({ materias = [], tarefas = [] }) {
+export function calcularRetrospectiva({
+  materias = [],
+  tarefas = [],
+  tipo = 'semestre',
+}) {
+  const doMes = tipo === 'mes'
   const total = tarefas.length
   const concluidas = tarefas.filter((tarefa) => ehConcluida(tarefa.status))
   const naoRealizadas = tarefas.filter((tarefa) =>
@@ -160,12 +168,14 @@ export function calcularRetrospectiva({ materias = [], tarefas = [] }) {
     [...faltas].sort((a, b) => b.faltas - a.faltas)[0]?.faltas > 0
       ? [...faltas].sort((a, b) => b.faltas - a.faltas)[0]
       : null
-  const apertos = faltas.filter(
-    (item) => item.nivel === 'perigo' || item.nivel === 'reprovado',
-  ).length
+  const apertos = doMes
+    ? 0
+    : faltas.filter(
+        (item) => item.nivel === 'perigo' || item.nivel === 'reprovado',
+      ).length
 
   // Notas: só as matérias que já têm alguma nota
-  const notas = materias
+  const notas = (doMes ? [] : materias)
     .map((materia) => ({
       materia,
       ...calcularNotas(materia, tarefas, {
@@ -192,6 +202,7 @@ export function calcularRetrospectiva({ materias = [], tarefas = [] }) {
   })
 
   return {
+    tipo,
     materias: materias.length,
     total,
     concluidas: concluidas.length,
@@ -202,7 +213,7 @@ export function calcularRetrospectiva({ materias = [], tarefas = [] }) {
     campea,
     semanaPuxada,
     diaCorrido,
-    horasDeFalta,
+    horasDeFalta: doMes ? null : horasDeFalta,
     semFaltas,
     maisFaltas,
     mediaGeral,
@@ -216,4 +227,80 @@ export function diaEMes(data) {
   return `${String(data.getDate()).padStart(2, '0')}/${String(
     data.getMonth() + 1,
   ).padStart(2, '0')}`
+}
+
+const MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+]
+
+/** "Novembro de 2026" */
+export function nomeDoMes({ ano, mes }) {
+  const nome = MESES[mes]
+
+  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} de ${ano}`
+}
+
+/** As tarefas com prazo num mês (`mes` de 0 a 11). */
+export function tarefasDoMes(tarefas, { ano, mes }) {
+  return tarefas.filter((tarefa) => {
+    const prazo = new Date(tarefa.prazo)
+
+    return prazo.getFullYear() === ano && prazo.getMonth() === mes
+  })
+}
+
+/**
+ * O semestre acabou quando já passou o último prazo das tarefas dele (mesmo
+ * que nem tudo tenha sido feito). Sem tarefas, ainda não acabou.
+ */
+export function semestreFinalizado(tarefas, agora = new Date()) {
+  const prazos = tarefas
+    .map((tarefa) => new Date(tarefa.prazo).getTime())
+    .filter(Number.isFinite)
+
+  return prazos.length > 0 && agora.getTime() > Math.max(...prazos)
+}
+
+/**
+ * Os meses do semestre que já têm retrospectiva: do mês do primeiro prazo
+ * até o mês de hoje (o mais recente primeiro). O de agora vem marcado.
+ */
+export function mesesDoSemestre(tarefas, agora = new Date()) {
+  const prazos = tarefas
+    .map((tarefa) => new Date(tarefa.prazo))
+    .filter((data) => Number.isFinite(data.getTime()))
+
+  if (!prazos.length) return []
+
+  const primeiro = new Date(Math.min(...prazos))
+  const meses = []
+  let ano = primeiro.getFullYear()
+  let mes = primeiro.getMonth()
+
+  while (
+    ano < agora.getFullYear() ||
+    (ano === agora.getFullYear() && mes <= agora.getMonth())
+  ) {
+    const atual = ano === agora.getFullYear() && mes === agora.getMonth()
+
+    meses.unshift({ ano, mes, atual })
+    mes += 1
+    if (mes === 12) {
+      mes = 0
+      ano += 1
+    }
+  }
+
+  return meses
 }

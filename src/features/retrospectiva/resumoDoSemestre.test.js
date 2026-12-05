@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { calcularRetrospectiva, escolherPerfil } from './resumoDoSemestre'
+import {
+  calcularRetrospectiva,
+  escolherPerfil,
+  mesesDoSemestre,
+  nomeDoMes,
+  semestreFinalizado,
+  tarefasDoMes,
+} from './resumoDoSemestre'
 
 const materias = [
   { id: 1, nome: 'Cálculo 2', cor: 'azul', cargaHoraria: 60, faltas: 4 },
@@ -95,5 +102,33 @@ describe('retrospectiva do semestre', () => {
       escolherPerfil({ ...base, pontualidade: 70, naoRealizadas: 4 }).nome,
     ).toBe('Sobrevivente')
     expect(escolherPerfil({ ...base, pontualidade: 70 }).nome).toBe('Constante')
+  })
+
+  it('lista os meses até hoje e separa as tarefas de cada um', () => {
+    const hoje = new Date(2026, 11, 4)
+    const meses = mesesDoSemestre(tarefas, hoje)
+
+    expect(meses.map(nomeDoMes)).toEqual([
+      'Dezembro de 2026',
+      'Novembro de 2026',
+    ])
+    expect(meses[0].atual).toBe(true)
+    expect(tarefasDoMes(tarefas, { ano: 2026, mes: 10 })).toHaveLength(4)
+
+    const doMes = calcularRetrospectiva({
+      materias,
+      tarefas: tarefasDoMes(tarefas, { ano: 2026, mes: 10 }),
+      tipo: 'mes',
+    })
+
+    expect(doMes.total).toBe(4)
+    expect(doMes.horasDeFalta).toBeNull()
+    expect(doMes.mediaGeral).toBeNull()
+  })
+
+  it('o semestre acaba quando passa o último prazo, feito ou não', () => {
+    expect(semestreFinalizado(tarefas, new Date(2026, 11, 1, 12))).toBe(false)
+    expect(semestreFinalizado(tarefas, new Date(2026, 11, 2))).toBe(true)
+    expect(semestreFinalizado([], new Date(2027, 0, 1))).toBe(false)
   })
 })

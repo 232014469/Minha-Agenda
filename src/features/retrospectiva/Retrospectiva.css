@@ -416,3 +416,74 @@
     animation: none;
   }
 }
+
+/* Escolher o mês: listinha que sai do botão */
+.retro-escolha {
+  position: relative;
+  display: inline-block;
+}
+
+.retro-meses {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 8px;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  min-width: 18rem;
+  padding: 8px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-papel);
+  box-shadow: 0 12px 24px rgb(var(--sombra) / 0.2);
+  animation: retro-entra 0.18s ease-out;
+}
+
+.retro-meses-titulo,
+.retro-meses-dica {
+  margin: 2px 8px 4px;
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+}
+
+.retro-meses-titulo {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.retro-meses-dica {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--cor-borda);
+}
+
+.retro-meses button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.retro-meses button:hover,
+.retro-meses button:focus-visible {
+  background: var(--cor-hover);
+}
+
+.retro-meses-agora {
+  flex: none;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--cor-lilas-claro);
+  font-size: 0.65rem;
+  font-weight: 700;
+}

@@ -114,7 +114,7 @@ function blocoDeNumero(ctx, x, y, largura, altura, cor, numero, rotulo) {
 }
 
 /** Desenha a retrospectiva no canvas (1080×1920). */
-export async function desenharStory(canvas, { dados, semestre }) {
+export async function desenharStory(canvas, { dados, titulo }) {
   canvas.width = LARGURA
   canvas.height = ALTURA
 
@@ -156,14 +156,11 @@ export async function desenharStory(canvas, { dados, semestre }) {
   let tamanho = 104
 
   ctx.font = `${tamanho}px ${TITULO}`
-  while (
-    ctx.measureText(`Semestre ${semestre}`).width > largura &&
-    tamanho > 60
-  ) {
+  while (ctx.measureText(titulo).width > largura && tamanho > 60) {
     tamanho -= 4
     ctx.font = `${tamanho}px ${TITULO}`
   }
-  ctx.fillText(`Semestre ${semestre}`, x, y)
+  ctx.fillText(titulo, x, y)
   y += 60
 
   // Perfil
@@ -207,6 +204,11 @@ export async function desenharStory(canvas, { dados, semestre }) {
       String(dados.concluidas),
       dados.concluidas === 1 ? 'entrega concluída' : 'entregas concluídas',
     ],
+    dados.tipo === 'mes' && [
+      'amarelo',
+      String(dados.total),
+      dados.total === 1 ? 'entrega no mês' : 'entregas no mês',
+    ],
     dados.pontualidade !== null && [
       'laranja',
       `${dados.pontualidade}%`,
@@ -222,7 +224,11 @@ export async function desenharStory(canvas, { dados, semestre }) {
       String(dados.provas),
       dados.provas === 1 ? 'prova' : 'provas',
     ],
-    ['verde', `${dados.horasDeFalta} h`, 'de faltas'],
+    dados.horasDeFalta !== null && [
+      'verde',
+      `${dados.horasDeFalta} h`,
+      'de faltas',
+    ],
     [
       'turquesa',
       String(dados.materias),
@@ -244,8 +250,8 @@ export async function desenharStory(canvas, { dados, semestre }) {
       rotulo,
     )
   })
-  y += altura + 30
-  y += altura + 40
+  // As linhas de números e um respiro antes do que vem embaixo
+  y += Math.ceil(numeros.length / 2) * (altura + 30) + 10
 
   // Matéria do semestre e semana mais puxada
   if (dados.campea) {
@@ -254,7 +260,11 @@ export async function desenharStory(canvas, { dados, semestre }) {
     caixa(ctx, x, y, largura, 150, 36, cor.forte)
     ctx.fillStyle = cor.destaque
     ctx.font = `bold 28px ${TEXTO}`
-    ctx.fillText('MATÉRIA DO SEMESTRE', x + 40, y + 52)
+    ctx.fillText(
+      dados.tipo === 'mes' ? 'MATÉRIA DO MÊS' : 'MATÉRIA DO SEMESTRE',
+      x + 40,
+      y + 52,
+    )
     ctx.fillStyle = '#432d1e'
     ctx.font = `52px ${TITULO}`
     ctx.fillText(
@@ -294,14 +304,14 @@ export async function imagemDoStory(opcoes) {
  */
 export async function compartilharStory(opcoes) {
   const imagem = await imagemDoStory(opcoes)
-  const nome = `retrospectiva-${opcoes.semestre}.png`
+  const nome = `retrospectiva-${opcoes.arquivo}.png`
   const arquivo = new File([imagem], nome, { type: 'image/png' })
 
   if (navigator.canShare?.({ files: [arquivo] })) {
     try {
       await navigator.share({
         files: [arquivo],
-        title: `Minha retrospectiva ${opcoes.semestre}`,
+        title: `Minha retrospectiva · ${opcoes.titulo}`,
       })
       return 'compartilhado'
     } catch (erro) {

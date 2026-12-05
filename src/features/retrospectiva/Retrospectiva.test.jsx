@@ -29,13 +29,18 @@ describe('Retrospectiva', () => {
       <Retrospectiva
         materias={materias}
         tarefas={tarefas}
-        semestre="2026.2"
+        recorte={{
+          tipo: 'semestre',
+          semestre: '2026.2',
+          titulo: 'Semestre 2026.2',
+          arquivo: '2026.2',
+        }}
         aoFechar={aoFechar}
       />,
     )
 
     expect(
-      screen.getByRole('dialog', { name: 'Retrospectiva do semestre 2026.2' }),
+      screen.getByRole('dialog', { name: 'Retrospectiva · Semestre 2026.2' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Wolf Study apresenta')).toBeInTheDocument()
 
@@ -47,5 +52,30 @@ describe('Retrospectiva', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(aoFechar).toHaveBeenCalled()
+  })
+
+  it('a do mês usa só as tarefas com prazo naquele mês', () => {
+    render(
+      <Retrospectiva
+        materias={materias}
+        tarefas={[
+          ...tarefas,
+          { ...tarefas[0], id: 2, prazo: '2026-12-02T23:59:00' },
+        ]}
+        recorte={{
+          tipo: 'mes',
+          ano: 2026,
+          mes: 10,
+          titulo: 'Novembro de 2026',
+          curto: 'novembro',
+          arquivo: '2026-11',
+        }}
+        aoFechar={() => {}}
+      />,
+    )
+
+    expect(screen.getByText(/Seu mês de/)).toHaveTextContent('novembro')
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(screen.getByText('de 1 entrega do mês')).toBeInTheDocument()
   })
 })
