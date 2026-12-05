@@ -10,14 +10,18 @@ import {
 /**
  * O botão "✨ Retrospectiva" do Dashboard. Durante o semestre, abre uma
  * listinha para escolher o mês; quando o semestre acaba (passou o último
- * prazo, mesmo que nem tudo tenha sido feito), fica só a do semestre.
+ * prazo, mesmo que nem tudo tenha sido feito, ou todas as matérias foram
+ * finalizadas), fica só a do semestre.
  */
 export default function BotaoRetrospectiva({ materias, tarefas, semestre }) {
   const [escolhendo, setEscolhendo] = useState(false)
   const [recorte, setRecorte] = useState(null)
   const caixa = useRef(null)
   const agora = new Date()
-  const finalizado = semestreFinalizado(tarefas, agora)
+  // Acabou: passou o último prazo ou todas as matérias foram finalizadas
+  const finalizado =
+    semestreFinalizado(tarefas, agora) ||
+    (materias.length > 0 && materias.every((materia) => materia.finalizada))
   const meses = mesesDoSemestre(tarefas, agora)
 
   // Clicar fora (ou Esc) fecha a listinha

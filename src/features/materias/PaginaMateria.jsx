@@ -13,7 +13,9 @@ import {
 } from '../faltas/faltas'
 import GatinhoDormindo from '../../shared/gatinhos/GatinhoDormindo'
 import NotasDaMateria from '../notas/NotasDaMateria'
-import { formatarNota } from '../notas/notas'
+import FinalizarMateria from './FinalizarMateria'
+import { rotuloDaSituacao } from './finalizar'
+import { calcularNotas, formatarNota } from '../notas/notas'
 import Icone from '../../shared/layout/Icone'
 import '../../shared/cores.css'
 import {
@@ -193,6 +195,11 @@ function DetalhesDaMateria({ id }) {
               <span>Semestre {nomeDoSemestre(materia.periodo)}</span>
             )}
             <span>{faltas.carga} h</span>
+            {materia.finalizada && (
+              <span className="materia-situacao">
+                ✓ {rotuloDaSituacao(materia)}
+              </span>
+            )}
             {horariosDa(materia).length > 0 && (
               <span title="Aulas (da grade do SIGAA)">
                 <span aria-hidden="true">🕑</span>{' '}
@@ -284,6 +291,14 @@ function DetalhesDaMateria({ id }) {
         </section>
 
         <aside className="materia-lateral">
+          <FinalizarMateria
+            materia={materia}
+            previsao={
+              calcularNotas(materia, tarefas, {
+                reprovadoPorFalta: faltas.nivel === 'reprovado',
+              }).mencao?.sigla ?? null
+            }
+          />
           <NotasDaMateria materia={materia} />
           <section
             className="materia-caixa materia-faltas"

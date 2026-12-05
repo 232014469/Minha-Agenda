@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  MENCOES_FINAIS,
+  MENCOES_QUE_APROVAM,
+  disciplinaDaMateria,
+} from '../features/materias/finalizar'
 import { DadosContexto } from './contexto'
 import {
   CORES,
@@ -300,6 +305,80 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
   }, [])
 
   /**
+   * Finaliza a matéria (as aulas acabaram: fica "cursada", passando ou não)
+   * e guarda a menção final, se já saiu. Com menção que aprova, a disciplina
+   * é marcada no fluxograma; trocar para uma que reprova (ou reabrir) tira a
+   * marca que a finalização tinha posto.
+   */
+  const finalizarMateria = useCallback((id, mencao = null) => {
+    setDados((atuais) => {
+      const materia = atuais.materias.find((item) => item.id === id)
+
+      if (!materia) return atuais
+
+      const anterior = materia.finalizada
+      const aprova = MENCOES_QUE_APROVAM.includes(mencao)
+      const disciplina = disciplinaDaMateria(materia)
+      let cursadas = atuais.cursadas
+      let marcou = null
+
+      if (anterior?.marcou && !aprova) {
+        cursadas = cursadas.filter((item) => item !== anterior.marcou)
+      }
+      if (aprova && disciplina) {
+        if (!cursadas.includes(disciplina.id)) {
+          cursadas = [...cursadas, disciplina.id]
+          marcou = disciplina.id
+        } else {
+          marcou = anterior?.marcou ?? null
+        }
+      }
+
+      return {
+        ...atuais,
+        cursadas,
+        materias: atuais.materias.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                finalizada: {
+                  em: anterior?.em ?? agora(),
+                  mencao: MENCOES_FINAIS.includes(mencao) ? mencao : null,
+                  ...(marcou && { marcou }),
+                },
+                alteradoEm: agora(),
+              }
+            : item,
+        ),
+      }
+    })
+  }, [])
+
+  /** Volta a matéria para "cursando" (e tira a marca que a finalização pôs). */
+  const reabrirMateria = useCallback((id) => {
+    setDados((atuais) => {
+      const materia = atuais.materias.find((item) => item.id === id)
+
+      if (!materia?.finalizada) return atuais
+
+      const marcou = materia.finalizada.marcou
+      const atualizada = { ...materia, alteradoEm: agora() }
+
+      delete atualizada.finalizada
+
+      return {
+        ...atuais,
+        cursadas: marcou
+          ? atuais.cursadas.filter((item) => item !== marcou)
+          : atuais.cursadas,
+        materias: atuais.materias.map((item) =>
+          item.id === id ? atualizada : item,
+        ),
+      }
+    })
+  }, [])
+
+  /**
    * Resultado da importação do histórico: marca as aprovadas (sem desmarcar
    * nada) e mostra o fluxograma.
    */
@@ -422,6 +501,8 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       registrarFalta,
       definirCargaHoraria,
       definirProfessor,
+      finalizarMateria,
+      reabrirMateria,
       ajustarNotasDaMateria,
       adicionarMateria,
       importarGrade,
@@ -448,6 +529,8 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       registrarFalta,
       definirCargaHoraria,
       definirProfessor,
+      finalizarMateria,
+      reabrirMateria,
       ajustarNotasDaMateria,
       adicionarMateria,
       importarGrade,

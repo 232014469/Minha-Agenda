@@ -85,6 +85,12 @@
   cursor: pointer;
 }
 
+.materia-etiquetas > .materia-situacao {
+  background: var(--tema);
+  color: var(--tema-texto);
+  font-weight: 700;
+}
+
 .materia-professor:hover {
   background: rgb(var(--vidro) / 0.9);
 }

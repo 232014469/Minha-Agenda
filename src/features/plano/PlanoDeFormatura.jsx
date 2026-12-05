@@ -301,7 +301,15 @@ export default function PlanoDeFormatura({ aoCadastrar }) {
                   >
                     <span className="plano-item-nome">{materia.nome}</span>
                     <span className="plano-horas">
-                      {passado ? 'Cursada' : atual ? 'Cursando' : 'Cadastrada'}
+                      {materia.finalizada
+                        ? materia.finalizada.mencao
+                          ? `Cursada · ${materia.finalizada.mencao}`
+                          : 'Cursada'
+                        : passado
+                          ? 'Cursada'
+                          : atual
+                            ? 'Cursando'
+                            : 'Cadastrada'}
                     </span>
                   </li>
                 ))}

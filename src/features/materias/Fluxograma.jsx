@@ -236,8 +236,11 @@ export default function Fluxograma({ aoCursar }) {
       }
     : null
   const feitas = new Set(cursadas)
+  // Cursando: as do semestre que ainda não foram finalizadas
   const nomesNoSemestre = new Set(
-    materias.map((materia) => materia.nome.trim().toLowerCase()),
+    materias
+      .filter((materia) => !materia.finalizada)
+      .map((materia) => materia.nome.trim().toLowerCase()),
   )
   const total = somarCreditos(DISCIPLINAS)
   const creditosFeitos = somarCreditos(

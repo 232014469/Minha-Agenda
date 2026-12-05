@@ -31,8 +31,11 @@ export default function ProgressoNoCurso({
 }) {
   const { materias } = useDados()
   const { curso, exigido, integralizado, pendentes, cursadas } = progresso
+  // Cursando: as do semestre que ainda não foram finalizadas
   const nomesNoSemestre = new Set(
-    materias.map((materia) => normalizar(materia.nome)),
+    materias
+      .filter((materia) => !materia.finalizada)
+      .map((materia) => normalizar(materia.nome)),
   )
 
   // Optativas: o que falta das horas optativas, em vagas de 60 h. As matérias
@@ -46,7 +49,8 @@ export default function ProgressoNoCurso({
     ? Math.max(0, exigido.complementares - (integralizado?.complementares ?? 0))
     : 0
   const optativasCursando = materias.filter(
-    (materia) => cargaDoHistorico(progresso, materia.nome) === null,
+    (materia) =>
+      !materia.finalizada && cargaDoHistorico(progresso, materia.nome) === null,
   ).length
 
   return (

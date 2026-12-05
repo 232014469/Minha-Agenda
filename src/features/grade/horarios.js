@@ -124,6 +124,9 @@ export function descreverHorarios(horarios = []) {
 
 /** Aulas válidas de uma matéria (o que veio de fora pode estar estranho). */
 export function horariosDa(materia) {
+  // Matéria finalizada: as aulas acabaram, some da grade
+  if (materia?.finalizada) return []
+
   return (Array.isArray(materia?.horarios) ? materia.horarios : []).filter(
     (aula) =>
       Number.isInteger(aula?.dia) &&
