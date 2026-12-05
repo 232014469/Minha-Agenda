@@ -1,24 +1,8 @@
 /**
- * O visual da retrospectiva: papel claro, título com serifa, rótulos
- * espaçados e uma paleta calma (dourado, sálvia, petróleo, azul-marinho e
- * terracota). É o mesmo na tela e na imagem para os stories, e não muda com
- * o tema nem com o modo escuro: é como um cartão impresso.
+ * O que a retrospectiva usa na tela e na imagem para os stories: as fontes
+ * (título com serifa, rótulos sem serifa) e os ícones de traço. As cores são
+ * as do app (ver Retrospectiva.css e coresDoApp em storyImagem.js).
  */
-export const PALETA = {
-  papel: '#f7f3ec',
-  cartao: '#fffdf9',
-  tinta: '#1f2d4a',
-  texto: '#4a4f5c',
-  suave: '#8a8478',
-  linha: '#e4dccd',
-  dourado: '#c49a4a',
-  salvia: '#6e9479',
-  petroleo: '#4f8794',
-  marinho: '#2b3d63',
-  terracota: '#c98563',
-  rosa: '#c47f94',
-}
-
 export const SERIFA = 'Georgia, "Times New Roman", "DejaVu Serif", serif'
 export const SEM_SERIFA =
   '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'

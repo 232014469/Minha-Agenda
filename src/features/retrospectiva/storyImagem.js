@@ -1,5 +1,5 @@
 import { diaEMes } from './resumoDoSemestre'
-import { ICONES, PALETA, SEM_SERIFA, SERIFA } from './visual'
+import { ICONES, SEM_SERIFA, SERIFA } from './visual'
 
 /**
  * A retrospectiva em uma imagem 1080×1920 (9:16), do tamanho dos stories do
@@ -12,6 +12,60 @@ export const LARGURA = 1080
 export const ALTURA = 1920
 const MARGEM_SEGURA = 250
 const X = 90
+
+/**
+ * As cores do app (do tema e do modo claro/escuro escolhidos), lidas do CSS
+ * na hora de desenhar. As de reserva são as do tema verde, no modo claro.
+ */
+let C = coresDoApp()
+
+function coresDoApp() {
+  const raiz =
+    typeof document === 'undefined'
+      ? null
+      : getComputedStyle(document.documentElement)
+  const ler = (nome, reserva) => raiz?.getPropertyValue(nome).trim() || reserva
+  const sombra = ler('--sombra', '67 45 30').split(/\s+/).join(', ')
+
+  return {
+    papel: ler('--cor-fundo', '#faf3e7'),
+    cartao: ler('--cor-papel', '#fbf8f1'),
+    tinta: ler('--cor-texto', '#432d1e'),
+    suave: ler('--cor-texto-suave', '#6b5a4c'),
+    linha: ler('--cor-borda', '#e2d7c6'),
+    tema: ler('--tema', '#8f9e76'),
+    temaEscuro: ler('--tema-escuro', '#6f7d55'),
+    sombra: (alfa) => `rgba(${sombra}, ${alfa})`,
+  }
+}
+
+/** As cores de uma matéria (as mesmas do app), lidas do CSS. */
+function coresDaMateria(cor) {
+  const sonda = document.createElement('span')
+
+  sonda.className = `materia-cor-${cor}`
+  sonda.style.display = 'none'
+  document.body.append(sonda)
+
+  const estilo = getComputedStyle(sonda)
+  const ler = (nome, reserva) => estilo.getPropertyValue(nome).trim() || reserva
+  const cores = {
+    forte: ler('--painel-forte', '#f4c84a'),
+    destaque: ler('--painel-destaque', '#7f5300'),
+  }
+
+  sonda.remove()
+
+  return cores
+}
+
+/** Desenha com transparência (o canvas não mistura cores do CSS). */
+function transparente(ctx, alfa, desenhar) {
+  ctx.save()
+  ctx.globalAlpha = alfa
+  desenhar()
+  ctx.restore()
+}
 
 function retangulo(ctx, x, y, largura, altura, raio) {
   ctx.beginPath()
@@ -102,10 +156,10 @@ function nuvem(ctx, x, y, escala) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(escala, escala)
-  ctx.shadowColor = 'rgba(80, 70, 50, 0.10)'
+  ctx.shadowColor = C.sombra(0.1)
   ctx.shadowBlur = 30
   ctx.shadowOffsetY = 14
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = C.cartao
   for (const [cx, cy, r] of [
     [0, 0, 60],
     [70, -30, 72],
@@ -125,17 +179,17 @@ function aviao(ctx, x, y, escala) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(escala, escala)
-  ctx.shadowColor = 'rgba(60, 50, 30, 0.18)'
+  ctx.shadowColor = C.sombra(0.18)
   ctx.shadowBlur = 24
   ctx.shadowOffsetY = 16
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = C.cartao
   ctx.fill(new Path2D('M4 40 L116 4 L60 86 L48 56 Z'))
   ctx.shadowColor = 'transparent'
-  ctx.fillStyle = '#e9e3d8'
+  ctx.fillStyle = C.linha
   ctx.fill(new Path2D('M116 4 L48 56 L60 86 Z'))
-  ctx.fillStyle = '#f4efe6'
+  ctx.fillStyle = C.papel
   ctx.fill(new Path2D('M116 4 L48 56 L30 50 Z'))
-  ctx.strokeStyle = '#d9d0c0'
+  ctx.strokeStyle = C.linha
   ctx.lineWidth = 1.2
   ctx.stroke(new Path2D('M4 40 L116 4 L60 86 L48 56 Z M116 4 L48 56'))
   ctx.restore()
@@ -144,7 +198,8 @@ function aviao(ctx, x, y, escala) {
 function enfeites(ctx) {
   // Círculos finos no canto, sol clarinho, pontinhos e nuvens
   ctx.save()
-  ctx.strokeStyle = 'rgba(196, 154, 74, 0.28)'
+  ctx.globalAlpha = 0.3
+  ctx.strokeStyle = C.temaEscuro
   ctx.lineWidth = 2
   for (let r = 40; r <= 240; r += 34) {
     ctx.beginPath()
@@ -154,15 +209,18 @@ function enfeites(ctx) {
     ctx.arc(LARGURA, ALTURA - 330, r * 0.8, 0, Math.PI * 2)
     ctx.stroke()
   }
-  ctx.fillStyle = 'rgba(196, 154, 74, 0.12)'
+  ctx.globalAlpha = 0.14
+  ctx.fillStyle = C.tema
   ctx.beginPath()
   ctx.arc(20, 1280, 120, 0, Math.PI * 2)
   ctx.fill()
   ctx.beginPath()
   ctx.arc(980, 180, 170, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(31, 45, 74, 0.05)'
+  ctx.globalAlpha = 0.06
+  ctx.fillStyle = C.tinta
   ctx.fill()
-  ctx.fillStyle = PALETA.petroleo
+  ctx.globalAlpha = 0.8
+  ctx.fillStyle = C.temaEscuro
   for (let linha = 0; linha < 4; linha += 1) {
     for (let coluna = 0; coluna < 5; coluna += 1) {
       ctx.beginPath()
@@ -180,7 +238,7 @@ function enfeites(ctx) {
 function trilha(ctx, pontos) {
   if (pontos.length < 2) return
   ctx.save()
-  ctx.strokeStyle = PALETA.tinta
+  ctx.strokeStyle = C.tinta
   ctx.globalAlpha = 0.55
   ctx.lineWidth = 3.5
   ctx.setLineDash([3, 13])
@@ -217,20 +275,20 @@ function cartao(
 ) {
   // Sombra e papel
   ctx.save()
-  ctx.shadowColor = 'rgba(60, 50, 30, 0.16)'
+  ctx.shadowColor = C.sombra(0.16)
   ctx.shadowBlur = 40
   ctx.shadowOffsetY = 18
   retangulo(ctx, x, y, largura, altura, [10, 36, 36, 36])
-  ctx.fillStyle = PALETA.cartao
+  ctx.fillStyle = C.cartao
   ctx.fill()
   ctx.restore()
   retangulo(ctx, x, y, largura, altura, [10, 36, 36, 36])
-  ctx.strokeStyle = PALETA.linha
+  ctx.strokeStyle = C.linha
   ctx.lineWidth = 2
   ctx.stroke()
 
   // Fitinha na lateral direita
-  ctx.fillStyle = cor
+  ctx.fillStyle = cor.forte
   ctx.beginPath()
   ctx.moveTo(x + largura - 6, y + 40)
   ctx.lineTo(x + largura + 34, y + 40)
@@ -242,33 +300,33 @@ function cartao(
 
   // Ícone redondo saindo do canto
   ctx.save()
-  ctx.shadowColor = 'rgba(60, 50, 30, 0.25)'
+  ctx.shadowColor = C.sombra(0.25)
   ctx.shadowBlur = 18
   ctx.shadowOffsetY = 8
   ctx.beginPath()
   ctx.arc(x + 12, y + 12, 52, 0, Math.PI * 2)
-  ctx.fillStyle = PALETA.cartao
+  ctx.fillStyle = C.cartao
   ctx.fill()
   ctx.restore()
   ctx.beginPath()
   ctx.arc(x + 12, y + 12, 45, 0, Math.PI * 2)
-  ctx.fillStyle = cor
+  ctx.fillStyle = cor.forte
   ctx.fill()
-  icone(ctx, nomeDoIcone, x + 12 - 24, y + 12 - 24, 48, '#ffffff', 2)
+  icone(ctx, nomeDoIcone, x + 12 - 24, y + 12 - 24, 48, cor.destaque, 2.2)
 
   // Número
   ctx.font = `bold 30px ${SERIFA}`
   const larguraDoNumero = ctx.measureText(numero).width + 26
 
-  ctx.fillStyle = cor
+  ctx.fillStyle = cor.forte
   retangulo(ctx, x + 86, y - 22, larguraDoNumero, 44, 5)
   ctx.fill()
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = cor.destaque
   ctx.textAlign = 'left'
   ctx.fillText(numero, x + 99, y + 10)
 
   // Título, valor e detalhe
-  ctx.fillStyle = PALETA.tinta
+  ctx.fillStyle = C.tinta
   ctx.font = `bold 30px ${SEM_SERIFA}`
   espacado(ctx, rotulo.toUpperCase(), x + 76, y + 76, 4)
   ctx.font = `bold ${valorPequeno ? 56 : 78}px ${SERIFA}`
@@ -277,7 +335,7 @@ function cartao(
     x + 76,
     y + (valorPequeno ? 144 : 152),
   )
-  ctx.fillStyle = PALETA.texto
+  ctx.fillStyle = C.tinta
   ctx.font = `30px ${SEM_SERIFA}`
   ctx.fillText(caber(ctx, detalhe, largura - 110), x + 76, y + altura - 28)
 }
@@ -288,6 +346,8 @@ export async function desenharStory(canvas, { dados, titulo }) {
   canvas.height = ALTURA
 
   const ctx = canvas.getContext('2d')
+
+  C = coresDoApp()
   const palavra = dados.tipo === 'mes' ? 'mês' : 'semestre'
 
   try {
@@ -296,7 +356,7 @@ export async function desenharStory(canvas, { dados, titulo }) {
     // Sem a API de fontes: segue com o que tiver
   }
 
-  ctx.fillStyle = PALETA.papel
+  ctx.fillStyle = C.papel
   ctx.fillRect(0, 0, LARGURA, ALTURA)
   enfeites(ctx)
   aviao(ctx, 760, 150, 2.2)
@@ -305,9 +365,9 @@ export async function desenharStory(canvas, { dados, titulo }) {
   let y = MARGEM_SEGURA + 50
 
   ctx.textAlign = 'left'
-  ctx.fillStyle = PALETA.dourado
+  ctx.fillStyle = C.temaEscuro
   ctx.font = `600 30px ${SEM_SERIFA}`
-  icone(ctx, 'estrela', X, y - 30, 34, PALETA.dourado, 2)
+  icone(ctx, 'estrela', X, y - 30, 34, C.temaEscuro, 2)
   espacado(ctx, 'MY STUDY · RETROSPECTIVA', X + 50, y, 7)
 
   y += 120
@@ -321,26 +381,28 @@ export async function desenharStory(canvas, { dados, titulo }) {
     tamanho -= 4
     ctx.font = `bold ${tamanho}px ${SERIFA}`
   }
-  ctx.fillStyle = PALETA.tinta
+  ctx.fillStyle = C.tinta
   ctx.fillText(titulo, X, y)
-  ctx.fillStyle = PALETA.dourado
+  ctx.fillStyle = C.temaEscuro
   ctx.fillText('.', X + ctx.measureText(titulo).width, y)
 
   // Divisor com coração
   y += 56
-  ctx.strokeStyle = 'rgba(196, 154, 74, 0.7)'
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.moveTo(X + 40, y)
-  ctx.lineTo(X + 270, y)
-  ctx.moveTo(X + 350, y)
-  ctx.lineTo(X + 580, y)
-  ctx.stroke()
-  icone(ctx, 'coracao', X + 290, y - 20, 40, PALETA.dourado, 2)
+  transparente(ctx, 0.7, () => {
+    ctx.strokeStyle = C.temaEscuro
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(X + 40, y)
+    ctx.lineTo(X + 270, y)
+    ctx.moveTo(X + 350, y)
+    ctx.lineTo(X + 580, y)
+    ctx.stroke()
+  })
+  icone(ctx, 'coracao', X + 290, y - 20, 40, C.temaEscuro, 2)
 
   // Perfil
   y += 80
-  ctx.fillStyle = PALETA.tinta
+  ctx.fillStyle = C.tinta
   ctx.font = `36px ${SEM_SERIFA}`
   ctx.fillText(
     caber(
@@ -351,14 +413,14 @@ export async function desenharStory(canvas, { dados, titulo }) {
     X,
     y,
   )
-  ctx.fillStyle = PALETA.suave
+  ctx.fillStyle = C.suave
   ctx.font = `30px ${SEM_SERIFA}`
   y = escrever(ctx, dados.perfil.texto, X, y + 52, LARGURA - X * 2 - 60, 40)
 
   // As etapas: os primeiros números que existem
   const etapas = [
     dados.total > 0 && {
-      cor: PALETA.dourado,
+      cor: coresDaMateria('amarelo'),
       nomeDoIcone: 'feito',
       rotulo: 'Entregas',
       valor: `${dados.concluidas} de ${dados.total}`,
@@ -366,14 +428,14 @@ export async function desenharStory(canvas, { dados, titulo }) {
         dados.concluidas === 1 ? 'entrega concluída' : 'entregas concluídas',
     },
     dados.pontualidade !== null && {
-      cor: PALETA.salvia,
+      cor: coresDaMateria('verde'),
       nomeDoIcone: 'relogio',
       rotulo: 'No prazo',
       valor: `${dados.pontualidade}%`,
       detalhe: 'das entregas dentro do prazo',
     },
     dados.campea && {
-      cor: PALETA.petroleo,
+      cor: coresDaMateria(dados.campea.materia.cor),
       nomeDoIcone: 'livro',
       rotulo: `Matéria do ${palavra}`,
       valor: dados.campea.materia.nome,
@@ -381,14 +443,14 @@ export async function desenharStory(canvas, { dados, titulo }) {
       detalhe: `${dados.campea.feitas} de ${dados.campea.total} entregas`,
     },
     dados.semanaPuxada && {
-      cor: PALETA.terracota,
+      cor: coresDaMateria('laranja'),
       nomeDoIcone: 'calendario',
       rotulo: 'Semana mais puxada',
       valor: diaEMes(dados.semanaPuxada.inicio),
       detalhe: `${dados.semanaPuxada.quantas} ${dados.semanaPuxada.quantas === 1 ? 'entrega' : 'entregas'} em 7 dias`,
     },
     dados.mediaGeral !== null && {
-      cor: PALETA.rosa,
+      cor: coresDaMateria('rosa'),
       nomeDoIcone: 'estrela',
       rotulo: 'Notas',
       valor: String(dados.mediaGeral).replace('.', ','),
@@ -453,18 +515,20 @@ export async function desenharStory(canvas, { dados, titulo }) {
   const linhaDeBaixo = ALTURA - MARGEM_SEGURA - 210
   const coluna = (LARGURA - X * 2) / rodape.length
 
-  ctx.strokeStyle = 'rgba(196, 154, 74, 0.5)'
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.moveTo(X, linhaDeBaixo)
-  ctx.lineTo(LARGURA - X, linhaDeBaixo)
-  ctx.stroke()
+  transparente(ctx, 0.5, () => {
+    ctx.strokeStyle = C.temaEscuro
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(X, linhaDeBaixo)
+    ctx.lineTo(LARGURA - X, linhaDeBaixo)
+    ctx.stroke()
+  })
   ctx.textAlign = 'center'
   rodape.forEach((item, indice) => {
     const centro = X + coluna * indice + coluna / 2
 
     if (indice > 0) {
-      ctx.strokeStyle = PALETA.linha
+      ctx.strokeStyle = C.linha
       ctx.beginPath()
       ctx.moveTo(X + coluna * indice, linhaDeBaixo + 30)
       ctx.lineTo(X + coluna * indice, linhaDeBaixo + 150)
@@ -476,19 +540,19 @@ export async function desenharStory(canvas, { dados, titulo }) {
       centro - 22,
       linhaDeBaixo + 26,
       44,
-      PALETA.tinta,
+      C.tinta,
       1.6,
     )
-    ctx.fillStyle = PALETA.tinta
+    ctx.fillStyle = C.tinta
     ctx.font = `bold 44px ${SERIFA}`
     ctx.fillText(String(item.valor), centro, linhaDeBaixo + 122)
-    ctx.fillStyle = PALETA.suave
+    ctx.fillStyle = C.suave
     ctx.font = `600 24px ${SEM_SERIFA}`
     espacado(ctx, item.rotulo.toUpperCase(), centro, linhaDeBaixo + 158, 3)
   })
 
   // Assinatura
-  ctx.fillStyle = PALETA.tinta
+  ctx.fillStyle = C.tinta
   ctx.font = `600 26px ${SEM_SERIFA}`
   espacado(
     ctx,

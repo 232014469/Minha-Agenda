@@ -1,8 +1,9 @@
 /*
- * Retrospectiva em stories, com cara de cartão impresso: papel claro,
- * título com serifa, rótulos espaçados, cartões numerados com fitinha e uma
- * trilha tracejada ao fundo. As cores vêm de visual.js (--acento muda a cada
- * story) e não mudam com o tema nem com o modo escuro.
+ * Retrospectiva em stories, com cara de cartão impresso: título com
+ * serifa, rótulos espaçados, cartões numerados com fitinha e uma trilha
+ * tracejada ao fundo. As cores são as do app: o papel e o texto seguem o
+ * modo claro/escuro, os detalhes seguem o tema e cada story usa uma cor de
+ * matéria (--painel-*, da classe materia-cor-* do story).
  */
 .retro-fundo {
   position: fixed;
@@ -10,19 +11,19 @@
   z-index: 60;
   display: grid;
   place-items: center;
-  background: rgb(24 30 44 / 0.62);
+  background: rgb(var(--sombra) / 0.6);
   backdrop-filter: blur(3px);
   animation: retro-aparece 0.25s ease-out;
 }
 
 .retro {
-  --papel: #f7f3ec;
-  --cartao: #fffdf9;
-  --tinta: #1f2d4a;
-  --texto: #4a4f5c;
-  --suave: #8a8478;
-  --linha: #e4dccd;
-  --dourado: #c49a4a;
+  --papel: var(--cor-fundo);
+  --cartao: var(--cor-papel);
+  --tinta: var(--cor-texto);
+  --texto: var(--cor-texto);
+  --suave: var(--cor-texto-suave);
+  --linha: var(--cor-borda);
+  --dourado: var(--tema-escuro);
   --serifa: Georgia, 'Times New Roman', 'DejaVu Serif', serif;
   --sem-serifa:
     -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -63,7 +64,7 @@
 
 .retro-progresso span.feito,
 .retro-progresso i {
-  background: var(--tinta);
+  background: var(--tema);
 }
 
 .retro-progresso i {
@@ -138,11 +139,11 @@
   width: 150px;
   height: 46px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--cartao);
   box-shadow:
-    30px -18px 0 4px #fff,
-    70px -10px 0 8px #fff;
-  filter: blur(1.5px) drop-shadow(0 8px 10px rgb(80 70 50 / 0.08));
+    30px -18px 0 4px var(--cartao),
+    70px -10px 0 8px var(--cartao);
+  filter: blur(1.5px) drop-shadow(0 8px 10px rgb(var(--sombra) / 0.08));
   opacity: 0.9;
   animation: retro-flutua 9s ease-in-out infinite alternate;
 }
@@ -180,7 +181,7 @@
   height: 40px;
   background: radial-gradient(
       circle,
-      color-mix(in srgb, var(--acento) 70%, transparent) 1.6px,
+      var(--painel-destaque) 1.6px,
       transparent 2px
     )
     0 0 / 11px 10px;
@@ -211,13 +212,30 @@
   animation: retro-tracejado 30s linear infinite;
 }
 
+.retro-aviao .aviao-papel {
+  fill: var(--cartao);
+}
+
+.retro-aviao .aviao-dobra {
+  fill: color-mix(in srgb, var(--linha) 70%, var(--cartao));
+}
+
+.retro-aviao .aviao-asa {
+  fill: color-mix(in srgb, var(--linha) 35%, var(--cartao));
+}
+
+.retro-aviao .aviao-traco {
+  fill: none;
+  stroke: var(--linha);
+}
+
 .retro-aviao {
   position: absolute;
   top: 56px;
   right: 18px;
   z-index: 1;
   width: 96px;
-  filter: drop-shadow(0 10px 12px rgb(60 50 30 / 0.15));
+  filter: drop-shadow(0 10px 12px rgb(var(--sombra) / 0.15));
   animation: retro-voa 4s ease-in-out infinite alternate;
 }
 
@@ -336,8 +354,8 @@
   border-radius: 6px 26px 26px 26px;
   background: var(--cartao);
   box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.8) inset,
-    0 18px 34px -18px rgb(60 50 30 / 0.28);
+    0 1px 0 rgb(var(--vidro) / 0.6) inset,
+    0 18px 34px -18px rgb(var(--sombra) / 0.28);
 }
 
 .retro-cartao-icone {
@@ -350,10 +368,10 @@
   height: 62px;
   border: 4px solid var(--cartao);
   border-radius: 50%;
-  background: var(--acento);
-  color: #fff;
+  background: var(--painel-forte);
+  color: var(--painel-destaque);
   font-size: 1.7rem;
-  box-shadow: 0 6px 14px -4px rgb(60 50 30 / 0.35);
+  box-shadow: 0 6px 14px -4px rgb(var(--sombra) / 0.35);
   animation: retro-pula 0.7s 0.15s both;
 }
 
@@ -363,8 +381,8 @@
   left: 56px;
   padding: 3px 9px;
   border-radius: 3px;
-  background: var(--acento);
-  color: #fff;
+  background: var(--painel-forte);
+  color: var(--painel-destaque);
   font-family: var(--serifa);
   font-size: 0.9rem;
   font-weight: 700;
@@ -412,7 +430,7 @@
   right: -18px;
   width: 30px;
   height: 64px;
-  background: var(--acento);
+  background: var(--painel-forte);
   clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%);
   filter: brightness(0.95);
 }
@@ -464,7 +482,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--acento);
+  background: var(--painel-forte);
   transform-origin: left;
   animation: retro-enche 1.2s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -563,7 +581,7 @@
   border: 1px solid var(--linha);
   border-radius: 12px;
   background: var(--cartao);
-  box-shadow: 0 18px 30px -14px rgb(60 50 30 / 0.35);
+  box-shadow: 0 18px 30px -14px rgb(var(--sombra) / 0.35);
   rotate: -1.5deg;
 }
 
@@ -598,8 +616,9 @@
 }
 
 .retro-botao-forte {
-  background: var(--tinta);
-  color: var(--papel);
+  border-color: var(--tema);
+  background: var(--tema);
+  color: var(--tema-texto);
 }
 
 .retro-botao:disabled {

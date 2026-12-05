@@ -10,7 +10,8 @@ import {
   tarefasDoMes,
 } from './resumoDoSemestre'
 import { baixar, compartilharStory, imagemDoStory } from './storyImagem'
-import { ICONES, PALETA } from './visual'
+import { ICONES } from './visual'
+import '../../shared/cores.css'
 import './Retrospectiva.css'
 
 /** Quanto tempo cada story fica na tela antes de passar sozinho. */
@@ -63,7 +64,7 @@ function montarStories(dados, recorte) {
   if (dados.total) {
     etapas.push({
       chave: 'entregas',
-      acento: PALETA.dourado,
+      cor: 'amarelo',
       icone: 'feito',
       rotulo: 'Entregas',
       corpo: (
@@ -97,7 +98,7 @@ function montarStories(dados, recorte) {
   if (dados.pontualidade !== null) {
     etapas.push({
       chave: 'pontualidade',
-      acento: PALETA.salvia,
+      cor: 'verde',
       icone: 'relogio',
       rotulo: 'No prazo',
       corpo: (
@@ -117,7 +118,7 @@ function montarStories(dados, recorte) {
   if (dados.campea) {
     etapas.push({
       chave: 'materia',
-      acento: PALETA.petroleo,
+      cor: dados.campea.materia.cor,
       icone: 'livro',
       rotulo: `Matéria do ${palavra}`,
       corpo: (
@@ -139,7 +140,7 @@ function montarStories(dados, recorte) {
   if (dados.semanaPuxada) {
     etapas.push({
       chave: 'semana',
-      acento: PALETA.terracota,
+      cor: 'laranja',
       icone: 'calendario',
       rotulo: 'Semana mais puxada',
       corpo: (
@@ -161,7 +162,7 @@ function montarStories(dados, recorte) {
   if (dados.materias && dados.horasDeFalta !== null) {
     etapas.push({
       chave: 'faltas',
-      acento: PALETA.marinho,
+      cor: 'azul',
       icone: 'presenca',
       rotulo: 'Presença',
       corpo: (
@@ -187,7 +188,7 @@ function montarStories(dados, recorte) {
   if (dados.mediaGeral !== null) {
     etapas.push({
       chave: 'notas',
-      acento: PALETA.rosa,
+      cor: 'rosa',
       icone: 'estrela',
       rotulo: 'Notas',
       corpo: (
@@ -213,7 +214,7 @@ function montarStories(dados, recorte) {
   return [
     {
       chave: 'abertura',
-      acento: PALETA.dourado,
+      cor: 'lilas',
       gatinho: 'jump',
       conteudo: (
         <div className="retro-abertura-corpo">
@@ -259,7 +260,7 @@ function montarStories(dados, recorte) {
     })),
     {
       chave: 'perfil',
-      acento: PALETA.dourado,
+      cor: 'lilas',
       gatinho: 'idle_blink',
       conteudo: (
         <div className="retro-perfil-corpo">
@@ -283,7 +284,7 @@ function montarStories(dados, recorte) {
         </div>
       ),
     },
-    { chave: 'final', acento: PALETA.marinho, final: true },
+    { chave: 'final', cor: 'lilas', final: true },
   ]
 }
 
@@ -311,13 +312,12 @@ function Enfeites() {
 function Aviao() {
   return (
     <svg className="retro-aviao" viewBox="0 0 120 90" aria-hidden="true">
-      <path d="M4 40 L116 4 L60 86 L48 56 Z" fill="#ffffff" />
-      <path d="M116 4 L48 56 L60 86" fill="#e9e3d8" />
-      <path d="M116 4 L48 56 L30 50 Z" fill="#f4efe6" />
+      <path className="aviao-papel" d="M4 40 L116 4 L60 86 L48 56 Z" />
+      <path className="aviao-dobra" d="M116 4 L48 56 L60 86" />
+      <path className="aviao-asa" d="M116 4 L48 56 L30 50 Z" />
       <path
+        className="aviao-traco"
         d="M4 40 L116 4 L60 86 L48 56 Z M116 4 L48 56"
-        fill="none"
-        stroke="#d9d0c0"
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
@@ -390,8 +390,7 @@ export default function Retrospectiva({
   return createPortal(
     <div className="retro-fundo" onClick={aoFechar}>
       <section
-        className={`retro retro-${story.chave}`}
-        style={{ '--acento': story.acento }}
+        className={`retro retro-${story.chave} materia-cor-${story.cor}`}
         role="dialog"
         aria-modal="true"
         aria-label={`Retrospectiva · ${recorte.titulo}`}
