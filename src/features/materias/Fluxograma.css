@@ -6,10 +6,25 @@
   gap: 16px;
 }
 
-/* Título e botões ficam embaixo; os quadros ao lado, da mesma altura. */
+/* Título e botões em cima, à esquerda; os quadros ao lado. */
 .fluxo-topo > :first-child {
-  align-self: end;
+  display: grid;
+  align-content: start;
+  gap: 8px;
   margin-right: auto;
+}
+
+.fluxo-topo > :first-child h2,
+.fluxo-topo > :first-child p {
+  margin: 0;
+}
+
+/* Progresso oculto (não apagado): o aviso e o botão de mostrar */
+.fluxo-oculto {
+  margin: 8px 0 0;
+  color: var(--cor-texto);
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .fluxo-progresso {

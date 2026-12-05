@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { nomeDoSemestre } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
+import { useSecaoOculta } from '../../shared/useSecaoOculta'
 import '../../shared/secao.css'
 import { descreverHorarios, lerAtestado } from './horarios'
 import { materiaDaTurma } from './turmas'
@@ -13,7 +14,12 @@ import './ImportarGrade.css'
  * horários (o nome e a cor ficam). Antes de importar, mostra o que leu.
  */
 export default function ImportarGrade() {
-  const { todos, importarGrade } = useDados()
+  const { todos, materias, semestre, importarGrade } = useDados()
+  const [oculta, alternarOculta] = useSecaoOculta('grade')
+  // Quantas matérias do semestre já têm horário (para o resumo)
+  const comHorario = materias.filter(
+    (materia) => Array.isArray(materia.horarios) && materia.horarios.length,
+  ).length
   const [aberto, setAberto] = useState(false)
   const [texto, setTexto] = useState('')
   const [lido, setLido] = useState(null)
@@ -55,19 +61,61 @@ export default function ImportarGrade() {
     fechar()
   }
 
+  const resumo = comHorario
+    ? `${comHorario} de ${materias.length} ${materias.length === 1 ? 'matéria' : 'matérias'} de ${nomeDoSemestre(semestre)} com horário`
+    : 'Nenhuma matéria com horário ainda'
+
+  // Recolhida: só o título, o resumo e o botão de mostrar
+  if (oculta && !aberto) {
+    return (
+      <section
+        className="secao-caixa grade-importar grade-recolhida"
+        aria-labelledby="grade-titulo"
+      >
+        <header className="grade-topo">
+          <h2 id="grade-titulo">Grade do SIGAA</h2>
+          <span className="grade-resumo">{resumo}</span>
+          <button
+            type="button"
+            className="grade-alternar"
+            aria-label="Mostrar grade do SIGAA"
+            aria-expanded="false"
+            onClick={alternarOculta}
+          >
+            Mostrar
+          </button>
+        </header>
+      </section>
+    )
+  }
+
   return (
     <section
       className="secao-caixa grade-importar"
       aria-labelledby="grade-titulo"
     >
-      <header>
+      <header className="grade-topo">
         <h2 id="grade-titulo">Grade do SIGAA</h2>
-        <p>
-          Cole o atestado de matrícula e as matérias do semestre ganham os dias
-          e horários das aulas, a sala e a carga horária. Nome, matrícula e
-          professores não são guardados.
-        </p>
+        {!aberto && (
+          <button
+            type="button"
+            className="grade-alternar"
+            aria-label="Ocultar grade do SIGAA"
+            aria-expanded="true"
+            onClick={alternarOculta}
+          >
+            Ocultar
+          </button>
+        )}
       </header>
+      <p className="grade-explica">
+        Cole o atestado de matrícula e as matérias do semestre ganham os dias e
+        horários das aulas, a sala e a carga horária. Nome, matrícula e
+        professores não são guardados.
+      </p>
+      {!aberto && comHorario > 0 && !feito && (
+        <p className="grade-feito">✓ {resumo}</p>
+      )}
 
       {feito && !aberto && (
         <p className="grade-feito" role="status">
@@ -92,7 +140,7 @@ export default function ImportarGrade() {
             setFeito(null)
           }}
         >
-          Importar grade do SIGAA
+          {comHorario ? 'Atualizar grade do SIGAA' : 'Importar grade do SIGAA'}
         </button>
       ) : !turmas.length ? (
         <form className="grade-colar" onSubmit={ler}>

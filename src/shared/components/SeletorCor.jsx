@@ -2,7 +2,7 @@ import { CORES, NOMES_DAS_CORES } from '../../dados/armazenamento'
 import '../cores.css'
 import './SeletorCor.css'
 
-/** As 8 cores como bolinhas. Por dentro são botões de rádio, então o teclado funciona. */
+/** As 12 cores como bolinhas. Por dentro são botões de rádio, então o teclado funciona. */
 export default function SeletorCor({ legenda, nome, valor, aoMudar }) {
   return (
     <fieldset className="seletor-cor">

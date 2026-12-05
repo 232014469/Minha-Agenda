@@ -125,80 +125,98 @@ export default function NovaMateriaPage() {
         Depois é só lançar as tarefas na Agenda.
       </p>
 
-      <section className="secao-caixa" aria-labelledby="nova-titulo">
-        <header>
-          <h2 id="nova-titulo">Nova matéria</h2>
-          <p>
-            Escolha o nome, o semestre, a carga horária (para contar as faltas)
-            e a cor do bloco.
-          </p>
-        </header>
-        <form className="materias-nova" onSubmit={enviar}>
-          <label>
-            Nome da matéria
-            <input
-              ref={campoNome}
-              type="text"
-              value={nome}
-              maxLength={80}
-              onChange={(evento) => mudarNome(evento.target.value)}
+      <div className="materias-topo">
+        <section
+          className="secao-caixa materias-nova-caixa"
+          aria-labelledby="nova-titulo"
+        >
+          <header>
+            <h2 id="nova-titulo">Nova matéria</h2>
+            <p>
+              Escolha o nome, o semestre, a carga horária (para contar as
+              faltas) e a cor do bloco.
+            </p>
+          </header>
+          <form className="materias-nova" onSubmit={enviar}>
+            <label className="materias-campo-nome">
+              Nome da matéria
+              <input
+                ref={campoNome}
+                type="text"
+                value={nome}
+                maxLength={80}
+                onChange={(evento) => mudarNome(evento.target.value)}
+              />
+            </label>
+            <label className="materias-campo-semestre">
+              <span className="materias-rotulo-semestre">
+                Semestre
+                {ehVerao(periodo) && (
+                  <span className="materias-verao">☀️ Verão</span>
+                )}
+              </span>
+              <input
+                type="text"
+                value={periodo}
+                placeholder="2026.2 (verão: 2026.4)"
+                maxLength={20}
+                onChange={(evento) => setPeriodo(evento.target.value)}
+              />
+            </label>
+            <label className="materias-campo-carga">
+              Carga horária
+              <select
+                value={carga}
+                onChange={(evento) => setCarga(Number(evento.target.value))}
+              >
+                {opcoesDeCarga.map((horas) => (
+                  <option key={horas} value={horas}>
+                    {horas} h ({horas / 15} créditos)
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <SeletorCor
+              legenda="Cor da matéria"
+              nome="cor"
+              valor={cor}
+              aoMudar={setCor}
             />
-          </label>
-          <label>
-            <span className="materias-rotulo-semestre">
-              Semestre
-              {ehVerao(periodo) && (
-                <span className="materias-verao">☀️ Verão</span>
-              )}
-            </span>
-            <input
-              type="text"
-              value={periodo}
-              placeholder="2026.2 (verão: 2026.4)"
-              maxLength={20}
-              onChange={(evento) => setPeriodo(evento.target.value)}
-            />
-          </label>
-          <label>
-            Carga horária
-            <select
-              value={carga}
-              onChange={(evento) => setCarga(Number(evento.target.value))}
+
+            {/* Prévia do bloquinho, como vai aparecer no Dashboard */}
+            <div
+              className={`materias-previa materia-cor-${cor}`}
+              aria-hidden="true"
             >
-              {opcoesDeCarga.map((horas) => (
-                <option key={horas} value={horas}>
-                  {horas} h ({horas / 15} créditos)
-                </option>
-              ))}
-            </select>
-          </label>
+              <strong className={nome.trim() ? '' : 'vazio'}>
+                {nome.trim() || 'Nome da matéria'}
+              </strong>
+              <span>
+                {nomeDoSemestre(periodo.trim())} · {carga} h
+              </span>
+            </div>
 
-          <SeletorCor
-            legenda="Cor da matéria"
-            nome="cor"
-            valor={cor}
-            aoMudar={setCor}
-          />
+            <button
+              type="submit"
+              className="secao-botao materias-adicionar"
+              disabled={!nome.trim() || !periodo.trim()}
+            >
+              Adicionar matéria
+            </button>
+          </form>
 
-          <button
-            type="submit"
-            className="secao-botao"
-            disabled={!nome.trim() || !periodo.trim()}
-          >
-            Adicionar matéria
-          </button>
-        </form>
+          {adicionada && (
+            <p className="materias-adicionada" role="status">
+              “{adicionada.nome}” adicionada em{' '}
+              {nomeDoSemestre(adicionada.periodo)}.{' '}
+              <Link to="/dashboard">Ver no Dashboard</Link>
+            </p>
+          )}
+        </section>
 
-        {adicionada && (
-          <p className="materias-adicionada" role="status">
-            “{adicionada.nome}” adicionada em{' '}
-            {nomeDoSemestre(adicionada.periodo)}.{' '}
-            <Link to="/dashboard">Ver no Dashboard</Link>
-          </p>
-        )}
-      </section>
-
-      <ImportarGrade />
+        <ImportarGrade />
+      </div>
 
       <div
         className="materias-vistas"

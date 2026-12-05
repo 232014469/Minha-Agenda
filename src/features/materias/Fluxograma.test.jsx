@@ -137,10 +137,16 @@ describe('Fluxograma escondido até importar o histórico', () => {
     )
     expect(screen.getByLabelText('Carga horária')).toHaveValue('30')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Esconder progresso' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar' }))
     expect(
       screen.queryByRole('heading', { name: 'Progresso no curso' }),
     ).not.toBeInTheDocument()
+
+    // Oculto, não apagado: volta sem importar de novo
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar progresso' }))
+    expect(
+      screen.getByRole('heading', { name: 'Progresso no curso' }),
+    ).toBeInTheDocument()
   })
 
   it('texto que não é histórico avisa e não muda nada', () => {
@@ -175,16 +181,21 @@ describe('Fluxograma escondido até importar o histórico', () => {
     expect(screen.getByText('1440 de 3525 h')).toBeInTheDocument()
   })
 
-  it('"Esconder fluxograma" volta ao convite, sem perder as marcações', () => {
+  it('"Ocultar" volta ao convite, sem perder as marcações', () => {
     abrir()
     colarHistorico(HISTORICO_ES)
-    fireEvent.click(screen.getByRole('button', { name: 'Esconder fluxograma' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar' }))
 
     expect(
       screen.queryByRole('list', { name: '1º semestre' }),
     ).not.toBeInTheDocument()
     expect(salvos().fluxogramaAtivo).toBe(false)
     expect(salvos().cursadas).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar progresso' }))
+    expect(
+      screen.getByRole('list', { name: '1º semestre' }),
+    ).toBeInTheDocument()
   })
 })
 

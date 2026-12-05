@@ -306,6 +306,24 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
     }))
   }, [])
 
+  /**
+   * Mostra de novo o que foi ocultado (o progresso do histórico e, se havia
+   * marcações, o fluxograma), sem precisar importar o histórico outra vez.
+   */
+  const mostrarFluxograma = useCallback(() => {
+    setDados((atuais) => ({
+      ...atuais,
+      fluxogramaAtivo: atuais.cursadas.length > 0 || atuais.fluxogramaAtivo,
+      ...(atuais.progressoCurso && {
+        progressoCurso: {
+          ...atuais.progressoCurso,
+          oculto: false,
+          alteradoEm: agora(),
+        },
+      }),
+    }))
+  }, [])
+
   /** Guarda o progresso no curso lido do histórico (qualquer curso). */
   const guardarProgressoCurso = useCallback((lido) => {
     setDados((atuais) => {
@@ -371,6 +389,12 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       alternarCursada,
       aplicarHistorico,
       esconderFluxograma,
+      mostrarFluxograma,
+      // Há progresso guardado e ocultado (dá para mostrar sem importar)
+      progressoOculto: Boolean(
+        dados.progressoCurso?.oculto ||
+        (!dados.fluxogramaAtivo && dados.cursadas?.length),
+      ),
       semestre,
       semestres,
       escolherSemestre,
@@ -398,6 +422,7 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       alternarCursada,
       aplicarHistorico,
       esconderFluxograma,
+      mostrarFluxograma,
       guardarProgressoCurso,
       registrarFalta,
       definirCargaHoraria,

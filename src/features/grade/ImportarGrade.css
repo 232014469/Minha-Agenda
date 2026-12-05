@@ -117,3 +117,54 @@
   background: var(--tema);
   color: #fff;
 }
+
+/* Título com o botão de ocultar à direita */
+.grade-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.grade-topo h2 {
+  margin: 0 auto 0 0;
+  font-size: 1.1rem;
+}
+
+.grade-explica {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.grade-alternar {
+  padding: 4px 12px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.grade-alternar:hover {
+  background: var(--cor-hover);
+}
+
+/* Recolhida: uma faixa só, com o resumo */
+.grade-recolhida {
+  padding-block: 12px;
+}
+
+.grade-recolhida .grade-topo h2 {
+  margin: 0;
+}
+
+.grade-resumo {
+  margin-right: auto;
+  color: var(--cor-texto-suave);
+  font-size: 0.8rem;
+}

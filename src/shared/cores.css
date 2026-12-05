@@ -1,89 +1,147 @@
-/* Cor de cada matéria: o painel usa estas variáveis. */
+/* Cor de cada matéria: o painel usa estas variáveis.
+ * São 12 tons espalhados pelo círculo de cores, para as matérias
+ * ficarem fáceis de diferenciar umas das outras. */
 .materia-cor-lilas {
-  --painel-fundo: var(--cor-lilas-claro);
-  --painel-forte: var(--cor-lilas);
-  --painel-destaque: var(--cor-lilas-escuro);
+  --painel-fundo: #ece3fa;
+  --painel-forte: #b49be0;
+  --painel-destaque: #5f40ad;
 }
 
 .materia-cor-amarelo {
-  --painel-fundo: var(--cor-amarelo-claro);
-  --painel-forte: var(--cor-amarelo);
-  --painel-destaque: #8a5a00;
+  --painel-fundo: #fdf0c6;
+  --painel-forte: #f4c84a;
+  --painel-destaque: #7f5300;
 }
 
 .materia-cor-verde {
-  --painel-fundo: var(--cor-verde-claro);
-  --painel-forte: var(--cor-verde);
-  --painel-destaque: #4f5e3a;
+  --painel-fundo: #dcefd8;
+  --painel-forte: #86bb7c;
+  --painel-destaque: #2c6526;
 }
 
 .materia-cor-rosa {
-  --painel-fundo: var(--cor-rosa-claro);
-  --painel-forte: #f0b8aa;
-  --painel-destaque: #a1402c;
+  --painel-fundo: #fde1ee;
+  --painel-forte: #ef93bd;
+  --painel-destaque: #a12560;
 }
 
 .materia-cor-azul {
-  --painel-fundo: var(--cor-azul-claro);
-  --painel-forte: #9fd3f2;
-  --painel-destaque: #1f5f8f;
+  --painel-fundo: #d8eefd;
+  --painel-forte: #7fbfee;
+  --painel-destaque: #1b5c8e;
 }
 
 .materia-cor-laranja {
-  --painel-fundo: var(--cor-laranja-claro);
-  --painel-forte: #f5b27a;
-  --painel-destaque: #9a4a12;
+  --painel-fundo: #fee2c9;
+  --painel-forte: #f39a52;
+  --painel-destaque: #963f0c;
 }
 
 .materia-cor-turquesa {
-  --painel-fundo: var(--cor-turquesa-claro);
-  --painel-forte: #86cfc4;
-  --painel-destaque: #1d6b61;
+  --painel-fundo: #d0f1ec;
+  --painel-forte: #5fc6b6;
+  --painel-destaque: #14675c;
 }
 
 .materia-cor-marrom {
-  --painel-fundo: var(--cor-marrom-claro);
-  --painel-forte: #c4a383;
-  --painel-destaque: #6b4a2e;
+  --painel-fundo: #efe0d0;
+  --painel-forte: #b5875c;
+  --painel-destaque: #653f22;
 }
 
-/* Modo escuro: fundo fechado, cor forte média e destaque claro (para texto) */
+.materia-cor-vermelho {
+  --painel-fundo: #fcdcd8;
+  --painel-forte: #e57b70;
+  --painel-destaque: #9b231b;
+}
+
+.materia-cor-lima {
+  --painel-fundo: #eef4cc;
+  --painel-forte: #bccd55;
+  --painel-destaque: #566300;
+}
+
+.materia-cor-anil {
+  --painel-fundo: #dfe3fc;
+  --painel-forte: #8a98e8;
+  --painel-destaque: #2c3a9a;
+}
+
+.materia-cor-cinza {
+  --painel-fundo: #e9e7e3;
+  --painel-forte: #a6a29a;
+  --painel-destaque: #4a4741;
+}
+
+/* Modo escuro: fundo fechado no tom da cor, forte médio e destaque claro (para texto) */
 :root[data-modo='escuro'] .materia-cor-lilas {
-  --painel-forte: #6e62a8;
-  --painel-destaque: #c3b0ec;
+  --painel-fundo: #3b3570;
+  --painel-forte: #7a62b8;
+  --painel-destaque: #cdb9f5;
 }
 
 :root[data-modo='escuro'] .materia-cor-amarelo {
-  --painel-forte: #8a7440;
-  --painel-destaque: #f0cd78;
+  --painel-fundo: #4a4438;
+  --painel-forte: #9a8030;
+  --painel-destaque: #f2d27a;
 }
 
 :root[data-modo='escuro'] .materia-cor-verde {
-  --painel-forte: #557a68;
-  --painel-destaque: #a8d1b8;
+  --painel-fundo: #29483f;
+  --painel-forte: #4c8a57;
+  --painel-destaque: #a9dca6;
 }
 
 :root[data-modo='escuro'] .materia-cor-rosa {
-  --painel-forte: #93596a;
-  --painel-destaque: #f2b3a6;
+  --painel-fundo: #4b2d52;
+  --painel-forte: #a4527f;
+  --painel-destaque: #f5aacd;
 }
 
 :root[data-modo='escuro'] .materia-cor-azul {
-  --painel-forte: #3f6e9a;
-  --painel-destaque: #9fd3f2;
+  --painel-fundo: #25416b;
+  --painel-forte: #3b76ad;
+  --painel-destaque: #a2d4f5;
 }
 
 :root[data-modo='escuro'] .materia-cor-laranja {
-  --painel-forte: #946446;
-  --painel-destaque: #f5b27a;
+  --painel-fundo: #4b3640;
+  --painel-forte: #ad6433;
+  --painel-destaque: #f7b47d;
 }
 
 :root[data-modo='escuro'] .materia-cor-turquesa {
-  --painel-forte: #3b8079;
-  --painel-destaque: #8fd6cb;
+  --painel-fundo: #1f4a55;
+  --painel-forte: #2a8a7f;
+  --painel-destaque: #8fdcd0;
 }
 
 :root[data-modo='escuro'] .materia-cor-marrom {
-  --painel-forte: #75604f;
-  --painel-destaque: #d8bc9f;
+  --painel-fundo: #403845;
+  --painel-forte: #7f5f45;
+  --painel-destaque: #dcbd9c;
+}
+
+:root[data-modo='escuro'] .materia-cor-vermelho {
+  --painel-fundo: #4c2b40;
+  --painel-forte: #ab4b49;
+  --painel-destaque: #f6a29a;
+}
+
+:root[data-modo='escuro'] .materia-cor-lima {
+  --painel-fundo: #36463b;
+  --painel-forte: #788a2c;
+  --painel-destaque: #d3e283;
+}
+
+:root[data-modo='escuro'] .materia-cor-anil {
+  --painel-fundo: #2d356e;
+  --painel-forte: #5361bb;
+  --painel-destaque: #b6bff6;
+}
+
+:root[data-modo='escuro'] .materia-cor-cinza {
+  --painel-fundo: #363b52;
+  --painel-forte: #6a6f80;
+  --painel-destaque: #cdd0da;
 }

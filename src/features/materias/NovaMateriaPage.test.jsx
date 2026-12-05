@@ -84,12 +84,12 @@ describe('Adicionar matéria', () => {
 })
 
 describe('Cor da matéria', () => {
-  it('oferece as 8 cores e sugere a primeira livre', () => {
+  it('oferece as 12 cores e sugere a primeira livre', () => {
     abrir()
 
     const cores = screen.getAllByRole('radio')
 
-    expect(cores).toHaveLength(8)
+    expect(cores).toHaveLength(12)
     expect(screen.getByRole('radio', { name: 'Lilás' })).toBeChecked()
   })
 

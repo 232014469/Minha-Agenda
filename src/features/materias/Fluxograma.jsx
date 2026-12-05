@@ -145,8 +145,24 @@ export default function Fluxograma({ aoCursar }) {
     progressoCurso,
     alternarCursada,
     esconderFluxograma,
+    mostrarFluxograma,
+    progressoOculto,
   } = useDados()
-  const [importando, setImportando] = useState(false)
+  // A caixa de importar fica presa à vista em que foi aberta: ao ocultar ou
+  // mostrar o progresso, a vista muda e a caixa fecha sozinha.
+  const vista = fluxogramaAtivo
+    ? 'fluxo'
+    : progressoCurso
+      ? 'progresso'
+      : 'convite'
+  const [importandoEm, setImportandoEm] = useState(null)
+  const importando = importandoEm === vista
+  const setImportando = (aberto) => setImportandoEm(aberto ? vista : null)
+  // Ao ocultar, a caixa de importar fecha (senão ela reabre no convite).
+  const ocultar = () => {
+    setImportandoEm(null)
+    esconderFluxograma()
+  }
 
   // Qualquer outro curso: o progresso lido do histórico.
   if (!fluxogramaAtivo && progressoCurso) {
@@ -159,6 +175,7 @@ export default function Fluxograma({ aoCursar }) {
           )
         }
         aoAbrirImportar={() => setImportando(true)}
+        aoOcultar={ocultar}
         aoCursar={aoCursar}
       />
     )
@@ -175,14 +192,32 @@ export default function Fluxograma({ aoCursar }) {
             já cumpriu e as obrigatórias que faltam. Funciona com qualquer
             curso; para {CURSO}, mostra o fluxograma completo por semestre.
           </p>
+          {progressoOculto && !importando && (
+            <p className="fluxo-oculto" role="status">
+              Seu progresso está guardado, só está oculto.
+            </p>
+          )}
           {!importando && (
-            <button
-              type="button"
-              className="secao-botao fluxo-abrir-importar"
-              onClick={() => setImportando(true)}
-            >
-              Importar do histórico
-            </button>
+            <div className="fluxo-topo-acoes">
+              {progressoOculto && (
+                <button
+                  type="button"
+                  className="secao-botao fluxo-abrir-importar"
+                  onClick={mostrarFluxograma}
+                >
+                  Mostrar progresso
+                </button>
+              )}
+              <button
+                type="button"
+                className={`secao-botao fluxo-abrir-importar${progressoOculto ? ' fluxo-botao-claro' : ''}`}
+                onClick={() => setImportando(true)}
+              >
+                {progressoOculto
+                  ? 'Atualizar pelo histórico'
+                  : 'Importar do histórico'}
+              </button>
+            </div>
           )}
         </header>
         {importando && (
@@ -228,9 +263,9 @@ export default function Fluxograma({ aoCursar }) {
             <button
               type="button"
               className="secao-botao fluxo-botao-claro fluxo-abrir-importar"
-              onClick={esconderFluxograma}
+              onClick={ocultar}
             >
-              Esconder fluxograma
+              Ocultar
             </button>
           </div>
         </div>

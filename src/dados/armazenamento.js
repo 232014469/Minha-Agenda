@@ -11,6 +11,10 @@ export const CORES = [
   'laranja',
   'turquesa',
   'marrom',
+  'vermelho',
+  'lima',
+  'anil',
+  'cinza',
 ]
 
 /** Nome de cada cor, para mostrar na tela. */
@@ -23,6 +27,10 @@ export const NOMES_DAS_CORES = {
   laranja: 'Laranja',
   turquesa: 'Turquesa',
   marrom: 'Marrom',
+  vermelho: 'Vermelho',
+  lima: 'Lima',
+  anil: 'Anil',
+  cinza: 'Cinza',
 }
 /** Tipos de entrega que aparecem no cadastro de tarefa. */
 export const TIPOS = [

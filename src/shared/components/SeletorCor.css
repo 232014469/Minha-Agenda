@@ -1,4 +1,4 @@
-/* Oito bolinhas de cor, uma para cada opção */
+/* Doze bolinhas de cor, uma para cada opção */
 .seletor-cor {
   display: flex;
   flex-wrap: wrap;

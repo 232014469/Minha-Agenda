@@ -3,23 +3,84 @@
   gap: 16px;
 }
 
+/* Em cima: o cadastro (mais largo) e a grade do SIGAA lado a lado */
+.materias-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
+}
+
+/* Cadastro: nome na linha toda; semestre e carga lado a lado; cor e a
+   prévia do bloquinho; o botão embaixo */
 .materias-nova {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-areas:
+    'nome nome'
+    'semestre carga'
+    'cor previa'
+    'botao botao';
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: end;
-  gap: 14px;
+  gap: 14px 16px;
 }
 
 .materias-nova > label {
   display: grid;
-  flex: 1 1 200px;
   gap: 5px;
   font-size: 0.78rem;
   font-weight: 700;
 }
 
+.materias-campo-nome {
+  grid-area: nome;
+}
+
+.materias-campo-semestre {
+  grid-area: semestre;
+}
+
+.materias-campo-carga {
+  grid-area: carga;
+}
+
 .materias-nova .seletor-cor {
-  flex: 1 1 100%;
+  grid-area: cor;
+}
+
+.materias-adicionar {
+  grid-area: botao;
+}
+
+.materias-previa {
+  grid-area: previa;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--painel-fundo);
+  box-shadow: inset 0 4px 0 var(--painel-forte);
+  transition: background 0.2s;
+}
+
+.materias-previa strong {
+  overflow: hidden;
+  font-family: var(--fonte-titulo);
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.materias-previa strong.vazio {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+}
+
+.materias-previa span {
+  color: var(--cor-texto-suave);
+  font-size: 0.74rem;
 }
 
 .materias-nova input[type='text'],
@@ -33,6 +94,13 @@
   font: inherit;
   font-size: 0.85rem;
   font-weight: 400;
+}
+
+.materias-nova input[type='text']:focus-visible,
+.materias-nova select:focus-visible {
+  border-color: var(--tema);
+  outline: 2px solid color-mix(in srgb, var(--tema) 35%, transparent);
+  outline-offset: 0;
 }
 
 .materias-adicionada {
@@ -163,5 +231,24 @@
 @media (prefers-reduced-motion: reduce) {
   .materias-verao {
     animation: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .materias-topo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .materias-nova {
+    grid-template-areas:
+      'nome'
+      'semestre'
+      'carga'
+      'cor'
+      'previa'
+      'botao';
+    grid-template-columns: minmax(0, 1fr);
   }
 }

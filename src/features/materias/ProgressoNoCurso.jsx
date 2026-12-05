@@ -26,9 +26,10 @@ export default function ProgressoNoCurso({
   progresso,
   importar,
   aoAbrirImportar,
+  aoOcultar,
   aoCursar,
 }) {
-  const { materias, esconderFluxograma } = useDados()
+  const { materias } = useDados()
   const { curso, exigido, integralizado, pendentes, cursadas } = progresso
   const nomesNoSemestre = new Set(
     materias.map((materia) => normalizar(materia.nome)),
@@ -67,9 +68,9 @@ export default function ProgressoNoCurso({
             <button
               type="button"
               className="secao-botao fluxo-botao-claro fluxo-abrir-importar"
-              onClick={esconderFluxograma}
+              onClick={aoOcultar}
             >
-              Esconder progresso
+              Ocultar
             </button>
           </div>
         </div>

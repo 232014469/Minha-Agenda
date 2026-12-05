@@ -49,14 +49,14 @@ describe('validarDados', () => {
     ).toEqual([naoFeita])
   })
 
-  it('aceita as 8 cores de matéria', () => {
+  it('aceita as 12 cores de matéria', () => {
     const materias = CORES.map((cor, indice) => ({
       ...materia,
       id: indice + 1,
       cor,
     }))
 
-    expect(CORES).toHaveLength(8)
+    expect(CORES).toHaveLength(12)
     expect(validarDados({ materias, tarefas: [] }).materias).toEqual(materias)
   })
 
