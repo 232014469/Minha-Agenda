@@ -43,7 +43,7 @@ export function passosDoTutorial(cantinho = 'gatinho') {
 
   return [
     {
-      titulo: 'Bem-vindo ao Wolf Study!',
+      titulo: 'Bem-vindo ao My Study!',
       texto: comGatinho
         ? 'Seu caderno do semestre: matérias, provas, faltas e um gatinho que torce por você. Bora dar uma volta rápida?'
         : 'Seu caderno do semestre: matérias, provas, faltas e tudo o que vence na semana. Bora dar uma volta rápida?',

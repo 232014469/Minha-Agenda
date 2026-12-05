@@ -1,6 +1,6 @@
 // O antigo Study instalava um modo offline neste endereço. Esta versão
 // substitui a antiga, apaga o cache dela e se desliga, para o app abrir
-// sempre o Wolf Study.
+// sempre o My Study.
 self.addEventListener('install', () => self.skipWaiting())
 
 self.addEventListener('activate', (evento) => {

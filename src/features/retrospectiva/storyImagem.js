@@ -149,7 +149,7 @@ export async function desenharStory(canvas, { dados, titulo }) {
   ctx.textAlign = 'left'
   ctx.fillStyle = '#6b5a4c'
   ctx.font = `bold 34px ${TEXTO}`
-  ctx.fillText('WOLF STUDY · RETROSPECTIVA', x, y)
+  ctx.fillText('MY STUDY · RETROSPECTIVA', x, y)
   y += 96
   ctx.fillStyle = '#432d1e'
   // O título encolhe se não couber (o verão tem o ☀️ a mais)

@@ -3,7 +3,7 @@
  * na aba do navegador, no ícone instalado e no nome do arquivo de backup.
  */
 export const APP = {
-  nome: 'Wolf Study',
+  nome: 'My Study',
   lema: 'Seu semestre, no seu ritmo.',
   // Nome da gaveta do navegador onde os dados ficam. Escolha uma vez e não
   // mude depois: com outra chave, o app começa vazio (os dados antigos

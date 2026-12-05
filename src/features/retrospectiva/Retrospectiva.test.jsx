@@ -42,13 +42,13 @@ describe('Retrospectiva', () => {
     expect(
       screen.getByRole('dialog', { name: 'Retrospectiva · Semestre 2026.2' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Wolf Study apresenta')).toBeInTheDocument()
+    expect(screen.getByText('My Study apresenta')).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     expect(screen.getByText('Você concluiu')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Story anterior' }))
-    expect(screen.getByText('Wolf Study apresenta')).toBeInTheDocument()
+    expect(screen.getByText('My Study apresenta')).toBeInTheDocument()
 
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(aoFechar).toHaveBeenCalled()

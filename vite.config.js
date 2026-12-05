@@ -10,7 +10,7 @@ function nomeDoApp(app) {
   return {
     name: 'nome-do-app',
     transformIndexHtml(html) {
-      return html.replaceAll('Wolf Study', app.nome)
+      return html.replaceAll('My Study', app.nome)
     },
     generateBundle() {
       const manifesto = {

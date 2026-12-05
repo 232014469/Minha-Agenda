@@ -30,7 +30,7 @@ function montarStories(dados, recorte) {
       gatinho: 'jump',
       conteudo: (
         <>
-          <p className="retro-pequeno">Wolf Study apresenta</p>
+          <p className="retro-pequeno">My Study apresenta</p>
           <h2 className="retro-gigante">
             {doMes ? 'Seu mês de' : 'Seu semestre'}
             <br />

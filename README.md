@@ -1,4 +1,4 @@
-# Wolf Study
+# My Study
 
 Agenda para a faculdade: matérias, entregas e prazos em um só lugar.
 Feita com React + Vite, reaproveitando telas do projeto cAnCHA.

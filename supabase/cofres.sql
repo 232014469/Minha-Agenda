@@ -1,4 +1,4 @@
--- Cofre da sincronização do Wolf Study.
+-- Cofre da sincronização do My Study.
 -- Rode uma vez no Supabase: SQL Editor → New query → cole tudo → Run.
 --
 -- Cada cofre guarda os dados de uma chave, já criptografados no aparelho.
