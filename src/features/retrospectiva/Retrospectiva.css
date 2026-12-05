@@ -1,0 +1,418 @@
+/* Retrospectiva do semestre: stories em 9:16 por cima de tudo */
+.retro-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgb(30 20 12 / 0.72);
+  animation: retro-aparece 0.25s ease-out;
+}
+
+.retro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: min(92vh, 860px);
+  aspect-ratio: 9 / 16;
+  max-width: 100vw;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 26px 26px 22px;
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      circle at 85% 12%,
+      rgb(255 255 255 / 0.35),
+      transparent 40%
+    ),
+    linear-gradient(
+      165deg,
+      var(--painel-forte) 0%,
+      var(--painel-forte) 45%,
+      var(--painel-fundo) 100%
+    );
+  box-shadow: 0 30px 60px rgb(0 0 0 / 0.35);
+  color: var(--cor-texto);
+  transition: background 0.4s;
+  user-select: none;
+}
+
+/* As barrinhas do alto, uma por story */
+.retro-progresso {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+}
+
+.retro-progresso span {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.45);
+}
+
+.retro-progresso span.feito {
+  background: var(--cor-texto);
+}
+
+.retro-progresso i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--cor-texto);
+  transform-origin: left;
+  animation: retro-enche linear forwards;
+}
+
+.retro-fechar {
+  position: absolute;
+  top: 34px;
+  right: 18px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.5);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.retro-fechar:hover {
+  background: rgb(255 255 255 / 0.8);
+}
+
+/* Toque nas laterais (por baixo dos botões de verdade) */
+.retro-lado {
+  position: absolute;
+  top: 70px;
+  bottom: 0;
+  z-index: 1;
+  width: 35%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.retro-lado-voltar {
+  left: 0;
+  cursor: w-resize;
+}
+
+.retro-lado-avancar {
+  right: 0;
+  width: 65%;
+  cursor: e-resize;
+}
+
+.retro-conteudo {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.retro-conteudo > * {
+  margin: 0;
+  animation: retro-entra 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.retro-conteudo > :nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.retro-conteudo > :nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+.retro-conteudo > :nth-child(4) {
+  animation-delay: 0.42s;
+}
+
+.retro-conteudo > :nth-child(5) {
+  animation-delay: 0.55s;
+}
+
+.retro-pequeno {
+  color: var(--painel-destaque);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.retro-gigante,
+.retro-grande,
+.retro-numero {
+  font-family: var(--fonte-titulo);
+  font-weight: 400;
+  line-height: 1.02;
+}
+
+.retro-gigante {
+  font-size: clamp(2.2rem, 7vh, 3.4rem);
+}
+
+.retro-grande {
+  font-size: clamp(1.7rem, 5vh, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
+.retro-numero {
+  font-size: clamp(4.5rem, 17vh, 8.5rem);
+  letter-spacing: -0.02em;
+}
+
+.retro-conteudo > .retro-numero {
+  animation-name: retro-pula;
+  animation-duration: 0.7s;
+}
+
+.retro-numero-medio {
+  font-size: clamp(3.5rem, 12vh, 6rem);
+}
+
+.retro-texto {
+  max-width: 30ch;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.retro-emoji {
+  font-size: clamp(4rem, 14vh, 6.5rem);
+  line-height: 1;
+}
+
+.retro-conteudo > .retro-emoji {
+  animation-name: retro-pula;
+}
+
+.retro-barra {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.5);
+}
+
+.retro-barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--painel-destaque);
+  transform-origin: left;
+  animation: retro-enche 1.2s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Bolinhas que flutuam ao fundo, mudando de lugar a cada story */
+.retro-decoracao span {
+  position: absolute;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.28);
+  animation: retro-flutua 7s ease-in-out infinite alternate;
+}
+
+.retro-decoracao span:nth-child(1) {
+  right: -60px;
+  bottom: 18%;
+  width: 220px;
+  height: 220px;
+}
+
+.retro-decoracao span:nth-child(2) {
+  top: 16%;
+  left: -40px;
+  width: 110px;
+  height: 110px;
+  animation-delay: -2s;
+}
+
+.retro-decoracao span:nth-child(3) {
+  right: 22%;
+  bottom: -30px;
+  width: 80px;
+  height: 80px;
+  background: color-mix(in srgb, var(--painel-destaque) 25%, transparent);
+  animation-delay: -4s;
+}
+
+.retro-entregas .retro-decoracao span:nth-child(1),
+.retro-notas .retro-decoracao span:nth-child(1) {
+  top: 12%;
+  bottom: auto;
+}
+
+.retro-semana .retro-decoracao span:nth-child(2) {
+  top: auto;
+  bottom: 30%;
+}
+
+.retro-gatinho {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Último story: a imagem e os botões */
+.retro-final {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.retro-conteudo:has(.retro-final) {
+  pointer-events: auto;
+}
+
+.retro-previa {
+  display: grid;
+  place-items: center;
+  height: min(56vh, 520px);
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.5);
+  box-shadow: 0 12px 24px rgb(0 0 0 / 0.18);
+}
+
+.retro-previa img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.retro-carregando {
+  font-size: 0.8rem;
+}
+
+.retro-acoes {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.retro-botao {
+  padding: 10px 14px;
+  border: 2px solid var(--cor-texto);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.retro-botao-forte {
+  background: var(--cor-texto);
+  color: var(--painel-fundo);
+}
+
+.retro-botao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.retro-aviso {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Botão no Dashboard */
+.inicio-retro {
+  margin-left: 8px;
+  padding: 2px 12px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: linear-gradient(
+    100deg,
+    var(--cor-lilas-claro),
+    var(--cor-amarelo-claro)
+  );
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.inicio-retro:hover {
+  border-color: var(--cor-texto);
+}
+
+@keyframes retro-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes retro-entra {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes retro-pula {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes retro-enche {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes retro-flutua {
+  to {
+    transform: translate(-18px, -26px) scale(1.08);
+  }
+}
+
+/* Celular: tela cheia */
+@media (max-width: 560px) {
+  .retro {
+    width: 100vw;
+    height: 100dvh;
+    aspect-ratio: auto;
+    border-radius: 0;
+  }
+
+  .retro-previa {
+    height: 50dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retro-conteudo > *,
+  .retro-decoracao span,
+  .retro-barra span {
+    animation: none;
+  }
+}
