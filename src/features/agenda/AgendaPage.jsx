@@ -27,6 +27,7 @@ import '../../shared/cores.css'
 import './AgendaPage.css'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
 import GradeDaSemana from '../grade/GradeDaSemana'
+import GraficoDeEntregas from './GraficoDeEntregas'
 
 const DIAS_DA_SEMANA = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM']
 /** Quantas etiquetas cabem num dia do mês antes do "+2 outras". */
@@ -839,6 +840,7 @@ export default function AgendaPage() {
           <AdicionarTarefa materias={materias} aoAdicionar={adicionarTarefa} />
         </aside>
       )}
+      {vista !== 'aulas' && <GraficoDeEntregas itens={visiveis} />}
     </div>
   )
 

@@ -22,7 +22,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 290px);
   gap: 24px;
-  align-items: start;
+  /* Calendário e coluna da direita com a mesma altura */
+  align-items: stretch;
 }
 
 .agenda-calendario,
@@ -34,14 +35,19 @@
 
 .agenda-calendario {
   display: grid;
+  grid-template-rows: auto 1fr;
+  align-content: start;
   gap: 12px;
   min-width: 0;
   padding: 16px;
 }
 
 .agenda-lateral {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
+  /* Do mesmo tamanho do calendário: o gráfico ocupa o que sobra */
+  align-self: stretch;
   min-width: 0;
 }
 
@@ -192,6 +198,8 @@
 
 /* A vista nova aparece subindo de leve a cada troca */
 .agenda-vista {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   animation: agenda-vista-entra 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -226,6 +234,8 @@
 /* Cada dia é um cartãozinho com folga entre eles; o fim de semana fica um
    pouco mais apagado e hoje ganha o número num círculo na cor do tema */
 .agenda-tabela {
+  /* Ocupa a altura que sobrar (as linhas dos dias crescem juntas) */
+  flex: 1;
   width: calc(100% + 12px);
   margin: -6px;
   table-layout: fixed;
@@ -1112,6 +1122,150 @@ button.agenda-dia-numero:focus-visible {
   .agenda-abrindo .agenda-calendario,
   .agenda-abrindo .agenda-tabela tbody tr,
   .agenda-abrindo .agenda-lateral > * {
+    animation: none;
+  }
+}
+
+/* O Adicionar tarefas estica até o fim do calendário */
+.agenda-lateral > .agenda-adicionar {
+  flex: 1;
+  align-content: start;
+}
+
+/* Gráfico de entregas do semestre: embaixo, na largura toda */
+.agenda-grafico {
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+.agenda-grafico-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.agenda-grafico-topo h2 {
+  margin: 0 0 2px;
+}
+
+.agenda-grafico-resumo {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.8rem;
+}
+
+.agenda-grafico-resumo strong {
+  color: var(--cor-texto);
+  font-family: var(--fonte-titulo);
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+
+.agenda-grafico-area {
+  position: relative;
+  min-width: 0;
+  border-radius: 10px;
+  outline: none;
+}
+
+.agenda-grafico-area:focus-visible {
+  box-shadow: 0 0 0 2px var(--tema-escuro);
+}
+
+.agenda-grafico-area svg {
+  display: block;
+  overflow: visible;
+}
+
+.agenda-grafico-grade {
+  stroke: var(--cor-borda);
+  stroke-dasharray: 3 5;
+  stroke-width: 1;
+}
+
+.agenda-grafico-eixo {
+  fill: var(--cor-texto-suave);
+  font-family: var(--fonte-texto);
+  font-size: 11px;
+}
+
+.agenda-grafico-hoje {
+  fill: var(--cor-texto);
+  font-weight: 700;
+}
+
+.agenda-grafico-preenchimento {
+  fill: url(#agenda-grafico-sombra);
+}
+
+.agenda-grafico-linha {
+  fill: none;
+  stroke: var(--tema-escuro);
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  animation: agenda-grafico-desenha 1.1s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.agenda-grafico-guia {
+  stroke: var(--cor-borda-forte);
+  stroke-dasharray: 2 4;
+}
+
+.agenda-grafico-ponto {
+  fill: var(--tema-escuro);
+  stroke: var(--cor-papel);
+  stroke-width: 2;
+  transition: r 0.15s;
+  animation: agenda-grafico-aparece 0.4s 0.6s both;
+}
+
+.agenda-grafico-ponto-hoje {
+  fill: var(--cor-papel);
+  stroke: var(--tema-escuro);
+  stroke-width: 3;
+}
+
+.agenda-grafico-dica {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: 220px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--cor-texto);
+  box-shadow: 0 6px 14px rgb(var(--sombra) / 0.25);
+  color: var(--cor-papel);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+@keyframes agenda-grafico-desenha {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes agenda-grafico-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-grafico-linha,
+  .agenda-grafico-ponto {
     animation: none;
   }
 }
