@@ -1297,3 +1297,92 @@
   font-weight: 700;
   vertical-align: middle;
 }
+
+/* Abas e, ao lado, o ícone do mural de recados (abre numa janela) */
+.comu-abas-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.comu-recados-icone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: 50%;
+  background: var(--cor-papel);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+
+.comu-recados-icone:hover,
+.comu-recados-icone:focus-visible {
+  border-color: var(--tema-escuro);
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.comu-recados-conta {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 2px solid var(--cor-papel);
+  border-radius: 999px;
+  background: var(--tema-escuro);
+  color: var(--cor-papel);
+  font-size: 0.6rem;
+  font-weight: 800;
+}
+
+.comu-janela-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.comu-janela-topo h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.comu-fechar {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cor-menu);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.comu-recado-aberto {
+  display: grid;
+  gap: 8px;
+}
+
+.comu-voltar-mural {
+  justify-self: start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comu-recados-icone {
+    transition: none;
+  }
+}

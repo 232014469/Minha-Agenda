@@ -30,10 +30,9 @@ import Organograma from './Organograma'
 import './ComunidadePage.css'
 
 const ABAS = [
-  { id: 'quadro', nome: 'Quadro' },
-  { id: 'recados', nome: 'Recados' },
-  { id: 'gantt', nome: 'Gantt' },
   { id: 'backlog', nome: 'Backlog' },
+  { id: 'quadro', nome: 'Quadro' },
+  { id: 'gantt', nome: 'Gantt' },
 ]
 
 const iniciais = (nome) =>
@@ -582,7 +581,10 @@ function Grupo({ item }) {
   const { codigo, codigoFormatado, membroId, grupo, situacao } = item
   const { todos } = useDados()
   const materia = materiaDoGrupo(item, todos.materias)
-  const [aba, setAba] = useState('quadro')
+  const [aba, setAba] = useState('backlog')
+  // A janela do mural de recados (sai do ícone)
+  const [recados, setRecados] = useState(null)
+  const quantosRecados = vivos(grupo.recados).length
   const [copiado, setCopiado] = useState(false)
   const [saindo, setSaindo] = useState(false)
   const membros = grupo.membros.filter((membro) => !membro.saiu)
@@ -662,19 +664,69 @@ function Grupo({ item }) {
         ))}
       </ul>
 
-      <div className="comu-abas" role="tablist">
-        {ABAS.map((opcao) => (
-          <button
-            key={opcao.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === opcao.id}
-            onClick={() => setAba(opcao.id)}
-          >
-            {opcao.nome}
-          </button>
-        ))}
+      <div className="comu-abas-linha">
+        <div className="comu-abas" role="tablist">
+          {ABAS.map((opcao) => (
+            <button
+              key={opcao.id}
+              type="button"
+              role="tab"
+              aria-selected={aba === opcao.id}
+              onClick={() => setAba(opcao.id)}
+            >
+              {opcao.nome}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="comu-recados-icone"
+          aria-label={`Recados (${quantosRecados})`}
+          title="Recados"
+          onClick={(evento) =>
+            setRecados(evento.currentTarget.getBoundingClientRect())
+          }
+        >
+          <span aria-hidden="true">📌</span>
+          {quantosRecados > 0 && (
+            <span className="comu-recados-conta" aria-hidden="true">
+              {quantosRecados}
+            </span>
+          )}
+        </button>
       </div>
+
+      {recados && (
+        <JanelaNaPagina
+          origem={recados}
+          largura={720}
+          rotulo="Recados"
+          className="comu-janela comu-janela-recados"
+          aoFechar={() => setRecados(null)}
+        >
+          {(fechar) => (
+            <>
+              <header className="comu-janela-topo">
+                <h2>Recados</h2>
+                <button
+                  type="button"
+                  className="comu-fechar"
+                  aria-label="Fechar"
+                  onClick={() => fechar()}
+                >
+                  ×
+                </button>
+              </header>
+              <Recados
+                grupo={grupo}
+                membroDe={membroDe}
+                eu={membroId}
+                mudar={mudar}
+              />
+            </>
+          )}
+        </JanelaNaPagina>
+      )}
 
       <div className="comu-conteudo" key={aba}>
         {aba === 'quadro' && (
@@ -697,14 +749,6 @@ function Grupo({ item }) {
         )}
         {aba === 'backlog' && (
           <Backlog
-            grupo={grupo}
-            membroDe={membroDe}
-            eu={membroId}
-            mudar={mudar}
-          />
-        )}
-        {aba === 'recados' && (
-          <Recados
             grupo={grupo}
             membroDe={membroDe}
             eu={membroId}
@@ -1000,115 +1044,125 @@ function Recados({ grupo, membroDe, eu, mudar }) {
   const recados = vivos(grupo.recados).sort(
     (a, b) => b.fixado - a.fixado || b.alteradoEm - a.alteradoEm,
   )
-  const abrir = (tipo, recado) => (evento) =>
-    setJanela({
-      tipo,
-      recado,
-      origem: evento.currentTarget.getBoundingClientRect(),
-    })
+  const abrir = (tipo, recado) => () => setJanela({ tipo, recado })
+
+  // Fecha o recado aberto (e faz algo antes, como salvar)
+  function fecharRecado(depois) {
+    depois?.()
+    setJanela(null)
+  }
 
   return (
     <div className="comu-recados-area">
-      <div className="comu-titulo-com-acoes">
-        <p className="comu-nota">
-          Avisos e combinados para todo o grupo ver. Os fixados ficam no começo.
-        </p>
-        <button
-          type="button"
-          className="comu-icone-acao"
-          aria-label="Novo recado"
-          title="Novo recado"
-          onClick={abrir('novo', null)}
-        >
-          <span aria-hidden="true">＋</span>
-        </button>
-      </div>
+      {!janela && (
+        <>
+          <div className="comu-titulo-com-acoes">
+            <p className="comu-nota">
+              Avisos e combinados para todo o grupo ver. Os fixados ficam no
+              começo.
+            </p>
+            <button
+              type="button"
+              className="comu-icone-acao"
+              aria-label="Novo recado"
+              title="Novo recado"
+              onClick={abrir('novo', null)}
+            >
+              <span aria-hidden="true">＋</span>
+            </button>
+          </div>
 
-      {recados.length ? (
-        <ul className="comu-mini-lista comu-mural">
-          {recados.map((recado) => {
-            const autor = membroDe(recado.autor)
+          {recados.length ? (
+            <ul className="comu-mini-lista comu-mural">
+              {recados.map((recado) => {
+                const autor = membroDe(recado.autor)
 
-            return (
-              <li
-                key={recado.id}
-                className={`comu-mini comu-recado-mini materia-cor-${autor?.cor ?? 'amarelo'}${
-                  recado.fixado ? ' fixado' : ''
-                }`}
-              >
-                {recado.fixado && (
-                  <span className="comu-alfinete" aria-label="Fixado">
-                    📌
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="comu-recado-abrir"
-                  title="Abrir e editar recado"
-                  onClick={abrir('editar', recado)}
-                >
-                  <span className="comu-mini-titulo">{recado.texto}</span>
-                </button>
-                <span className="comu-mini-pe">
-                  <small>
-                    {autor?.nome ?? 'Alguém'} · {dataCurta(recado.alteradoEm)}
-                  </small>
-                  {respostasDe(recado.id).length > 0 && (
-                    <span
-                      className="comu-respostas-conta"
-                      title="Respostas"
-                      aria-label={`${respostasDe(recado.id).length} respostas`}
+                return (
+                  <li
+                    key={recado.id}
+                    className={`comu-mini comu-recado-mini materia-cor-${autor?.cor ?? 'amarelo'}${
+                      recado.fixado ? ' fixado' : ''
+                    }`}
+                  >
+                    {recado.fixado && (
+                      <span className="comu-alfinete" aria-label="Fixado">
+                        📌
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="comu-recado-abrir"
+                      title="Abrir e editar recado"
+                      onClick={abrir('editar', recado)}
                     >
-                      💬 {respostasDe(recado.id).length}
+                      <span className="comu-mini-titulo">{recado.texto}</span>
+                    </button>
+                    <span className="comu-mini-pe">
+                      <small>
+                        {autor?.nome ?? 'Alguém'} ·{' '}
+                        {dataCurta(recado.alteradoEm)}
+                      </small>
+                      {respostasDe(recado.id).length > 0 && (
+                        <span
+                          className="comu-respostas-conta"
+                          title="Respostas"
+                          aria-label={`${respostasDe(recado.id).length} respostas`}
+                        >
+                          💬 {respostasDe(recado.id).length}
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-                <span className="comu-mini-acoes">
-                  <button
-                    type="button"
-                    aria-label={
-                      recado.fixado ? 'Desafixar recado' : 'Fixar no começo'
-                    }
-                    title={recado.fixado ? 'Desafixar' : 'Fixar no começo'}
-                    onClick={() =>
-                      mudar((atual) =>
-                        guardarItem(atual, 'recados', {
-                          ...recado,
-                          fixado: !recado.fixado,
-                        }),
-                      )
-                    }
-                  >
-                    📌
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Apagar recado"
-                    title="Apagar"
-                    onClick={() =>
-                      mudar((atual) => apagarItem(atual, 'recados', recado.id))
-                    }
-                  >
-                    ×
-                  </button>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <p className="comu-nota">Nenhum recado no mural ainda.</p>
+                    <span className="comu-mini-acoes">
+                      <button
+                        type="button"
+                        aria-label={
+                          recado.fixado ? 'Desafixar recado' : 'Fixar no começo'
+                        }
+                        title={recado.fixado ? 'Desafixar' : 'Fixar no começo'}
+                        onClick={() =>
+                          mudar((atual) =>
+                            guardarItem(atual, 'recados', {
+                              ...recado,
+                              fixado: !recado.fixado,
+                            }),
+                          )
+                        }
+                      >
+                        📌
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Apagar recado"
+                        title="Apagar"
+                        onClick={() =>
+                          mudar((atual) =>
+                            apagarItem(atual, 'recados', recado.id),
+                          )
+                        }
+                      >
+                        ×
+                      </button>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="comu-nota">Nenhum recado no mural ainda.</p>
+          )}
+        </>
       )}
 
       {janela && (
-        <JanelaNaPagina
-          origem={janela.origem}
-          largura={400}
-          rotulo={janela.recado ? 'Recado' : 'Novo recado'}
-          className="comu-janela"
-          aoFechar={() => setJanela(null)}
-        >
-          {(fechar) => (
+        <div className="comu-recado-aberto">
+          <button
+            type="button"
+            className="comu-link comu-voltar-mural"
+            onClick={() => setJanela(null)}
+          >
+            ← Mural de recados
+          </button>
+          {((fechar) => (
             <>
               <EditarRecado
                 recado={janela.recado}
@@ -1163,8 +1217,8 @@ function Recados({ grupo, membroDe, eu, mudar }) {
                 />
               )}
             </>
-          )}
-        </JanelaNaPagina>
+          ))(fecharRecado)}
+        </div>
       )}
     </div>
   )
