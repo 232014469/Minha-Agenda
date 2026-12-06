@@ -488,16 +488,13 @@
   min-width: 4px;
   height: 10px;
   border-radius: 4px;
-  background: var(--painel-forte);
+  background-image:
+    var(--listras, none),
+    var(
+      --fundo-barra,
+      linear-gradient(var(--painel-forte), var(--painel-forte))
+    );
   translate: 0 -50%;
-}
-
-.relg-barra.fazendo {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--painel-forte) 0 4px,
-    color-mix(in srgb, var(--painel-forte) 65%, #fff) 4px 8px
-  );
 }
 
 .relg-barra.feita {

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { diaDe, montarGantt } from './gantt'
+import { LegendaDeQuemFaz } from './MarcasDeQuemFaz'
+import { pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import { vivos } from './grupo'
 import { SITUACAO, gerarRelatorio, textoDoRelatorio } from './relatorio'
 import './RelatorioDoGantt.css'
@@ -147,12 +149,7 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
         )}
       </div>
 
-      <CronogramaDoProjeto
-        grupo={grupo}
-        membros={membros}
-        membroDe={membroDe}
-        hoje={hoje}
-      />
+      <CronogramaDoProjeto grupo={grupo} membros={membros} hoje={hoje} />
 
       {relatorio.burndown && <Burndown burndown={relatorio.burndown} />}
 
@@ -414,7 +411,7 @@ function Burndown({ burndown }) {
  * imprimir): cabe na largura, sem rolar; cada sprint com o progresso e as
  * tarefas embaixo, na cor de quem faz.
  */
-function CronogramaDoProjeto({ grupo, membros, membroDe, hoje }) {
+function CronogramaDoProjeto({ grupo, membros, hoje }) {
   const gantt = montarGantt({
     sprints: vivos(grupo.sprints),
     cartoes: vivos(grupo.cartoes),
@@ -500,7 +497,10 @@ function CronogramaDoProjeto({ grupo, membros, membroDe, hoje }) {
               </div>
               {bloco.tarefas.map((tarefa) => {
                 const { cartao } = tarefa
-                const cor = membroDe(cartao.responsaveis[0])?.cor ?? 'cinza'
+                const pintura = pinturaDaBarra(
+                  quemFaz(cartao, grupo.membros),
+                  cartao.coluna === 'fazendo',
+                )
 
                 return (
                   <div key={cartao.id} className="relg-linha">
@@ -509,19 +509,18 @@ function CronogramaDoProjeto({ grupo, membros, membroDe, hoje }) {
                     </span>
                     <span className="relg-trilho">
                       <span
-                        className={`relg-barra materia-cor-${cor}${
+                        className={`relg-barra ${pintura.className}${
                           tarefa.marco ? ' marco' : ''
-                        }${cartao.coluna === 'feito' ? ' feita' : ''}${
-                          cartao.coluna === 'fazendo' ? ' fazendo' : ''
-                        }`}
-                        style={
-                          tarefa.marco
+                        }${cartao.coluna === 'feito' ? ' feita' : ''}`}
+                        style={{
+                          ...pintura.style,
+                          ...(tarefa.marco
                             ? { left: `${pos(tarefa.ate + 0.5)}%` }
                             : {
                                 left: `${pos(tarefa.de)}%`,
                                 width: `${tamanho(tarefa.de, tarefa.ate)}%`,
-                              }
-                        }
+                              }),
+                        }}
                         title={`${cartao.titulo}: ${curta(cartao.inicio || cartao.prazo)} a ${curta(cartao.prazo)}`}
                       />
                     </span>
@@ -532,6 +531,7 @@ function CronogramaDoProjeto({ grupo, membros, membroDe, hoje }) {
           )
         })}
       </div>
+      <LegendaDeQuemFaz membros={grupo.membros} />
       <p className="comu-nota rel-legenda">
         {presentes.map((membro) => (
           <span
@@ -547,7 +547,7 @@ function CronogramaDoProjeto({ grupo, membros, membroDe, hoje }) {
         <span className="relg-chave">
           <span className="relg-chave-hoje" /> hoje
         </span>
-        · listrada: em andamento · clara: feita
+        · clara: feita
       </p>
     </section>
   )

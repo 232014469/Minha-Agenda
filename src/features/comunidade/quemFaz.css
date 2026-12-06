@@ -1,0 +1,119 @@
+/* Quem faz a tarefa, nas barras do Gantt e do relatório:
+   uma pessoa = a cor dela; duas ou mais = faixas com as cores de cada uma;
+   o grupo todo = a cor do tema, com 👥; ninguém = só o contorno tracejado.
+   As cores fortes de cada membro, para montar as faixas: */
+:root {
+  --forte-lilas: #b49be0;
+  --forte-amarelo: #f4c84a;
+  --forte-verde: #86bb7c;
+  --forte-rosa: #ef93bd;
+  --forte-azul: #7fbfee;
+  --forte-laranja: #f39a52;
+  --forte-turquesa: #5fc6b6;
+  --forte-marrom: #b5875c;
+  --forte-vermelho: #e57b70;
+  --forte-lima: #bccd55;
+  --forte-anil: #8a98e8;
+  --forte-cinza: #a6a29a;
+}
+
+:root[data-modo='escuro'] {
+  --forte-lilas: #7a62b8;
+  --forte-amarelo: #9a8030;
+  --forte-verde: #4c8a57;
+  --forte-rosa: #a4527f;
+  --forte-azul: #3b76ad;
+  --forte-laranja: #ad6433;
+  --forte-turquesa: #2a8a7f;
+  --forte-marrom: #7f5f45;
+  --forte-vermelho: #ab4b49;
+  --forte-lima: #788a2c;
+  --forte-anil: #5361bb;
+  --forte-cinza: #6a6f80;
+}
+
+.pintura-grupo {
+  --fundo-barra: linear-gradient(var(--tema-escuro), var(--tema-escuro));
+
+  color: var(--tema-texto, #fff);
+}
+
+.pintura-ninguem {
+  --fundo-barra: linear-gradient(transparent, transparent);
+
+  outline: 1.5px dashed var(--cor-texto-suave);
+  outline-offset: -1.5px;
+}
+
+/* Em andamento: listras claras por cima da cor (ou das faixas) */
+.pintura-fazendo {
+  --listras: repeating-linear-gradient(
+    135deg,
+    transparent 0 6px,
+    rgb(255 255 255 / 0.45) 6px 12px
+  );
+}
+
+/* Ao lado do nome da tarefa: quem faz */
+.quem-faz {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.quem-faz-bolinha {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--painel-forte);
+  box-shadow: 0 0 0 1.5px var(--cor-papel);
+}
+
+.quem-faz-bolinha + .quem-faz-bolinha {
+  margin-left: -3px;
+}
+
+.quem-faz-grupo {
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--tema-escuro);
+  color: var(--tema-texto, #fff);
+  font-size: 0.56rem;
+  line-height: 1.5;
+}
+
+.quem-faz-ninguem {
+  width: 9px;
+  height: 9px;
+  border: 1.5px dashed var(--cor-texto-suave);
+  border-radius: 50%;
+}
+
+/* Legenda */
+.quem-faz-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.quem-faz-legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.quem-faz-amostra {
+  display: inline-block;
+  width: 26px;
+  height: 10px;
+  border-radius: 3px;
+  background-image:
+    var(--listras, none),
+    var(
+      --fundo-barra,
+      linear-gradient(var(--painel-forte), var(--painel-forte))
+    );
+}

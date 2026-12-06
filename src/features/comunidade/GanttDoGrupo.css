@@ -260,7 +260,13 @@ button.gantt-nome-texto:hover {
   padding: 0 6px;
   border: 0;
   border-radius: 6px;
-  background: var(--painel-forte);
+  background-color: transparent;
+  background-image:
+    var(--listras, none),
+    var(
+      --fundo-barra,
+      linear-gradient(var(--painel-forte), var(--painel-forte))
+    );
   color: var(--cor-texto);
   font: inherit;
   font-size: 0.66rem;
@@ -273,14 +279,6 @@ button.gantt-nome-texto:hover {
 .gantt-tarefa:hover,
 .gantt-tarefa:focus-visible {
   transform: translateY(-1px);
-}
-
-.gantt-tarefa.fazendo {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--painel-forte) 0 6px,
-    color-mix(in srgb, var(--painel-forte) 70%, #fff) 6px 12px
-  );
 }
 
 .gantt-tarefa.feita {

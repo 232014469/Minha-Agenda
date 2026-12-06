@@ -10,6 +10,8 @@ import {
   textoDoDia,
 } from './gantt'
 import { apagarItem, guardarItem, novoId, vivos } from './grupo'
+import { LegendaDeQuemFaz, QuemFaz } from './MarcasDeQuemFaz'
+import { nomesDeQuemFaz, pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import RelatorioDoGantt from './RelatorioDoGantt'
 import './GanttDoGrupo.css'
 
@@ -352,11 +354,9 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             const { tarefa } = linha
             const { cartao } = tarefa
             const arrastando = arrasto?.id === cartao.id
-            const dono = membroDe(filtro ?? cartao.responsaveis[0])
-            const nomes = cartao.responsaveis
-              .map((id) => membroDe(id)?.nome)
-              .filter(Boolean)
-              .join(', ')
+            const quem = quemFaz(cartao, grupo.membros)
+            const pintura = pinturaDaBarra(quem, cartao.coluna === 'fazendo')
+            const nomes = nomesDeQuemFaz(quem)
             const descricao = `${cartao.titulo} · ${
               tarefa.marco
                 ? `entrega ${curta(cartao.prazo)}`
@@ -372,22 +372,18 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                 title={descricao}
                 onClick={abrir('tarefa', cartao)}
               >
-                <span
-                  className={`gantt-bolinha materia-cor-${dono?.cor ?? 'cinza'}`}
-                  aria-hidden="true"
-                />
+                <QuemFaz quem={quem} />
                 <span className="gantt-nome-texto">{cartao.titulo}</span>
               </button>,
               <button
                 key={`barra-${cartao.id}`}
                 data-barra={cartao.id}
                 type="button"
-                className={`gantt-tarefa materia-cor-${dono?.cor ?? 'cinza'}${
+                className={`gantt-tarefa ${pintura.className}${
                   tarefa.marco ? ' marco' : ''
-                }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${
-                  cartao.coluna === 'fazendo' ? ' fazendo' : ''
-                }`}
+                }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}`}
                 style={{
+                  ...pintura.style,
                   gridRow,
                   gridColumn: `${coluna(tarefa.de)} / ${coluna(tarefa.ate) + 1}`,
                 }}
@@ -464,7 +460,12 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                   if (evento.detail === 0) abrir('tarefa', cartao)(evento)
                 }}
               >
-                {!tarefa.marco && cartao.coluna === 'feito' && '✓'}
+                {!tarefa.marco &&
+                  (cartao.coluna === 'feito'
+                    ? '✓'
+                    : quem.tipo === 'grupo' && tarefa.ate > tarefa.de
+                      ? '👥'
+                      : null)}
                 {arrastando && arrasto.movido && (
                   <span className="gantt-arrasto-rotulo">
                     {tarefa.marco
@@ -523,6 +524,8 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           )}
         </div>
       </div>
+
+      <LegendaDeQuemFaz membros={grupo.membros} />
 
       <p className="comu-nota">
         Cada tarefa vai do início dela até o prazo; sem início, começa junto com
