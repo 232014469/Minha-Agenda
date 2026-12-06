@@ -10,6 +10,7 @@ import { APP } from '../../config/app'
 import { nomeDoSemestre } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
 import { useLembretes } from '../lembretes/useLembretes'
+import { useGruposEmSegundoPlano } from '../../features/comunidade/meusGrupos'
 import { useBichinho } from '../gatinhos/useBichinho'
 import ConfiguracoesPage from '../../features/configuracoes/ConfiguracoesPage'
 import { usePreferencias } from '../preferencias'
@@ -39,6 +40,7 @@ const itens = [
     curto: 'Adicionar',
     icone: 'mais',
   },
+  { para: '/comunidade', rotulo: 'Comunidade', icone: 'pessoas' },
 ]
 
 /** Moldura das telas: menu de caderno na lateral (barra inferior no celular). */
@@ -65,6 +67,8 @@ export default function LayoutBase() {
 
   // Avisos do navegador (prova amanhã, entrega hoje...), se ligados
   useLembretes()
+  // Grupos da Comunidade andam com o servidor de tempos em tempos
+  useGruposEmSegundoPlano()
 
   // Tamanho do texto: o CSS (index.css) olha para data-fonte e muda a letra
   // da página; o que é medido em rem cresce junto

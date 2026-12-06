@@ -29,6 +29,7 @@ import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
 import GradeDaSemana from '../grade/GradeDaSemana'
 import GraficoDeEntregas from './GraficoDeEntregas'
 import { useRevisoes } from '../revisao/useRevisoes'
+import { useCompromissosDosGrupos } from '../comunidade/agendaDosGrupos'
 import { formatarMinutos } from '../revisao/revisao'
 
 const DIAS_DA_SEMANA = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM']
@@ -93,7 +94,29 @@ function ChipDeRevisao({ sessao, feita }) {
   )
 }
 
-function Calendario({ ano, mes, porDia, revisoes, corDe, hoje, aoAbrirDia }) {
+// Prazo (ou tarefa minha) de um grupo da Comunidade
+function ChipDeGrupo({ item }) {
+  return (
+    <li
+      className="agenda-grupo"
+      title={`${item.titulo} · grupo ${item.grupo}${item.tipo === 'tarefa' ? ' (sua tarefa)' : ''}`}
+    >
+      <span aria-hidden="true">👥 </span>
+      {item.titulo}
+    </li>
+  )
+}
+
+function Calendario({
+  ano,
+  mes,
+  porDia,
+  grupos,
+  revisoes,
+  corDe,
+  hoje,
+  aoAbrirDia,
+}) {
   const semanas = montarSemanas(ano, mes)
   const chaveDeHoje = chaveDoDia(hoje)
 
@@ -120,6 +143,9 @@ function Calendario({ ano, mes, porDia, revisoes, corDe, hoje, aoAbrirDia }) {
               const revisoesDoDia = dia.foraDoMes
                 ? []
                 : (revisoes?.porDia.get(dia.chave) ?? [])
+              const dosGrupos = dia.foraDoMes
+                ? []
+                : (grupos?.get(dia.chave) ?? [])
               const classes = ['agenda-dia']
 
               if (dia.foraDoMes) classes.push('agenda-dia-fora')
@@ -178,8 +204,30 @@ function Calendario({ ano, mes, porDia, revisoes, corDe, hoje, aoAbrirDia }) {
                       )}
                     </ul>
                   )}
+                  {dosGrupos.length > 0 && (
+                    <ul className="agenda-revisoes">
+                      {dosGrupos.map((item) => (
+                        <ChipDeGrupo key={item.id} item={item} />
+                      ))}
+                    </ul>
+                  )}
                   {revisoesDoDia.length > 0 && (
                     <ul className="agenda-revisoes">
+                      {dosGrupos.map((item) => (
+                        <li
+                          key={item.id}
+                          className="agenda-cartao agenda-cartao-grupo"
+                        >
+                          <span className="agenda-cartao-hora">
+                            👥 {item.tipo === 'tarefa' ? 'Sua tarefa' : 'Prazo'}{' '}
+                            · {formatarHora(item.data)}
+                          </span>
+                          <strong>{item.titulo}</strong>
+                          <span className="agenda-cartao-meta">
+                            Grupo {item.grupo}
+                          </span>
+                        </li>
+                      ))}
                       {revisoesDoDia.map((sessao) => (
                         <ChipDeRevisao
                           key={sessao.id}
@@ -328,7 +376,7 @@ function DiaAmpliado({ dia, origem, itens, corDe, aoFechar }) {
 }
 
 // Semana com mais detalhes: um dia por linha, com um cartão para cada entrega.
-function SemanaDetalhada({ inicio, porDia, revisoes, corDe, hoje }) {
+function SemanaDetalhada({ inicio, porDia, grupos, revisoes, corDe, hoje }) {
   const chaveDeHoje = chaveDoDia(hoje)
 
   return (
@@ -337,6 +385,7 @@ function SemanaDetalhada({ inicio, porDia, revisoes, corDe, hoje }) {
         const chave = chaveDoDia(data)
         const itens = porDia.get(chave) ?? []
         const revisoesDoDia = revisoes?.porDia.get(chave) ?? []
+        const dosGrupos = grupos?.get(chave) ?? []
 
         return (
           <section
@@ -350,7 +399,9 @@ function SemanaDetalhada({ inicio, porDia, revisoes, corDe, hoje }) {
               {DIAS_POR_EXTENSO[indice]}
               <span>{formatarPrazoDdMm(data)}</span>
             </h3>
-            {itens.length === 0 && revisoesDoDia.length === 0 ? (
+            {itens.length === 0 &&
+            revisoesDoDia.length === 0 &&
+            dosGrupos.length === 0 ? (
               <p className="agenda-semana-vazio">Sem atividades</p>
             ) : (
               <ul className="agenda-semana-cartoes">
@@ -621,6 +672,7 @@ function AdicionarTarefa({ materias, aoAdicionar }) {
 export default function AgendaPage() {
   const { materias, tarefas, adicionarTarefa } = useDados()
   const todasAsRevisoes = useRevisoes()
+  const dosGrupos = useCompromissosDosGrupos()
   // Vindo do "Ver tudo" do Dashboard: a agenda abre com animação
   const abrindo = Boolean(useLocation().state?.abrindo)
   const [vista, setVista] = useState('mes')
@@ -884,6 +936,7 @@ export default function AgendaPage() {
               ano={mostrado.ano}
               mes={mostrado.mes}
               porDia={porDia}
+              grupos={dosGrupos}
               revisoes={revisoes}
               corDe={corDe}
               hoje={new Date()}
@@ -896,6 +949,7 @@ export default function AgendaPage() {
             <SemanaDetalhada
               inicio={semana}
               porDia={porDia}
+              grupos={dosGrupos}
               revisoes={revisoes}
               corDe={corDe}
               hoje={new Date()}

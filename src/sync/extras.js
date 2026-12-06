@@ -20,6 +20,8 @@ export const ITENS_EXTRAS = {
   bichinho: 'wolf-study.bichinho',
   plano: `${APP.chaveDosDados}.plano`,
   revisoes: `${APP.chaveDosDados}.revisoes`,
+  // Os grupos da Comunidade em que a pessoa está (código e o nome dela)
+  grupos: `${APP.chaveDosDados}.grupos`,
 }
 
 /** Mudou um extra neste aparelho (a sincronização envia logo depois). */

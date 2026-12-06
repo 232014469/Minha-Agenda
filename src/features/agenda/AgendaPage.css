@@ -1319,3 +1319,30 @@ button.agenda-dia-numero:focus-visible {
     font-size: 0;
   }
 }
+
+/* Prazos e tarefas dos grupos da Comunidade */
+.agenda-grupo {
+  overflow: hidden;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tema) 22%, var(--cor-papel));
+  box-shadow: inset 3px 0 0 var(--tema-escuro);
+  color: var(--cor-texto);
+  font-size: 0.66rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agenda-cartao-grupo {
+  border-left-color: var(--tema-escuro);
+  background: color-mix(in srgb, var(--tema) 14%, var(--cor-papel));
+}
+
+@media (max-width: 600px) {
+  .agenda-grupo {
+    min-height: 6px;
+    padding: 0;
+    font-size: 0;
+  }
+}

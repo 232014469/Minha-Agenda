@@ -10,7 +10,7 @@
  */
 
 // Sem I, O, 0 e 1, que se confundem ao digitar.
-const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const TAMANHO = 20
 const PREFIXO = 'MYST'
 // Começo das chaves de quando o app se chamava Wolf Study
@@ -77,13 +77,17 @@ function paraBase64(bytes) {
 
 const deBase64 = (texto) => Uint8Array.from(atob(texto), (c) => c.charCodeAt(0))
 
-/** Id do cofre: 64 caracteres hexadecimais. */
-export async function idDoCofre(chave) {
-  return paraHex(await sha256(`wolf-study/id/${chave}`))
+/**
+ * Id do cofre: 64 caracteres hexadecimais. `contexto` separa cofres de
+ * coisas diferentes com a mesma chave (o da sincronização é 'wolf-study',
+ * de quando o app tinha outro nome; os grupos da Comunidade têm o deles).
+ */
+export async function idDoCofre(chave, contexto = 'wolf-study') {
+  return paraHex(await sha256(`${contexto}/id/${chave}`))
 }
 
-async function senhaAES(chave) {
-  const bruta = await sha256(`wolf-study/cripto/${chave}`)
+async function senhaAES(chave, contexto = 'wolf-study') {
+  const bruta = await sha256(`${contexto}/cripto/${chave}`)
 
   return crypto.subtle.importKey('raw', bruta, 'AES-GCM', false, [
     'encrypt',
@@ -92,12 +96,12 @@ async function senhaAES(chave) {
 }
 
 /** Dados do app → texto criptografado para o servidor. */
-export async function cifrar(dados, chave) {
+export async function cifrar(dados, chave, contexto) {
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const conteudo = new TextEncoder().encode(JSON.stringify(dados))
   const cifrado = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv },
-    await senhaAES(chave),
+    await senhaAES(chave, contexto),
     conteudo,
   )
 
@@ -109,11 +113,11 @@ export async function cifrar(dados, chave) {
 }
 
 /** Texto do servidor → dados do app. Lança erro se a chave não for a certa. */
-export async function decifrar(texto, chave) {
+export async function decifrar(texto, chave, contexto) {
   const { iv, dados } = JSON.parse(texto)
   const aberto = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: deBase64(iv) },
-    await senhaAES(chave),
+    await senhaAES(chave, contexto),
     deBase64(dados),
   )
 

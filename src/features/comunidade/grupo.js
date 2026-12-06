@@ -1,0 +1,263 @@
+import { ALFABETO } from '../../sync/cripto'
+
+/**
+ * Grupos da Comunidade: cada grupo é um cofre criptografado no mesmo
+ * servidor da sincronização, aberto por um código de entrada
+ * (GRUP-XXXX-XXXX-XXXX-XXXX-XXXX). Quem tem o código entra; o servidor só vê
+ * texto embaralhado.
+ *
+ * O grupo: `{ nome, nomeEm, membros, cartoes, prazos, recados, mensagens }`.
+ * - membros: `{ id, nome, cor, em }`;
+ * - cartoes (quadro de post-its): `{ id, titulo, coluna, responsaveis,
+ *   prazo, autor, alteradoEm, apagado? }`;
+ * - prazos: `{ id, titulo, data, autor, alteradoEm, apagado? }`;
+ * - recados: `{ id, texto, autor, fixado, alteradoEm, apagado? }`;
+ * - mensagens (chat): `{ id, texto, autor, em }`.
+ * Itens apagados ficam marcados (`apagado`) para a exclusão chegar a todos.
+ */
+
+export const CONTEXTO = 'my-study/grupo'
+export const PREFIXO = 'GRUP'
+const TAMANHO = 20
+
+export const COLUNAS = [
+  { id: 'afazer', nome: 'A fazer' },
+  { id: 'fazendo', nome: 'Fazendo' },
+  { id: 'feito', nome: 'Feito' },
+]
+
+/** Cores dos membros, na ordem em que entram (as das matérias). */
+export const CORES_DOS_MEMBROS = [
+  'lilas',
+  'azul',
+  'verde',
+  'laranja',
+  'rosa',
+  'turquesa',
+  'amarelo',
+  'anil',
+  'vermelho',
+  'lima',
+  'marrom',
+  'cinza',
+]
+
+const LIMITES = { cartoes: 200, prazos: 100, recados: 60, mensagens: 300 }
+
+export function novoId(agora = Date.now()) {
+  return `${agora.toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+/** Sorteia um código de entrada, já formatado. */
+export function gerarCodigo() {
+  const sorteio = crypto.getRandomValues(new Uint8Array(TAMANHO))
+  const letras = Array.from(sorteio, (n) => ALFABETO[n % ALFABETO.length])
+
+  return formatarCodigo(letras.join(''))
+}
+
+export function formatarCodigo(cru) {
+  return [PREFIXO, ...(cru.match(/.{1,4}/g) ?? [])].join('-')
+}
+
+/** Aceita o código do jeito que vier; devolve os 20 caracteres ou null. */
+export function lerCodigo(texto) {
+  let limpo = String(texto ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+
+  if (limpo.startsWith(PREFIXO) && limpo.length === TAMANHO + PREFIXO.length) {
+    limpo = limpo.slice(PREFIXO.length)
+  }
+
+  return limpo.length === TAMANHO &&
+    [...limpo].every((letra) => ALFABETO.includes(letra))
+    ? limpo
+    : null
+}
+
+export const GRUPO_VAZIO = {
+  nome: '',
+  nomeEm: 0,
+  membros: [],
+  cartoes: [],
+  prazos: [],
+  recados: [],
+  mensagens: [],
+}
+
+const texto = (valor, maximo) =>
+  typeof valor === 'string' ? valor.trim().slice(0, maximo) : ''
+const numero = (valor) => (Number.isFinite(valor) ? valor : 0)
+const lista = (valor) => (Array.isArray(valor) ? valor : [])
+const comId = (item) => item && typeof item.id === 'string' && item.id
+
+/** Só o que tem a forma certa (o que vem do servidor pode estar estragado). */
+export function validarGrupo(bruto) {
+  if (!bruto || typeof bruto !== 'object') return { ...GRUPO_VAZIO }
+
+  return {
+    nome: texto(bruto.nome, 60),
+    nomeEm: numero(bruto.nomeEm),
+    membros: lista(bruto.membros)
+      .filter(comId)
+      .map((membro) => ({
+        id: membro.id,
+        nome: texto(membro.nome, 40) || 'Sem nome',
+        cor: CORES_DOS_MEMBROS.includes(membro.cor) ? membro.cor : 'lilas',
+        em: numero(membro.em),
+        ...(membro.saiu && { saiu: true }),
+      })),
+    cartoes: lista(bruto.cartoes)
+      .filter(comId)
+      .map((cartao) => ({
+        id: cartao.id,
+        titulo: texto(cartao.titulo, 120),
+        coluna: COLUNAS.some((coluna) => coluna.id === cartao.coluna)
+          ? cartao.coluna
+          : 'afazer',
+        responsaveis: lista(cartao.responsaveis).filter(
+          (id) => typeof id === 'string',
+        ),
+        prazo: typeof cartao.prazo === 'string' ? cartao.prazo : '',
+        autor: texto(cartao.autor, 40),
+        alteradoEm: numero(cartao.alteradoEm),
+        ...(cartao.apagado && { apagado: true }),
+      })),
+    prazos: lista(bruto.prazos)
+      .filter(comId)
+      .map((prazo) => ({
+        id: prazo.id,
+        titulo: texto(prazo.titulo, 120),
+        data: typeof prazo.data === 'string' ? prazo.data : '',
+        autor: texto(prazo.autor, 40),
+        alteradoEm: numero(prazo.alteradoEm),
+        ...(prazo.apagado && { apagado: true }),
+      })),
+    recados: lista(bruto.recados)
+      .filter(comId)
+      .map((recado) => ({
+        id: recado.id,
+        texto: texto(recado.texto, 500),
+        autor: texto(recado.autor, 40),
+        fixado: Boolean(recado.fixado),
+        alteradoEm: numero(recado.alteradoEm),
+        ...(recado.apagado && { apagado: true }),
+      })),
+    mensagens: lista(bruto.mensagens)
+      .filter(comId)
+      .map((mensagem) => ({
+        id: mensagem.id,
+        texto: texto(mensagem.texto, 1000),
+        autor: texto(mensagem.autor, 40),
+        em: numero(mensagem.em),
+      }))
+      .filter((mensagem) => mensagem.texto),
+  }
+}
+
+/** Junta duas listas pelo id: em cada item, vale o mais recente. */
+function juntar(daqui, deLa, campo = 'alteradoEm') {
+  const porId = new Map()
+
+  for (const item of [...deLa, ...daqui]) {
+    const outro = porId.get(item.id)
+
+    if (!outro || (item[campo] ?? 0) >= (outro[campo] ?? 0)) {
+      porId.set(item.id, item)
+    }
+  }
+
+  return [...porId.values()]
+}
+
+const maisNovos = (itens, limite, campo = 'alteradoEm') =>
+  [...itens].sort((a, b) => (a[campo] ?? 0) - (b[campo] ?? 0)).slice(-limite)
+
+/**
+ * Junta o grupo deste aparelho com o do servidor (outro membro pode ter
+ * mexido ao mesmo tempo): entra tudo dos dois e, no mesmo item, vale a
+ * mudança mais recente. O chat guarda só as últimas 300 mensagens.
+ */
+export function mesclarGrupos(daqui, deLa) {
+  const a = validarGrupo(daqui)
+  const b = validarGrupo(deLa)
+  const nomeDaqui = a.nomeEm >= b.nomeEm
+
+  return {
+    nome: nomeDaqui ? a.nome : b.nome,
+    nomeEm: Math.max(a.nomeEm, b.nomeEm),
+    membros: juntar(a.membros, b.membros, 'em'),
+    cartoes: maisNovos(juntar(a.cartoes, b.cartoes), LIMITES.cartoes),
+    prazos: maisNovos(juntar(a.prazos, b.prazos), LIMITES.prazos),
+    recados: maisNovos(juntar(a.recados, b.recados), LIMITES.recados),
+    mensagens: maisNovos(
+      juntar(a.mensagens, b.mensagens, 'em'),
+      LIMITES.mensagens,
+      'em',
+    ),
+  }
+}
+
+/** Um grupo novo, com quem criou já dentro. */
+export function criarGrupo(nome, membro, agora = Date.now()) {
+  return {
+    ...GRUPO_VAZIO,
+    nome: texto(nome, 60) || 'Grupo',
+    nomeEm: agora,
+    membros: [{ ...membro, em: agora }],
+  }
+}
+
+/** Entra (ou volta) no grupo com o nome escolhido, numa cor livre. */
+export function entrarNoGrupo(grupo, { id, nome }, agora = Date.now()) {
+  const usadas = new Set(grupo.membros.map((membro) => membro.cor))
+  const existente = grupo.membros.find((membro) => membro.id === id)
+  const cor =
+    existente?.cor ??
+    CORES_DOS_MEMBROS.find((cada) => !usadas.has(cada)) ??
+    CORES_DOS_MEMBROS[grupo.membros.length % CORES_DOS_MEMBROS.length]
+  const membro = { id, nome: texto(nome, 40) || 'Sem nome', cor, em: agora }
+
+  return {
+    ...grupo,
+    membros: [...grupo.membros.filter((outro) => outro.id !== id), membro],
+  }
+}
+
+/** Troca (ou cria) um item de uma lista do grupo, carimbando a hora. */
+export function guardarItem(grupo, lista, item, agora = Date.now()) {
+  const novo = { ...item, alteradoEm: agora }
+
+  return {
+    ...grupo,
+    [lista]: [...grupo[lista].filter((outro) => outro.id !== item.id), novo],
+  }
+}
+
+/** Apaga um item (fica marcado, para a exclusão chegar a todos). */
+export function apagarItem(grupo, lista, id, agora = Date.now()) {
+  const item = grupo[lista].find((outro) => outro.id === id)
+
+  return item
+    ? guardarItem(grupo, lista, { ...item, apagado: true }, agora)
+    : grupo
+}
+
+export function mandarMensagem(grupo, autor, texto, agora = Date.now()) {
+  return {
+    ...grupo,
+    mensagens: [
+      ...grupo.mensagens,
+      {
+        id: novoId(agora),
+        texto: texto.trim().slice(0, 1000),
+        autor,
+        em: agora,
+      },
+    ],
+  }
+}
+
+/** Itens que ainda existem (sem os apagados). */
+export const vivos = (itens) => itens.filter((item) => !item.apagado)

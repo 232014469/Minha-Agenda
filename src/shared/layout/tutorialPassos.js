@@ -5,7 +5,7 @@ export const CHAVE_TUTORIAL = 'wolf-study.tutorial-visto'
  * Versão do tour. Quando ele muda bastante, subir o número faz quem já tinha
  * visto a versão antiga ver a nova uma vez.
  */
-export const VERSAO_DO_TUTORIAL = '2'
+export const VERSAO_DO_TUTORIAL = '3'
 
 /** Abre o tutorial de novo (pelas Configurações). */
 export const EVENTO_TUTORIAL = 'wolf-study:tutorial'
@@ -85,6 +85,12 @@ export function passosDoTutorial(cantinho = 'gatinho') {
       titulo: 'Dashboard',
       texto:
         'O resumo do dia: faltas e notas, próxima prova, entregas da semana e o seu progresso. Clique num cartão para abrir os detalhes. Ali também fica a ✨ Retrospectiva do mês e do semestre, pronta para os stories.',
+    },
+    {
+      alvo: '.layout-links a[href$="comunidade"]',
+      titulo: 'Comunidade',
+      texto:
+        'Para trabalhos em grupo: crie um grupo e mande o código para a turma. Lá tem quadro de post-its com quem faz o quê, prazos (que entram na Agenda de todos), recados e chat.',
     },
     {
       alvo: '.semana',
