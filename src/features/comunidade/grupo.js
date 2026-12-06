@@ -7,15 +7,18 @@ import { ALFABETO } from '../../sync/cripto'
  * texto embaralhado.
  *
  * O grupo: `{ nome, nomeEm, membros, cartoes, prazos, recados, mensagens,
- * secoes }`.
+ * secoes, sprints }`.
  * - membros: `{ id, nome, cor, em }`;
  * - cartoes (quadro de post-its): `{ id, titulo, coluna, responsaveis,
- *   prazo, autor, alteradoEm, apagado? }`;
+ *   inicio?, prazo, autor, alteradoEm, apagado? }` (`inicio`: "AAAA-MM-DD",
+ *   para o Gantt);
  * - prazos: `{ id, titulo, data, autor, alteradoEm, apagado? }`;
  * - recados: `{ id, texto, autor, fixado, alteradoEm, apagado? }`;
  * - mensagens (chat): `{ id, texto, autor, em }`;
  * - secoes (Backlog: o que é o projeto, organização, regras):
- *   `{ id, titulo, texto, ordem, autor, alteradoEm, apagado? }`.
+ *   `{ id, titulo, texto, ordem, autor, alteradoEm, apagado? }`;
+ * - sprints (Gantt): `{ id, nome, inicio, fim, alteradoEm, apagado? }`, com
+ *   as datas em "AAAA-MM-DD" (cada sprint do tamanho que o grupo quiser).
  * Itens apagados ficam marcados (`apagado`) para a exclusão chegar a todos.
  */
 
@@ -51,6 +54,7 @@ const LIMITES = {
   recados: 60,
   mensagens: 300,
   secoes: 30,
+  sprints: 50,
 }
 
 /** As seções que o Backlog sugere para começar. */
@@ -110,6 +114,7 @@ export const GRUPO_VAZIO = {
   recados: [],
   mensagens: [],
   secoes: [],
+  sprints: [],
 }
 
 const texto = (valor, maximo) =>
@@ -117,6 +122,8 @@ const texto = (valor, maximo) =>
 const numero = (valor) => (Number.isFinite(valor) ? valor : 0)
 const lista = (valor) => (Array.isArray(valor) ? valor : [])
 const comId = (item) => item && typeof item.id === 'string' && item.id
+const dia = (valor) =>
+  typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : ''
 
 /** Só o que tem a forma certa (o que vem do servidor pode estar estragado). */
 export function validarGrupo(bruto) {
@@ -145,6 +152,7 @@ export function validarGrupo(bruto) {
         responsaveis: lista(cartao.responsaveis).filter(
           (id) => typeof id === 'string',
         ),
+        inicio: dia(cartao.inicio),
         prazo: typeof cartao.prazo === 'string' ? cartao.prazo : '',
         autor: texto(cartao.autor, 40),
         alteradoEm: numero(cartao.alteradoEm),
@@ -190,6 +198,17 @@ export function validarGrupo(bruto) {
         alteradoEm: numero(secao.alteradoEm),
         ...(secao.apagado && { apagado: true }),
       })),
+    sprints: lista(bruto.sprints)
+      .filter(comId)
+      .map((sprint) => ({
+        id: sprint.id,
+        nome: texto(sprint.nome, 40),
+        inicio: dia(sprint.inicio),
+        fim: dia(sprint.fim),
+        alteradoEm: numero(sprint.alteradoEm),
+        ...(sprint.apagado && { apagado: true }),
+      }))
+      .filter((sprint) => sprint.apagado || (sprint.inicio && sprint.fim)),
   }
 }
 
@@ -234,6 +253,7 @@ export function mesclarGrupos(daqui, deLa) {
       'em',
     ),
     secoes: maisNovos(juntar(a.secoes, b.secoes), LIMITES.secoes),
+    sprints: maisNovos(juntar(a.sprints, b.sprints), LIMITES.sprints),
   }
 }
 

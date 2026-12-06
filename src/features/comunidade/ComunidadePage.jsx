@@ -25,11 +25,13 @@ import {
   useGrupoAoVivo,
   useMeusGrupos,
 } from './meusGrupos'
+import GanttDoGrupo from './GanttDoGrupo'
 import './ComunidadePage.css'
 
 const ABAS = [
   { id: 'quadro', nome: 'Quadro' },
   { id: 'conversa', nome: 'Conversa' },
+  { id: 'gantt', nome: 'Gantt' },
   { id: 'backlog', nome: 'Backlog' },
 ]
 
@@ -652,6 +654,14 @@ function Grupo({ item }) {
             mudar={mudar}
           />
         )}
+        {aba === 'gantt' && (
+          <GanttDoGrupo
+            grupo={grupo}
+            membros={membros}
+            membroDe={membroDe}
+            mudar={mudar}
+          />
+        )}
         {aba === 'backlog' && (
           <Backlog
             grupo={grupo}
@@ -903,6 +913,7 @@ function NovaTarefa({ membros, eu, aoAdicionar, aoCancelar }) {
   const [titulo, setTitulo] = useState('')
   const [responsaveis, setResponsaveis] = useState([eu])
   const [prazo, setPrazo] = useState('')
+  const [inicio, setInicio] = useState('')
 
   function alternarResponsavel(id) {
     setResponsaveis((atuais) =>
@@ -921,6 +932,7 @@ function NovaTarefa({ membros, eu, aoAdicionar, aoCancelar }) {
         aoAdicionar({
           titulo: titulo.trim(),
           responsaveis,
+          inicio: inicio && (!prazo || inicio <= prazo) ? inicio : '',
           prazo: prazo ? `${prazo}T23:59:00` : '',
         })
       }}
@@ -937,14 +949,25 @@ function NovaTarefa({ membros, eu, aoAdicionar, aoCancelar }) {
           onChange={(evento) => setTitulo(evento.target.value)}
         />
       </label>
-      <label>
-        Prazo (opcional)
-        <input
-          type="date"
-          value={prazo}
-          onChange={(evento) => setPrazo(evento.target.value)}
-        />
-      </label>
+      <div className="gantt-datas">
+        <label>
+          Começa (opcional)
+          <input
+            type="date"
+            value={inicio}
+            max={prazo || undefined}
+            onChange={(evento) => setInicio(evento.target.value)}
+          />
+        </label>
+        <label>
+          Prazo (opcional)
+          <input
+            type="date"
+            value={prazo}
+            onChange={(evento) => setPrazo(evento.target.value)}
+          />
+        </label>
+      </div>
       <fieldset className="comu-quem">
         <legend>Quem faz</legend>
         {membros.map((membro) => (

@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import { montarGantt, proximaSprint } from './gantt'
+
+const hoje = new Date(2026, 11, 1)
+const sprints = [
+  { id: 's1', nome: 'Sprint 1', inicio: '2026-12-01', fim: '2026-12-07' },
+  { id: 's2', nome: 'Sprint 2', inicio: '2026-12-08', fim: '2026-12-21' },
+]
+const cartao = (id, extra) => ({
+  id,
+  titulo: id,
+  coluna: 'afazer',
+  responsaveis: ['ana'],
+  inicio: '',
+  prazo: '',
+  ...extra,
+})
+
+describe('Gantt do grupo', () => {
+  it('coloca sprints de tamanhos diferentes e as tarefas nas colunas', () => {
+    const gantt = montarGantt({
+      sprints,
+      hoje,
+      cartoes: [
+        cartao('com início', {
+          inicio: '2026-12-02',
+          prazo: '2026-12-04T23:59:00',
+        }),
+        cartao('da sprint 2', { prazo: '2026-12-10T23:59:00' }),
+        cartao('fora', { prazo: '2026-12-30T23:59:00' }),
+        cartao('sem prazo'),
+      ],
+    })
+
+    // Começa um dia antes do primeiro ponto (30/11)
+    expect(gantt.sprints.map((sprint) => [sprint.de, sprint.ate])).toEqual([
+      [1, 7],
+      [8, 21],
+    ])
+    expect(gantt.hoje).toBe(1)
+    expect(
+      gantt.tarefas.map((tarefa) => [
+        tarefa.cartao.id,
+        tarefa.de,
+        tarefa.ate,
+        tarefa.marco,
+      ]),
+    ).toEqual([
+      ['com início', 2, 4, false],
+      ['da sprint 2', 8, 10, false],
+      ['fora', 30, 30, true],
+    ])
+    expect(gantt.semData).toBe(1)
+  })
+
+  it('filtra por integrante', () => {
+    const gantt = montarGantt({
+      sprints,
+      hoje,
+      membro: 'bia',
+      cartoes: [
+        cartao('da Ana', { prazo: '2026-12-03' }),
+        cartao('da Bia', { prazo: '2026-12-03', responsaveis: ['bia'] }),
+      ],
+    })
+
+    expect(gantt.tarefas.map((tarefa) => tarefa.cartao.id)).toEqual(['da Bia'])
+  })
+
+  it('sugere a próxima sprint logo depois da última', () => {
+    expect(proximaSprint(sprints, hoje)).toEqual({
+      nome: 'Sprint 3',
+      inicio: '2026-12-22',
+      fim: '2027-01-04',
+    })
+    expect(proximaSprint([], hoje).inicio).toBe('2026-12-01')
+  })
+})

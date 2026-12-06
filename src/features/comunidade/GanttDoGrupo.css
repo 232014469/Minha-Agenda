@@ -1,0 +1,301 @@
+/* Gantt do grupo: sprints em faixas e as tarefas em barras */
+.gantt-area {
+  display: grid;
+  gap: 10px;
+}
+
+.gantt-barra-de-cima {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gantt-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gantt-filtro button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-papel);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.gantt-filtro button[aria-pressed='true'] {
+  border-color: var(--tema-escuro);
+  background: color-mix(in srgb, var(--tema) 28%, var(--cor-papel));
+  font-weight: 700;
+}
+
+.gantt-bolinha {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--painel-forte);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+.gantt-rolagem {
+  overflow-x: auto;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-papel);
+}
+
+.gantt {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(150px, 200px) repeat(
+      var(--dias),
+      minmax(26px, 1fr)
+    );
+  grid-template-rows: 42px 34px;
+  grid-auto-rows: 34px;
+  align-content: start;
+  min-width: calc(200px + var(--dias) * 26px);
+  font-size: 0.72rem;
+}
+
+/* Fundo: faixa de cada sprint (alternando), fins de semana e hoje */
+.gantt-faixa {
+  z-index: 0;
+  background: color-mix(in srgb, var(--tema) 7%, transparent);
+  border-inline: 1px dashed color-mix(in srgb, var(--tema) 45%, transparent);
+}
+
+.gantt-faixa.par {
+  background: color-mix(in srgb, var(--tema) 14%, transparent);
+}
+
+.gantt-fds {
+  z-index: 0;
+  background: rgb(var(--sombra) / 0.04);
+}
+
+.gantt-hoje {
+  z-index: 2;
+  justify-self: center;
+  width: 2px;
+  background: var(--cor-alerta);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.gantt-canto {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-right: 1px solid var(--cor-borda);
+  background: var(--cor-papel);
+  color: var(--cor-texto-suave);
+  font-weight: 700;
+}
+
+.gantt-sprint {
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  margin: 4px 2px;
+  padding: 2px 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tema) 35%, var(--cor-papel));
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gantt-sprint:hover,
+.gantt-sprint:focus-visible {
+  background: var(--tema);
+  color: var(--tema-texto);
+}
+
+.gantt-sprint strong,
+.gantt-sprint small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gantt-sprint small {
+  font-size: 0.62rem;
+  opacity: 0.8;
+}
+
+.gantt-dia {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  border-bottom: 1px solid var(--cor-borda);
+  color: var(--cor-texto);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.gantt-dia small {
+  color: var(--cor-texto-suave);
+  font-size: 0.56rem;
+  font-weight: 400;
+}
+
+.gantt-dia.hoje {
+  margin: 2px 1px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cor-alerta) 16%, transparent);
+  color: var(--cor-alerta);
+}
+
+.gantt-dia small.gantt-mes {
+  color: var(--tema-escuro);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.gantt-nome {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  border-right: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--cor-borda);
+  background: var(--cor-papel);
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gantt-nome:hover .gantt-nome-texto {
+  text-decoration: underline;
+}
+
+.gantt-nome-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gantt-linha {
+  z-index: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--cor-borda) 60%, transparent);
+}
+
+/* A barra da tarefa, na cor de quem faz */
+.gantt-tarefa {
+  z-index: 1;
+  align-self: center;
+  height: 18px;
+  margin: 0 2px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--painel-forte);
+  box-shadow: 0 2px 4px rgb(var(--sombra) / 0.2);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.gantt-tarefa:hover,
+.gantt-tarefa:focus-visible {
+  box-shadow: 0 4px 10px rgb(var(--sombra) / 0.3);
+  transform: translateY(-1px);
+}
+
+.gantt-tarefa.fazendo {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--painel-forte) 0 6px,
+    color-mix(in srgb, var(--painel-forte) 70%, #fff) 6px 12px
+  );
+}
+
+.gantt-tarefa.feita {
+  opacity: 0.5;
+}
+
+/* Marco: só a data de entrega */
+.gantt-tarefa.marco {
+  justify-self: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.gantt-tarefa.marco:hover,
+.gantt-tarefa.marco:focus-visible {
+  transform: rotate(45deg) scale(1.2);
+}
+
+.gantt-vazio {
+  z-index: 1;
+  margin: 0;
+  padding: 12px;
+}
+
+.gantt-datas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.gantt-duracoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gantt-duracoes button {
+  padding: 3px 10px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: none;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.gantt-duracoes button:hover {
+  background: var(--cor-menu);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gantt-tarefa {
+    transition: none;
+  }
+}
