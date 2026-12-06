@@ -9,6 +9,7 @@ import {
   lerCodigo,
   mandarMensagem,
   mesclarGrupos,
+  secoesDoBacklog,
   vivos,
 } from './grupo'
 
@@ -118,5 +119,38 @@ describe('grupos da Comunidade', () => {
     expect(
       mesclarGrupos(daAna, daBia).respostas.map((resposta) => resposta.texto),
     ).toEqual(['Quinta', 'Pode ser'])
+  })
+
+  it('o Backlog já vem com o modelo, e o que o grupo muda vale', () => {
+    const titulos = (secoes) =>
+      secoesDoBacklog(secoes).secoes.map((secao) => secao.titulo)
+
+    expect(titulos([])).toEqual([
+      'Visão do projeto',
+      'Escopo',
+      'Itens do backlog (por prioridade)',
+      'Como nos organizamos',
+      'Definição de pronto',
+      'Regras do grupo',
+    ])
+
+    const mudado = secoesDoBacklog([
+      { id: 'padrao-escopo', titulo: 'Escopo', texto: 'App', ordem: 2 },
+      { id: 'padrao-pronto', apagado: true, ordem: 5 },
+      { id: 'x', titulo: 'O que é o projeto', texto: 'Antigo', ordem: 1 },
+    ])
+
+    expect(
+      mudado.secoes.map((secao) => [secao.titulo, Boolean(secao.modelo)]),
+    ).toEqual([
+      ['O que é o projeto', false],
+      ['Escopo', false],
+      ['Itens do backlog (por prioridade)', true],
+      ['Como nos organizamos', true],
+      ['Regras do grupo', true],
+    ])
+    expect(mudado.apagadasDoModelo.map((secao) => secao.id)).toEqual([
+      'padrao-pronto',
+    ])
   })
 })

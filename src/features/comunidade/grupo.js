@@ -65,21 +65,92 @@ const LIMITES = {
   respostas: 300,
 }
 
-/** As seções que o Backlog sugere para começar. */
-export const SECOES_SUGERIDAS = [
+/**
+ * O Backlog já vem com este modelo (enxuto, no padrão de um projeto em
+ * Scrum). As seções só passam a existir no grupo quando alguém edita ou
+ * apaga; os ids fixos evitam duplicar se duas pessoas mexerem ao mesmo
+ * tempo. `antigos`: títulos de quem criou a seção antes do modelo.
+ */
+export const SECOES_PADRAO = [
   {
-    titulo: 'O que é o projeto',
-    dica: 'Objetivo, tema e o que precisa ser entregue.',
+    id: 'padrao-visao',
+    ordem: 1,
+    titulo: 'Visão do projeto',
+    antigos: ['O que é o projeto'],
+    texto:
+      'Objetivo: …\nPara quem: …\nEntrega final: …\nDisciplina e professor(a): …',
   },
   {
+    id: 'padrao-escopo',
+    ordem: 2,
+    titulo: 'Escopo',
+    antigos: [],
+    texto: 'Entra:\n- …\n\nNão entra:\n- …',
+  },
+  {
+    id: 'padrao-itens',
+    ordem: 3,
+    titulo: 'Itens do backlog (por prioridade)',
+    antigos: [],
+    texto: '1. … (alta)\n2. … (média)\n3. … (baixa)',
+  },
+  {
+    id: 'padrao-organizacao',
+    ordem: 4,
     titulo: 'Como nos organizamos',
-    dica: 'Quem cuida de quê, onde ficam os arquivos, quando nos reunimos.',
+    antigos: [],
+    texto:
+      'Reuniões: … (dia e horário)\nArquivos: … (onde ficam)\nAvisos: … (onde a gente se fala)',
   },
   {
-    titulo: 'Regras',
-    dica: 'Combinados do grupo: prazos internos, revisão, comunicação.',
+    id: 'padrao-pronto',
+    ordem: 5,
+    titulo: 'Definição de pronto',
+    antigos: [],
+    texto:
+      '- Feito e revisado por outra pessoa do grupo\n- Arquivo na pasta do grupo\n- Marcado como Feito no Quadro',
+  },
+  {
+    id: 'padrao-regras',
+    ordem: 6,
+    titulo: 'Regras do grupo',
+    antigos: ['Regras'],
+    texto:
+      '- Avisar atrasos com pelo menos 1 dia de antecedência\n- Responder os recados em até 24 h\n- Dividir as tarefas de forma justa',
   },
 ]
+
+/**
+ * As seções do Backlog para mostrar: as do grupo e, das do modelo, as que
+ * ninguém mexeu ainda (marcadas `modelo: true`). Uma seção do modelo apagada
+ * não volta (fica em `apagadasDoModelo`, para dar para restaurar).
+ */
+export function secoesDoBacklog(secoes) {
+  const porId = new Map(secoes.map((secao) => [secao.id, secao]))
+  const vivasDoGrupo = secoes.filter((secao) => !secao.apagado)
+  const titulos = new Set(vivasDoGrupo.map((secao) => secao.titulo))
+  const doModelo = SECOES_PADRAO.filter(
+    (padrao) =>
+      !porId.has(padrao.id) &&
+      ![padrao.titulo, ...padrao.antigos].some((titulo) => titulos.has(titulo)),
+  ).map(({ id, ordem, titulo, texto }) => ({
+    id,
+    ordem,
+    titulo,
+    texto,
+    modelo: true,
+    alteradoEm: 0,
+  }))
+
+  return {
+    secoes: [...vivasDoGrupo, ...doModelo].sort(
+      (a, b) => a.ordem - b.ordem || a.alteradoEm - b.alteradoEm,
+    ),
+    apagadasDoModelo: SECOES_PADRAO.filter(
+      (padrao) => porId.get(padrao.id)?.apagado,
+    ),
+  }
+}
 
 export function novoId(agora = Date.now()) {
   return `${agora.toString(36)}-${Math.random().toString(36).slice(2, 8)}`

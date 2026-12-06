@@ -7,11 +7,11 @@ import '../../shared/cores.css'
 import '../../shared/secao.css'
 import {
   COLUNAS,
-  SECOES_SUGERIDAS,
   apagarItem,
   guardarItem,
   lerCodigo,
   novoId,
+  secoesDoBacklog,
   vivos,
 } from './grupo'
 import {
@@ -1310,25 +1310,41 @@ function EditarRecado({ recado, autor, aoPregar, aoCancelar, aoApagar }) {
  */
 function Backlog({ grupo, membroDe, eu, mudar }) {
   const [editando, setEditando] = useState(null)
-  const secoes = vivos(grupo.secoes).sort(
-    (a, b) => a.ordem - b.ordem || a.alteradoEm - b.alteradoEm,
-  )
-  const titulosUsados = new Set(secoes.map((secao) => secao.titulo))
-  const sugeridas = SECOES_SUGERIDAS.filter(
-    (sugerida) => !titulosUsados.has(sugerida.titulo),
-  )
-  const proximaOrdem = Math.max(0, ...secoes.map((secao) => secao.ordem)) + 1
+  const { secoes, apagadasDoModelo } = secoesDoBacklog(grupo.secoes)
+  const proximaOrdem =
+    Math.max(6, ...grupo.secoes.map((secao) => secao.ordem)) + 1
 
   function salvar(secao) {
-    mudar((atual) => guardarItem(atual, 'secoes', { ...secao, autor: eu }))
+    const guardada = { ...secao, autor: eu }
+
+    delete guardada.modelo
+    mudar((atual) => guardarItem(atual, 'secoes', guardada))
+    setEditando(null)
+  }
+
+  // Apagar: as do modelo ficam marcadas como apagadas, para não voltarem
+  function apagar(secao) {
+    mudar((atual) =>
+      secao.modelo
+        ? guardarItem(atual, 'secoes', {
+            id: secao.id,
+            titulo: secao.titulo,
+            texto: '',
+            ordem: secao.ordem,
+            autor: eu,
+            apagado: true,
+          })
+        : apagarItem(atual, 'secoes', secao.id),
+    )
     setEditando(null)
   }
 
   return (
     <div className="comu-backlog">
       <p className="comu-nota">
-        O combinado do trabalho, num lugar só: o que é o projeto, como o grupo
-        se organiza e as regras. Todo mundo do grupo pode escrever.
+        O combinado do trabalho, num lugar só. Já vem com um modelo enxuto:
+        troque os “…” pelo que vale para o grupo, mude os títulos, apague o que
+        não servir ou crie outras seções. Todo mundo do grupo pode editar.
       </p>
 
       <Organograma grupo={grupo} mudar={mudar} />
@@ -1340,15 +1356,20 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
             secao={secao}
             aoSalvar={salvar}
             aoCancelar={() => setEditando(null)}
-            aoApagar={() => {
-              mudar((atual) => apagarItem(atual, 'secoes', secao.id))
-              setEditando(null)
-            }}
+            aoApagar={() => apagar(secao)}
           />
         ) : (
-          <article key={secao.id} className="comu-secao">
+          <article
+            key={secao.id}
+            className={`comu-secao${secao.modelo ? ' modelo' : ''}`}
+          >
             <header>
-              <h3>{secao.titulo || 'Sem título'}</h3>
+              <h3>
+                {secao.titulo || 'Sem título'}
+                {secao.modelo && (
+                  <span className="comu-selo-modelo">modelo</span>
+                )}
+              </h3>
               <button
                 type="button"
                 className="comu-link"
@@ -1363,8 +1384,9 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
               <p className="comu-nota">Nada escrito ainda.</p>
             )}
             <small className="comu-nota">
-              Editado por {membroDe(secao.autor)?.nome ?? 'alguém'} ·{' '}
-              {dataCurta(secao.alteradoEm)} às {hora(secao.alteradoEm)}
+              {secao.modelo
+                ? 'Do modelo. Edite para o seu grupo ou apague se não precisar.'
+                : `Editado por ${membroDe(secao.autor)?.nome ?? 'alguém'} · ${dataCurta(secao.alteradoEm)} às ${hora(secao.alteradoEm)}`}
             </small>
           </article>
         ),
@@ -1378,28 +1400,26 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
         />
       ) : (
         <div className="comu-secao-novas">
-          {sugeridas.map((sugerida, indice) => (
+          {apagadasDoModelo.map((padrao) => (
             <button
-              key={sugerida.titulo}
+              key={padrao.id}
               type="button"
               className="comu-secao-sugerida"
               onClick={() => {
-                const id = novoId()
-
                 mudar((atual) =>
                   guardarItem(atual, 'secoes', {
-                    id,
-                    titulo: sugerida.titulo,
-                    texto: '',
-                    ordem: proximaOrdem + indice,
+                    id: padrao.id,
+                    titulo: padrao.titulo,
+                    texto: padrao.texto,
+                    ordem: padrao.ordem,
                     autor: eu,
                   }),
                 )
-                setEditando(id)
+                setEditando(padrao.id)
               }}
             >
-              <strong>＋ {sugerida.titulo}</strong>
-              <small>{sugerida.dica}</small>
+              <strong>＋ {padrao.titulo}</strong>
+              <small>Volta a seção do modelo.</small>
             </button>
           ))}
           <button
