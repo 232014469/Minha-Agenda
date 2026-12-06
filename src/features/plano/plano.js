@@ -4,6 +4,7 @@ import {
   marcarExtra,
 } from '../../sync/extras'
 import { cargaHorariaDe } from '../faltas/faltas'
+import { codigosQueCumpre } from '../materias/finalizar'
 import { DISCIPLINAS } from '../materias/dadosFluxograma'
 import { nomeBonito } from '../materias/historico'
 import { somarSemestres, vagasDeOptativas } from '../materias/previsao'
@@ -203,10 +204,14 @@ export function paraEncaixar({
   )
   noPlano.delete('')
   const cursando = new Set(materias.map((materia) => normalizar(materia.nome)))
+  // Também o que as matérias cumprem por equivalência (ex.: Teoria dos
+  // Números 1 no lugar de Matemática Discreta 2)
+  const cumprindo = new Set(materias.flatMap(codigosQueCumpre))
   const fora = (disciplina) =>
     noPlano.has(disciplina.codigo) ||
     noPlano.has(normalizar(disciplina.nome)) ||
-    cursando.has(normalizar(disciplina.nome))
+    cursando.has(normalizar(disciplina.nome)) ||
+    cumprindo.has(disciplina.codigo)
 
   const lista = []
 

@@ -14,7 +14,7 @@ import {
 import GatinhoDormindo from '../../shared/gatinhos/GatinhoDormindo'
 import NotasDaMateria from '../notas/NotasDaMateria'
 import FinalizarMateria from './FinalizarMateria'
-import { rotuloDaSituacao } from './finalizar'
+import { rotuloDaSituacao, vinculoDaMateria } from './finalizar'
 import { calcularNotas, formatarNota } from '../notas/notas'
 import Icone from '../../shared/layout/Icone'
 import '../../shared/cores.css'
@@ -195,6 +195,11 @@ function DetalhesDaMateria({ id }) {
               <span>Semestre {nomeDoSemestre(materia.periodo)}</span>
             )}
             <span>{faltas.carga} h</span>
+            {vinculoDaMateria(materia)?.equivalencia && (
+              <span title="Equivalência no fluxograma">
+                ≡ Vale como {vinculoDaMateria(materia).disciplina.nome}
+              </span>
+            )}
             {materia.finalizada && (
               <span className="materia-situacao">
                 ✓ {rotuloDaSituacao(materia)}

@@ -151,3 +151,14 @@ export const CODIGOS_ANTIGOS = {
   FGA0250: 'FGA0304', // Projeto Integrador de Engenharia 2
   FGA0011: 'FGA0290', // Trabalho de Conclusão de Curso 2
 }
+
+/**
+ * Equivalências: disciplinas de fora do fluxograma que cumprem uma dele.
+ * Código do fluxograma → as que valem por ela (código e nome, para achar
+ * também a matéria cadastrada sem código). Uma matéria também pode ser
+ * ligada à mão a qualquer disciplina, na página dela. Pode ficar vazio: {}.
+ */
+export const EQUIVALENCIAS = {
+  // Matemática Discreta 2
+  FGA0108: [{ codigo: 'MAT0038', nome: 'Teoria dos Números 1' }],
+}

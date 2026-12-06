@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { vinculoDaMateria } from './finalizar'
 import { useDados } from '../../dados/useDados'
 import BarraDividida from '../../shared/components/BarraDividida'
 import BarraProgresso from '../../shared/components/BarraProgresso'
@@ -40,7 +41,18 @@ function Disciplina({
         <span className="fluxo-creditos">{disciplina.creditos} cr</span>
       </span>
       <span className="fluxo-nome">{disciplina.codigo && disciplina.nome}</span>
-      {cursando && <span className="fluxo-etiqueta">Cursando</span>}
+      {cursando && (
+        <span
+          className="fluxo-etiqueta"
+          title={
+            cursando.equivalencia
+              ? `Por equivalência: ${cursando.materia.nome}`
+              : undefined
+          }
+        >
+          {cursando.equivalencia ? 'Cursando (equivalente)' : 'Cursando'}
+        </span>
+      )}
       <div className="fluxo-rodape">
         <button
           type="button"
@@ -236,12 +248,15 @@ export default function Fluxograma({ aoCursar }) {
       }
     : null
   const feitas = new Set(cursadas)
-  // Cursando: as do semestre que ainda não foram finalizadas
-  const nomesNoSemestre = new Set(
-    materias
-      .filter((materia) => !materia.finalizada)
-      .map((materia) => materia.nome.trim().toLowerCase()),
-  )
+  // Cursando: as do semestre que ainda não foram finalizadas, cada uma na
+  // disciplina que ela é ou que cumpre por equivalência
+  const cursandoPor = new Map()
+
+  for (const materia of materias) {
+    const vinculo = materia.finalizada ? null : vinculoDaMateria(materia)
+
+    if (vinculo) cursandoPor.set(vinculo.disciplina.id, { materia, ...vinculo })
+  }
   const total = somarCreditos(DISCIPLINAS)
   const creditosFeitos = somarCreditos(
     DISCIPLINAS.filter((item) => feitas.has(item.id)),
@@ -345,10 +360,7 @@ export default function Fluxograma({ aoCursar }) {
                         disciplina={disciplina}
                         nome={nome}
                         cursada={feitas.has(disciplina.id)}
-                        cursando={
-                          Boolean(disciplina.codigo) &&
-                          nomesNoSemestre.has(disciplina.nome.toLowerCase())
-                        }
+                        cursando={cursandoPor.get(disciplina.id) ?? null}
                         aoAlternar={() => alternarCursada(disciplina.id)}
                         aoCursar={() => aoCursar(disciplina)}
                       />

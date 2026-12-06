@@ -117,3 +117,29 @@
 .finalizar-link:hover {
   color: var(--cor-texto);
 }
+
+/* Equivalência no fluxograma */
+.finalizar-equivale {
+  display: grid;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.finalizar-equivale select {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 10px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 400;
+}
+
+.finalizar-dica {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.4;
+}

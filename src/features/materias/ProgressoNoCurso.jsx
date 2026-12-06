@@ -1,4 +1,5 @@
 import { useDados } from '../../dados/useDados'
+import { codigosQueCumpre } from './finalizar'
 import BarraDividida from '../../shared/components/BarraDividida'
 import BarraProgresso from '../../shared/components/BarraProgresso'
 import { cargaDoHistorico } from '../faltas/faltas'
@@ -31,12 +32,13 @@ export default function ProgressoNoCurso({
 }) {
   const { materias } = useDados()
   const { curso, exigido, integralizado, pendentes, cursadas } = progresso
-  // Cursando: as do semestre que ainda não foram finalizadas
+  // Cursando: as do semestre que ainda não foram finalizadas (pelo nome ou
+  // pelo código, inclusive o da disciplina que ela cumpre por equivalência)
+  const emCurso = materias.filter((materia) => !materia.finalizada)
   const nomesNoSemestre = new Set(
-    materias
-      .filter((materia) => !materia.finalizada)
-      .map((materia) => normalizar(materia.nome)),
+    emCurso.map((materia) => normalizar(materia.nome)),
   )
+  const codigosNoSemestre = new Set(emCurso.flatMap(codigosQueCumpre))
 
   // Optativas: o que falta das horas optativas, em vagas de 60 h. As matérias
   // do semestre que não são obrigatórias pendentes ocupam as primeiras.
@@ -140,7 +142,8 @@ export default function ProgressoNoCurso({
                   </button>
                 </span>
                 <span className="curso-nome">{nome}</span>
-                {nomesNoSemestre.has(normalizar(nome)) && (
+                {(nomesNoSemestre.has(normalizar(nome)) ||
+                  codigosNoSemestre.has(disciplina.codigo)) && (
                   <span className="fluxo-etiqueta">Cursando</span>
                 )}
               </li>

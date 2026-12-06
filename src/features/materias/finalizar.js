@@ -1,3 +1,4 @@
+import { EQUIVALENCIAS } from '../../config/curso'
 import { DISCIPLINAS } from './dadosFluxograma'
 
 /** Menções que aprovam na UnB. */
@@ -33,18 +34,76 @@ export function situacaoDaMateria(materia) {
 
 export const ehFinalizada = (materia) => Boolean(materia?.finalizada)
 
-/** A disciplina do fluxograma do curso que é esta matéria (código ou nome). */
-export function disciplinaDaMateria(materia) {
-  const nome = normalizar(materia?.nome)
+/** Não conta para nenhuma disciplina do fluxograma (escolhido à mão). */
+export const SEM_EQUIVALENCIA = 'nenhuma'
 
-  return (
-    DISCIPLINAS.find(
-      (disciplina) =>
-        disciplina.codigo &&
-        (disciplina.codigo === materia?.codigo ||
-          normalizar(disciplina.nome) === nome),
-    ) ?? null
+/**
+ * A disciplina do fluxograma que a matéria é (pelo código ou pelo nome) ou
+ * que ela cumpre por equivalência (tabela EQUIVALENCIAS do curso).
+ */
+export function disciplinaAutomatica(materia) {
+  const nome = normalizar(materia?.nome)
+  const codigo = materia?.codigo
+
+  const propria = DISCIPLINAS.find(
+    (disciplina) =>
+      disciplina.codigo &&
+      (disciplina.codigo === codigo || normalizar(disciplina.nome) === nome),
   )
+
+  if (propria) return { disciplina: propria, equivalencia: false }
+
+  for (const [alvo, lista] of Object.entries(EQUIVALENCIAS)) {
+    const bate = lista.some(
+      (item) =>
+        (codigo && item.codigo === codigo) || normalizar(item.nome) === nome,
+    )
+    const disciplina = DISCIPLINAS.find((cada) => cada.id === alvo)
+
+    if (bate && disciplina) return { disciplina, equivalencia: true }
+  }
+
+  return null
+}
+
+/**
+ * A disciplina do fluxograma que a matéria cumpre: a escolhida à mão na
+ * página da matéria (`equivaleA`), ou a automática. `equivalencia` diz se
+ * ela vale por outra (não é a própria disciplina).
+ */
+export function vinculoDaMateria(materia) {
+  const escolhida = materia?.equivaleA
+
+  if (escolhida === SEM_EQUIVALENCIA) return null
+  if (escolhida) {
+    const disciplina = DISCIPLINAS.find((cada) => cada.id === escolhida)
+
+    if (disciplina) {
+      const automatica = disciplinaAutomatica(materia)
+
+      return {
+        disciplina,
+        equivalencia:
+          automatica?.disciplina.id !== disciplina.id ||
+          automatica.equivalencia,
+      }
+    }
+  }
+
+  return disciplinaAutomatica(materia)
+}
+
+/** A disciplina do fluxograma que a matéria cumpre (ou null). */
+export function disciplinaDaMateria(materia) {
+  return vinculoDaMateria(materia)?.disciplina ?? null
+}
+
+/**
+ * Códigos que a matéria cumpre quando aprovada: o dela e o da disciplina
+ * que ela vale (por equivalência).
+ */
+export function codigosQueCumpre(materia) {
+  return [materia?.codigo, disciplinaDaMateria(materia)?.codigo].filter(Boolean)
 }
 
 /** "Cursada · MS", "Cursada · aguardando menção"... */

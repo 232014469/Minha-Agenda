@@ -354,6 +354,47 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
     })
   }, [])
 
+  /**
+   * Liga a matéria a uma disciplina do fluxograma (equivalência escolhida à
+   * mão), "nenhuma", ou volta ao automático (valor vazio). Se ela já foi
+   * aprovada, a marca no fluxograma muda junto.
+   */
+  const definirEquivalencia = useCallback((id, valor) => {
+    setDados((atuais) => {
+      const materia = atuais.materias.find((item) => item.id === id)
+
+      if (!materia) return atuais
+
+      const atualizada = { ...materia, alteradoEm: agora() }
+
+      if (valor) atualizada.equivaleA = valor
+      else delete atualizada.equivaleA
+
+      let cursadas = atuais.cursadas
+      const finalizada = materia.finalizada
+
+      if (finalizada && MENCOES_QUE_APROVAM.includes(finalizada.mencao)) {
+        const { marcou, ...resto } = finalizada
+        const nova = disciplinaDaMateria(atualizada)
+
+        if (marcou) cursadas = cursadas.filter((item) => item !== marcou)
+        atualizada.finalizada = resto
+        if (nova && !cursadas.includes(nova.id)) {
+          cursadas = [...cursadas, nova.id]
+          atualizada.finalizada.marcou = nova.id
+        }
+      }
+
+      return {
+        ...atuais,
+        cursadas,
+        materias: atuais.materias.map((item) =>
+          item.id === id ? atualizada : item,
+        ),
+      }
+    })
+  }, [])
+
   /** Volta a matéria para "cursando" (e tira a marca que a finalização pôs). */
   const reabrirMateria = useCallback((id) => {
     setDados((atuais) => {
@@ -503,6 +544,7 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       definirProfessor,
       finalizarMateria,
       reabrirMateria,
+      definirEquivalencia,
       ajustarNotasDaMateria,
       adicionarMateria,
       importarGrade,
@@ -531,6 +573,7 @@ export default function DadosProvider({ children, opcoesDaSincronizacao }) {
       definirProfessor,
       finalizarMateria,
       reabrirMateria,
+      definirEquivalencia,
       ajustarNotasDaMateria,
       adicionarMateria,
       importarGrade,

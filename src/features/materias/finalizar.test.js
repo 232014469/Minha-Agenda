@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  SEM_EQUIVALENCIA,
   disciplinaDaMateria,
+  vinculoDaMateria,
   rotuloDaSituacao,
   situacaoDaMateria,
 } from './finalizar'
@@ -35,5 +37,24 @@ describe('finalizar matéria', () => {
       disciplinaDaMateria({ nome: obrigatoria.nome.toUpperCase() })?.id,
     ).toBe(obrigatoria.id)
     expect(disciplinaDaMateria({ nome: 'Matéria inventada' })).toBeNull()
+  })
+
+  it('Teoria dos Números 1 vale como Matemática Discreta 2', () => {
+    const tn = { nome: 'TEORIA DOS NÚMEROS 1' }
+
+    expect(vinculoDaMateria(tn)).toMatchObject({
+      disciplina: { id: 'FGA0108' },
+      equivalencia: true,
+    })
+    expect(disciplinaDaMateria({ codigo: 'MAT0038', nome: 'TN' })?.id).toBe(
+      'FGA0108',
+    )
+    // Escolhida à mão: outra disciplina, ou nenhuma
+    expect(disciplinaDaMateria({ ...tn, equivaleA: obrigatoria.id })?.id).toBe(
+      obrigatoria.id,
+    )
+    expect(
+      disciplinaDaMateria({ ...tn, equivaleA: SEM_EQUIVALENCIA }),
+    ).toBeNull()
   })
 })

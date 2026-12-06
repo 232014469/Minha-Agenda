@@ -58,6 +58,20 @@ Cumpriu FGA0157 - PROBABILIDADE E ESTATÍSTICA através de EST0023 - PROBABILIDA
 
 const ESPERADO = ['CIC0004', 'FGA0146', 'FGA0157', 'MAT0025']
 
+describe('equivalências do curso', () => {
+  it('aprovação em Teoria dos Números 1 marca Matemática Discreta 2', () => {
+    const lido = lerHistorico(`
+Curso: ENGENHARIA DE SOFTWARE/FCTE - BACHARELADO - DIURNO
+Componentes Curriculares Cursados/Cursando
+2026.2  MAT0038  TEORIA DOS NÚMEROS 1  60  01  90,0 MS  APR
+Legenda
+`)
+
+    expect(lido.cursadas).toContain('FGA0108')
+    expect(lido.fora).not.toContain('MAT0038')
+  })
+})
+
 describe('lerHistorico', () => {
   it.each([
     ['colunas lado a lado', COLUNAS_LADO_A_LADO],

@@ -1,4 +1,8 @@
-import { CODIGOS_ANTIGOS, NOME_NO_HISTORICO } from '../../config/curso'
+import {
+  CODIGOS_ANTIGOS,
+  EQUIVALENCIAS,
+  NOME_NO_HISTORICO,
+} from '../../config/curso'
 import { DISCIPLINAS } from './dadosFluxograma'
 
 /** Situações do SIGAA: só as primeiras contam como cursada. */
@@ -13,6 +17,13 @@ const OUTRAS_SITUACOES = new Set([
 ])
 
 const CODIGO = /^[A-Z]{3}\d{4}$/
+
+/** Código que vale por outra do fluxograma → a do fluxograma. */
+const VALE_POR = Object.fromEntries(
+  Object.entries(EQUIVALENCIAS).flatMap(([alvo, lista]) =>
+    lista.map((item) => [item.codigo, alvo]),
+  ),
+)
 
 /**
  * Cada leitor de PDF copia de um jeito: espaços invisíveis ou duplos,
@@ -60,6 +71,8 @@ export function lerHistorico(texto) {
     const novo = CODIGOS_ANTIGOS[codigo] ?? codigo
 
     if (doFluxograma.has(novo)) cursadas.add(novo)
+    // Aprovada numa equivalente (ex.: Teoria dos Números 1 → MD2)
+    else if (doFluxograma.has(VALE_POR[novo])) cursadas.add(VALE_POR[novo])
     else if (!usadosEmEquivalencia.has(codigo)) fora.push(codigo)
   }
 

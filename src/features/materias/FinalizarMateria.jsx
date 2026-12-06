@@ -1,11 +1,18 @@
 import { useState } from 'react'
 import { useDados } from '../../dados/useDados'
 import { MENCOES } from '../notas/notas'
+import { DISCIPLINAS } from './dadosFluxograma'
 import {
   MENCOES_FINAIS,
+  SEM_EQUIVALENCIA,
+  disciplinaAutomatica,
   disciplinaDaMateria,
   situacaoDaMateria,
+  vinculoDaMateria,
 } from './finalizar'
+
+// Só as obrigatórias (as optativas do fluxograma não têm código)
+const OBRIGATORIAS = DISCIPLINAS.filter((disciplina) => disciplina.codigo)
 import './FinalizarMateria.css'
 
 const NOME_DA_MENCAO = Object.fromEntries(
@@ -19,11 +26,18 @@ const NOME_DA_MENCAO = Object.fromEntries(
  * fluxograma. Dá para trocar a menção ou reabrir a matéria a qualquer hora.
  */
 export default function FinalizarMateria({ materia, previsao }) {
-  const { finalizarMateria, reabrirMateria } = useDados()
+  const {
+    finalizarMateria,
+    reabrirMateria,
+    definirEquivalencia,
+    fluxogramaAtivo,
+  } = useDados()
   const [escolhendo, setEscolhendo] = useState(false)
   const situacao = situacaoDaMateria(materia)
   const mencao = materia.finalizada?.mencao ?? null
   const noFluxograma = Boolean(disciplinaDaMateria(materia))
+  const vinculo = vinculoDaMateria(materia)
+  const automatica = disciplinaAutomatica(materia)
 
   return (
     <section
@@ -43,6 +57,36 @@ export default function FinalizarMateria({ materia, previsao }) {
           }
         </span>
       </div>
+
+      {fluxogramaAtivo && (
+        <label className="finalizar-equivale">
+          Conta no fluxograma como
+          <select
+            value={materia.equivaleA ?? ''}
+            onChange={(evento) =>
+              definirEquivalencia(materia.id, evento.target.value)
+            }
+          >
+            <option value="">
+              {automatica
+                ? `${automatica.disciplina.nome} (automático)`
+                : 'Nenhuma (automático)'}
+            </option>
+            <option value={SEM_EQUIVALENCIA}>Não conta no fluxograma</option>
+            {OBRIGATORIAS.map((disciplina) => (
+              <option key={disciplina.id} value={disciplina.id}>
+                {disciplina.nome} ({disciplina.codigo})
+              </option>
+            ))}
+          </select>
+          {vinculo?.equivalencia && (
+            <span className="finalizar-dica">
+              Por equivalência: ao ser aprovada, marca {vinculo.disciplina.nome}{' '}
+              como cursada.
+            </span>
+          )}
+        </label>
+      )}
 
       {situacao === 'cursando' && !escolhendo && (
         <>
