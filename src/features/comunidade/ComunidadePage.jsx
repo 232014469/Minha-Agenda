@@ -24,7 +24,8 @@ import {
   useGrupoAoVivo,
   useMeusGrupos,
 } from './meusGrupos'
-import GanttDoGrupo from './GanttDoGrupo'
+import { dependentesDe } from './gantt'
+import GanttDoGrupo, { TarefaDoGantt } from './GanttDoGrupo'
 import './ComunidadePage.css'
 
 const ABAS = [
@@ -58,6 +59,36 @@ const dataCurta = (texto) => {
     day: '2-digit',
     month: '2-digit',
   })
+}
+
+/**
+ * O alerta de uma tarefa, como no Post it pessoal: 'amanha', 'hoje' ou
+ * 'atrasada' (feita ou sem prazo, nenhum).
+ */
+function alertaDe(cartao, agora = new Date()) {
+  if (!cartao.prazo || cartao.coluna === 'feito') return null
+
+  const vence = quandoVence(cartao.prazo, agora)
+
+  if (vence === 'amanhã') return 'amanha'
+
+  return vence === 'hoje' || vence === 'atrasada' ? vence : null
+}
+
+const TEXTO_DO_ALERTA = {
+  amanha: 'vence amanhã',
+  hoje: 'vence hoje',
+  atrasada: 'atrasada',
+}
+
+/** Selo "!" pulsando (amanhã, hoje e atrasada), como no Post it pessoal. */
+function SeloDeAlerta({ alerta }) {
+  return alerta ? (
+    <span className="comu-selo" title={TEXTO_DO_ALERTA[alerta]}>
+      <span aria-hidden="true">!</span>
+      <span className="so-leitor">{TEXTO_DO_ALERTA[alerta]}</span>
+    </span>
+  ) : null
 }
 
 /** Quanto falta para um prazo, curto: "hoje", "amanhã", "em 3 dias". */
@@ -357,13 +388,14 @@ function MiniPostIt({ cartao, cor, indice, agora }) {
     alterarGrupo(item.codigo, (atual) =>
       guardarItem(atual, 'cartoes', { ...limpo, coluna: destino }),
     )
-  const urgente = vence === 'atrasada' || vence === 'hoje'
+  const alerta = alertaDe(cartao, agora)
 
   return (
     <li
-      className={`comu-mini materia-cor-${cor}${urgente ? ' urgente' : ''}`}
+      className={`comu-mini materia-cor-${cor}${alerta ? ` alerta-${alerta}` : ''}`}
       title={`${cartao.titulo}${vence ? ` · ${vence}` : ''}`}
     >
+      <SeloDeAlerta alerta={alerta} />
       <Link to={`/comunidade/${item.codigo}`} className="comu-mini-titulo">
         {cartao.titulo}
       </Link>
@@ -739,7 +771,7 @@ function Avatares({ ids, membroDe }) {
 
 /** Quadro de post-its do grupo: A fazer, Fazendo e Feito. */
 function Quadro({ grupo, membros, membroDe, eu, mudar }) {
-  const [nova, setNova] = useState(null)
+  const [janela, setJanela] = useState(null)
   const [alvo, setAlvo] = useState(null)
   const cartoes = vivos(grupo.cartoes)
 
@@ -787,7 +819,17 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                     aria-label="Nova tarefa"
                     title="Nova tarefa"
                     onClick={(evento) =>
-                      setNova(evento.currentTarget.getBoundingClientRect())
+                      setJanela({
+                        cartao: {
+                          id: null,
+                          titulo: '',
+                          responsaveis: [eu],
+                          inicio: '',
+                          prazo: '',
+                          depende: [],
+                        },
+                        origem: evento.currentTarget.getBoundingClientRect(),
+                      })
                     }
                   >
                     <span aria-hidden="true">＋</span>
@@ -797,25 +839,37 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
               <ul className="comu-mini-lista">
                 {daColuna.map((cartao) => {
                   const cor = membroDe(cartao.responsaveis[0])?.cor ?? 'amarelo'
-                  const vence =
-                    cartao.prazo && coluna.id !== 'feito'
-                      ? quandoVence(cartao.prazo)
-                      : null
-                  const urgente = vence === 'atrasada' || vence === 'hoje'
+                  const alerta = alertaDe(cartao)
 
                   return (
                     <li
                       key={cartao.id}
                       className={`comu-mini comu-mini-grande materia-cor-${cor}${
                         cartao.responsaveis.includes(eu) ? ' meu' : ''
-                      }${urgente ? ' urgente' : ''}`}
+                      }${alerta ? ` alerta-${alerta}` : ''}`}
                       title={cartao.titulo}
                       draggable
                       onDragStart={(evento) =>
                         evento.dataTransfer.setData('text/plain', cartao.id)
                       }
                     >
-                      <span className="comu-mini-titulo">{cartao.titulo}</span>
+                      <SeloDeAlerta alerta={alerta} />
+                      <button
+                        type="button"
+                        className="comu-mini-abrir"
+                        title="Editar tarefa"
+                        onClick={(evento) =>
+                          setJanela({
+                            cartao,
+                            origem:
+                              evento.currentTarget.getBoundingClientRect(),
+                          })
+                        }
+                      >
+                        <span className="comu-mini-titulo">
+                          {cartao.titulo}
+                        </span>
+                      </button>
                       <span className="comu-mini-pe">
                         <Avatares
                           ids={cartao.responsaveis}
@@ -875,28 +929,51 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
         })}
       </div>
 
-      {nova && (
+      {janela && (
         <JanelaNaPagina
-          origem={nova}
-          largura={380}
-          rotulo="Nova tarefa"
+          origem={janela.origem}
+          largura={400}
+          rotulo={janela.cartao.id ? 'Tarefa' : 'Nova tarefa'}
           className="comu-janela"
-          aoFechar={() => setNova(null)}
+          aoFechar={() => setJanela(null)}
         >
           {(fechar) => (
-            <NovaTarefa
+            <TarefaDoGantt
+              cartao={janela.cartao}
               membros={membros}
-              eu={eu}
+              prazoObrigatorio={false}
+              outras={cartoes.filter(
+                (outra) =>
+                  outra.id !== janela.cartao.id &&
+                  (!janela.cartao.id ||
+                    !dependentesDe(janela.cartao.id, cartoes).has(outra.id)),
+              )}
               aoCancelar={() => fechar()}
-              aoAdicionar={(cartao) =>
+              aoApagar={
+                janela.cartao.id
+                  ? () =>
+                      fechar(() =>
+                        mudar((atual) =>
+                          apagarItem(atual, 'cartoes', janela.cartao.id),
+                        ),
+                      )
+                  : null
+              }
+              aoSalvar={(dados) =>
                 fechar(() =>
                   mudar((atual) =>
-                    guardarItem(atual, 'cartoes', {
-                      id: novoId(),
-                      coluna: 'afazer',
-                      autor: eu,
-                      ...cartao,
-                    }),
+                    guardarItem(
+                      atual,
+                      'cartoes',
+                      janela.cartao.id
+                        ? { ...janela.cartao, ...dados }
+                        : {
+                            id: novoId(),
+                            coluna: 'afazer',
+                            autor: eu,
+                            ...dados,
+                          },
+                    ),
                   ),
                 )
               }
@@ -905,95 +982,6 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
         </JanelaNaPagina>
       )}
     </>
-  )
-}
-
-/** A janelinha de nova tarefa do quadro: o que é, até quando e quem faz. */
-function NovaTarefa({ membros, eu, aoAdicionar, aoCancelar }) {
-  const [titulo, setTitulo] = useState('')
-  const [responsaveis, setResponsaveis] = useState([eu])
-  const [prazo, setPrazo] = useState('')
-  const [inicio, setInicio] = useState('')
-
-  function alternarResponsavel(id) {
-    setResponsaveis((atuais) =>
-      atuais.includes(id)
-        ? atuais.filter((outro) => outro !== id)
-        : [...atuais, id],
-    )
-  }
-
-  return (
-    <form
-      className="comu-form"
-      onSubmit={(evento) => {
-        evento.preventDefault()
-        if (!titulo.trim()) return
-        aoAdicionar({
-          titulo: titulo.trim(),
-          responsaveis,
-          inicio: inicio && (!prazo || inicio <= prazo) ? inicio : '',
-          prazo: prazo ? `${prazo}T23:59:00` : '',
-        })
-      }}
-    >
-      <h2>Nova tarefa</h2>
-      <label>
-        Tarefa
-        <input
-          type="text"
-          value={titulo}
-          maxLength={120}
-          autoFocus
-          placeholder="Ex.: fazer os slides"
-          onChange={(evento) => setTitulo(evento.target.value)}
-        />
-      </label>
-      <div className="gantt-datas">
-        <label>
-          Começa (opcional)
-          <input
-            type="date"
-            value={inicio}
-            max={prazo || undefined}
-            onChange={(evento) => setInicio(evento.target.value)}
-          />
-        </label>
-        <label>
-          Prazo (opcional)
-          <input
-            type="date"
-            value={prazo}
-            onChange={(evento) => setPrazo(evento.target.value)}
-          />
-        </label>
-      </div>
-      <fieldset className="comu-quem">
-        <legend>Quem faz</legend>
-        {membros.map((membro) => (
-          <label key={membro.id} className={`materia-cor-${membro.cor}`}>
-            <input
-              type="checkbox"
-              checked={responsaveis.includes(membro.id)}
-              onChange={() => alternarResponsavel(membro.id)}
-            />
-            {membro.nome}
-          </label>
-        ))}
-      </fieldset>
-      <div className="comu-form-botoes">
-        <button type="button" className="comu-botao" onClick={aoCancelar}>
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          className="comu-botao comu-botao-forte"
-          disabled={!titulo.trim()}
-        >
-          Adicionar
-        </button>
-      </div>
-    </form>
   )
 }
 
@@ -1050,8 +1038,8 @@ function Recados({ grupo, membroDe, eu, mudar }) {
                 <button
                   type="button"
                   className="comu-recado-abrir"
-                  title="Abrir recado"
-                  onClick={abrir('ler', recado)}
+                  title="Abrir e editar recado"
+                  onClick={abrir('editar', recado)}
                 >
                   <span className="comu-mini-titulo">{recado.texto}</span>
                 </button>
@@ -1101,58 +1089,54 @@ function Recados({ grupo, membroDe, eu, mudar }) {
         <JanelaNaPagina
           origem={janela.origem}
           largura={400}
-          rotulo={janela.tipo === 'novo' ? 'Novo recado' : 'Recado'}
+          rotulo={janela.recado ? 'Recado' : 'Novo recado'}
           className="comu-janela"
           aoFechar={() => setJanela(null)}
         >
-          {(fechar) =>
-            janela.tipo === 'novo' ? (
-              <NovoRecado
-                aoCancelar={() => fechar()}
-                aoPregar={(texto, fixado) =>
-                  fechar(() =>
-                    mudar((atual) =>
-                      guardarItem(atual, 'recados', {
-                        id: novoId(),
-                        texto,
-                        autor: eu,
-                        fixado,
-                      }),
+          {(fechar) => (
+            <EditarRecado
+              recado={janela.recado}
+              autor={
+                janela.recado
+                  ? `${membroDe(janela.recado.autor)?.nome ?? 'Alguém'} · ${dataCurta(janela.recado.alteradoEm)} às ${hora(janela.recado.alteradoEm)}`
+                  : null
+              }
+              aoCancelar={() => fechar()}
+              aoApagar={
+                janela.recado
+                  ? () =>
+                      fechar(() =>
+                        mudar((atual) =>
+                          apagarItem(atual, 'recados', janela.recado.id),
+                        ),
+                      )
+                  : null
+              }
+              aoPregar={(texto, fixado) =>
+                fechar(() =>
+                  mudar((atual) =>
+                    guardarItem(
+                      atual,
+                      'recados',
+                      janela.recado
+                        ? { ...janela.recado, texto, fixado }
+                        : { id: novoId(), texto, autor: eu, fixado },
                     ),
-                  )
-                }
-              />
-            ) : (
-              <div className="comu-form">
-                <h2>Recado</h2>
-                <p className="comu-recado-texto">{janela.recado.texto}</p>
-                <small className="comu-nota">
-                  {membroDe(janela.recado.autor)?.nome ?? 'Alguém'} ·{' '}
-                  {dataCurta(janela.recado.alteradoEm)} às{' '}
-                  {hora(janela.recado.alteradoEm)}
-                </small>
-                <div className="comu-form-botoes">
-                  <button
-                    type="button"
-                    className="comu-botao"
-                    onClick={() => fechar()}
-                  >
-                    Fechar
-                  </button>
-                </div>
-              </div>
-            )
-          }
+                  ),
+                )
+              }
+            />
+          )}
         </JanelaNaPagina>
       )}
     </div>
   )
 }
 
-/** A janelinha de recado novo. */
-function NovoRecado({ aoPregar, aoCancelar }) {
-  const [texto, setTexto] = useState('')
-  const [fixado, setFixado] = useState(false)
+/** A janelinha de recado: novo, ou um do mural para ler e editar. */
+function EditarRecado({ recado, autor, aoPregar, aoCancelar, aoApagar }) {
+  const [texto, setTexto] = useState(recado?.texto ?? '')
+  const [fixado, setFixado] = useState(Boolean(recado?.fixado))
 
   return (
     <form
@@ -1162,14 +1146,15 @@ function NovoRecado({ aoPregar, aoCancelar }) {
         if (texto.trim()) aoPregar(texto.trim(), fixado)
       }}
     >
-      <h2>Novo recado</h2>
+      <h2>{recado ? 'Recado' : 'Novo recado'}</h2>
+      {autor && <small className="comu-nota">{autor}</small>}
       <label>
         Recado
         <textarea
           value={texto}
           maxLength={500}
           rows={5}
-          autoFocus
+          autoFocus={!recado}
           placeholder="Ex.: reunião quinta às 14h na biblioteca"
           onChange={(evento) => setTexto(evento.target.value)}
         />
@@ -1183,6 +1168,15 @@ function NovoRecado({ aoPregar, aoCancelar }) {
         Fixar no começo do mural
       </label>
       <div className="comu-form-botoes">
+        {aoApagar && (
+          <button
+            type="button"
+            className="comu-link comu-perigo comu-secao-apagar"
+            onClick={aoApagar}
+          >
+            Apagar
+          </button>
+        )}
         <button type="button" className="comu-botao" onClick={aoCancelar}>
           Cancelar
         </button>
@@ -1191,7 +1185,7 @@ function NovoRecado({ aoPregar, aoCancelar }) {
           className="comu-botao comu-botao-forte"
           disabled={!texto.trim()}
         >
-          Pregar no mural
+          {recado ? 'Salvar' : 'Pregar no mural'}
         </button>
       </div>
     </form>

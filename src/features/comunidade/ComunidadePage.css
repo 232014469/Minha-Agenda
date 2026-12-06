@@ -51,11 +51,6 @@
   font-size: 0.74rem;
 }
 
-.comu-prazo.urgente {
-  background: var(--cor-alerta);
-  color: #fff;
-}
-
 .comu-voltar {
   justify-self: start;
   color: var(--cor-texto-suave);
@@ -714,10 +709,6 @@
   rotate: -3deg;
 }
 
-.comu-mini.urgente::before {
-  background: color-mix(in srgb, var(--cor-alerta) 55%, rgb(255 255 255 / 0.4));
-}
-
 .comu-mini-titulo {
   display: -webkit-box;
   overflow: hidden;
@@ -748,10 +739,6 @@
   background: rgb(var(--vidro) / 0.5);
   font-size: 0.58rem;
   font-weight: 700;
-}
-
-.comu-mini.urgente .comu-mini-data {
-  color: var(--cor-alerta);
 }
 
 /* As setas aparecem ao passar o mouse (no toque, ficam sempre) */
@@ -1076,4 +1063,112 @@
 .comu-secao-sugerida small {
   color: var(--cor-texto-suave);
   font-size: 0.7rem;
+}
+
+/* Alertas de prazo, como no Post it pessoal: amanhã (amarelo), hoje
+   (laranja) e atrasada (vermelho, com contorno); o selo "!" pulsa, mais
+   rápido quanto mais urgente */
+.comu-selo {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 2px solid var(--cor-papel);
+  border-radius: 50%;
+  background: #f6c453;
+  color: #4a3405;
+  font-size: 0.65rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgb(var(--sombra) / 0.3);
+  --pulso: #f6c453;
+
+  animation: comu-selo-pulsa 2.4s ease-out infinite;
+}
+
+.alerta-hoje .comu-selo {
+  --pulso: #e8731c;
+
+  background: #e8731c;
+  color: #fff;
+  animation-duration: 2s;
+}
+
+.alerta-atrasada .comu-selo {
+  --pulso: var(--cor-alerta);
+
+  background: var(--cor-alerta);
+  color: #fff;
+  animation-duration: 1.6s;
+}
+
+@keyframes comu-selo-pulsa {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulso) 60%, transparent);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+.comu-mini.alerta-amanha .comu-mini-data {
+  background: #f6c453;
+  color: #4a3405;
+}
+
+.comu-mini.alerta-hoje {
+  outline: 2px solid #e8731c;
+  outline-offset: 1px;
+}
+
+.comu-mini.alerta-hoje .comu-mini-data {
+  background: #e8731c;
+  color: #fff;
+}
+
+.comu-mini.alerta-atrasada {
+  outline: 2px solid var(--cor-alerta);
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--cor-alerta) 18%, transparent),
+    0 6px 12px -4px rgb(var(--sombra) / 0.28);
+}
+
+.comu-mini.alerta-atrasada::before {
+  background: color-mix(in srgb, var(--cor-alerta) 55%, rgb(255 255 255 / 0.4));
+}
+
+.comu-mini.alerta-atrasada .comu-mini-data {
+  background: var(--cor-alerta);
+  color: #fff;
+}
+
+/* O título do post-it abre a tarefa para editar */
+.comu-mini-abrir {
+  display: block;
+  align-self: start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.comu-mini-abrir:hover .comu-mini-titulo {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comu-selo {
+    animation: none;
+  }
 }

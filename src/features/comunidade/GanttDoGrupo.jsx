@@ -542,7 +542,15 @@ function EditarSprint({ sprint, aoSalvar, aoCancelar, aoApagar }) {
  * a entrega, num marco) e de quais outras ela depende. Tarefa nova entra no
  * A fazer do Quadro.
  */
-function TarefaDoGantt({ cartao, membros, outras, aoSalvar, aoCancelar }) {
+export function TarefaDoGantt({
+  cartao,
+  membros,
+  outras,
+  prazoObrigatorio = true,
+  aoSalvar,
+  aoCancelar,
+  aoApagar,
+}) {
   const [titulo, setTitulo] = useState(cartao.titulo ?? '')
   const [responsaveis, setResponsaveis] = useState(cartao.responsaveis ?? [])
   const [marco, setMarco] = useState(Boolean(cartao.marco))
@@ -551,7 +559,8 @@ function TarefaDoGantt({ cartao, membros, outras, aoSalvar, aoCancelar }) {
   const [depende, setDepende] = useState(cartao.depende ?? [])
   const nova = !cartao.id
   const invalida = !marco && inicio && prazo && inicio > prazo
-  const podeSalvar = titulo.trim() && prazo && !invalida
+  const podeSalvar =
+    titulo.trim() && (prazo || (!prazoObrigatorio && !marco)) && !invalida
   const alternar = (lista, id) =>
     lista.includes(id) ? lista.filter((outro) => outro !== id) : [...lista, id]
 
@@ -566,7 +575,9 @@ function TarefaDoGantt({ cartao, membros, outras, aoSalvar, aoCancelar }) {
           responsaveis,
           marco,
           inicio: marco ? '' : inicio,
-          prazo: `${prazo}T${(cartao.prazo ?? '').slice(11) || '23:59:00'}`,
+          prazo: prazo
+            ? `${prazo}T${(cartao.prazo ?? '').slice(11) || '23:59:00'}`
+            : '',
           depende: depende.filter((id) =>
             outras.some((outra) => outra.id === id),
           ),
@@ -608,7 +619,7 @@ function TarefaDoGantt({ cartao, membros, outras, aoSalvar, aoCancelar }) {
           </label>
         )}
         <label>
-          {marco ? 'Data' : 'Prazo'}
+          {marco ? 'Data' : prazoObrigatorio ? 'Prazo' : 'Prazo (opcional)'}
           <input
             type="date"
             value={prazo}
@@ -654,6 +665,15 @@ function TarefaDoGantt({ cartao, membros, outras, aoSalvar, aoCancelar }) {
         </fieldset>
       )}
       <div className="comu-form-botoes">
+        {aoApagar && (
+          <button
+            type="button"
+            className="comu-link comu-perigo comu-secao-apagar"
+            onClick={aoApagar}
+          >
+            Apagar
+          </button>
+        )}
         <button type="button" className="comu-botao" onClick={aoCancelar}>
           Cancelar
         </button>
