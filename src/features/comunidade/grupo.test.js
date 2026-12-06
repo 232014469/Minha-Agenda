@@ -71,4 +71,27 @@ describe('grupos da Comunidade', () => {
 
     expect(vivos(mesclarGrupos(base, apagado).recados)).toEqual([])
   })
+
+  it('o Backlog anda com o grupo e cada seção vale a edição mais recente', () => {
+    const base = criarGrupo('Projeto', ana, 1)
+    const daAna = guardarItem(
+      base,
+      'secoes',
+      { id: 's1', titulo: 'Regras', texto: 'Entregar até sexta', ordem: 1 },
+      10,
+    )
+    const daBia = guardarItem(
+      daAna,
+      'secoes',
+      { id: 's1', titulo: 'Regras', texto: 'Entregar até quinta', ordem: 1 },
+      20,
+    )
+
+    expect(mesclarGrupos(daAna, daBia).secoes[0].texto).toBe(
+      'Entregar até quinta',
+    )
+    expect(
+      mesclarGrupos(daAna, { ...daAna, secoes: undefined }).secoes,
+    ).toHaveLength(1)
+  })
 })

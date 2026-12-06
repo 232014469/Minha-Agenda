@@ -7,6 +7,7 @@ import '../../shared/cores.css'
 import '../../shared/secao.css'
 import {
   COLUNAS,
+  SECOES_SUGERIDAS,
   apagarItem,
   guardarItem,
   lerCodigo,
@@ -29,6 +30,7 @@ import './ComunidadePage.css'
 const ABAS = [
   { id: 'quadro', nome: 'Quadro' },
   { id: 'conversa', nome: 'Conversa' },
+  { id: 'backlog', nome: 'Backlog' },
 ]
 
 const iniciais = (nome) =>
@@ -650,6 +652,14 @@ function Grupo({ item }) {
             mudar={mudar}
           />
         )}
+        {aba === 'backlog' && (
+          <Backlog
+            grupo={grupo}
+            membroDe={membroDe}
+            eu={membroId}
+            mudar={mudar}
+          />
+        )}
         {aba === 'conversa' && (
           <Conversa
             grupo={grupo}
@@ -1103,5 +1113,176 @@ function Conversa({ grupo, membroDe, eu, mudar }) {
         Passe o mouse numa mensagem e toque no 📌 para fixar como recado.
       </p>
     </div>
+  )
+}
+
+/**
+ * Backlog do grupo: o combinado do trabalho, em seções (o que é o projeto,
+ * como o grupo se organiza, regras…). Qualquer membro escreve e edita.
+ */
+function Backlog({ grupo, membroDe, eu, mudar }) {
+  const [editando, setEditando] = useState(null)
+  const secoes = vivos(grupo.secoes).sort(
+    (a, b) => a.ordem - b.ordem || a.alteradoEm - b.alteradoEm,
+  )
+  const titulosUsados = new Set(secoes.map((secao) => secao.titulo))
+  const sugeridas = SECOES_SUGERIDAS.filter(
+    (sugerida) => !titulosUsados.has(sugerida.titulo),
+  )
+  const proximaOrdem = Math.max(0, ...secoes.map((secao) => secao.ordem)) + 1
+
+  function salvar(secao) {
+    mudar((atual) => guardarItem(atual, 'secoes', { ...secao, autor: eu }))
+    setEditando(null)
+  }
+
+  return (
+    <div className="comu-backlog">
+      <p className="comu-nota">
+        O combinado do trabalho, num lugar só: o que é o projeto, como o grupo
+        se organiza e as regras. Todo mundo do grupo pode escrever.
+      </p>
+
+      {secoes.map((secao) =>
+        editando === secao.id ? (
+          <EditarSecao
+            key={secao.id}
+            secao={secao}
+            aoSalvar={salvar}
+            aoCancelar={() => setEditando(null)}
+            aoApagar={() => {
+              mudar((atual) => apagarItem(atual, 'secoes', secao.id))
+              setEditando(null)
+            }}
+          />
+        ) : (
+          <article key={secao.id} className="comu-secao">
+            <header>
+              <h3>{secao.titulo || 'Sem título'}</h3>
+              <button
+                type="button"
+                className="comu-link"
+                onClick={() => setEditando(secao.id)}
+              >
+                Editar
+              </button>
+            </header>
+            {secao.texto ? (
+              <p>{secao.texto}</p>
+            ) : (
+              <p className="comu-nota">Nada escrito ainda.</p>
+            )}
+            <small className="comu-nota">
+              Editado por {membroDe(secao.autor)?.nome ?? 'alguém'} ·{' '}
+              {dataCurta(secao.alteradoEm)} às {hora(secao.alteradoEm)}
+            </small>
+          </article>
+        ),
+      )}
+
+      {editando === 'nova' ? (
+        <EditarSecao
+          secao={{ id: novoId(), titulo: '', texto: '', ordem: proximaOrdem }}
+          aoSalvar={salvar}
+          aoCancelar={() => setEditando(null)}
+        />
+      ) : (
+        <div className="comu-secao-novas">
+          {sugeridas.map((sugerida, indice) => (
+            <button
+              key={sugerida.titulo}
+              type="button"
+              className="comu-secao-sugerida"
+              onClick={() => {
+                const id = novoId()
+
+                mudar((atual) =>
+                  guardarItem(atual, 'secoes', {
+                    id,
+                    titulo: sugerida.titulo,
+                    texto: '',
+                    ordem: proximaOrdem + indice,
+                    autor: eu,
+                  }),
+                )
+                setEditando(id)
+              }}
+            >
+              <strong>＋ {sugerida.titulo}</strong>
+              <small>{sugerida.dica}</small>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="comu-secao-sugerida"
+            onClick={() => setEditando('nova')}
+          >
+            <strong>＋ Outra seção</strong>
+            <small>Com o título que o grupo quiser.</small>
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Uma seção do Backlog sendo escrita. */
+function EditarSecao({ secao, aoSalvar, aoCancelar, aoApagar }) {
+  const [titulo, setTitulo] = useState(secao.titulo)
+  const [texto, setTexto] = useState(secao.texto)
+
+  return (
+    <form
+      className="comu-form comu-secao comu-secao-editando"
+      onSubmit={(evento) => {
+        evento.preventDefault()
+        if (!titulo.trim()) return
+        aoSalvar({ ...secao, titulo: titulo.trim(), texto: texto.trim() })
+      }}
+    >
+      <label>
+        Título
+        <input
+          type="text"
+          value={titulo}
+          maxLength={80}
+          autoFocus={!secao.titulo}
+          placeholder="Ex.: Entregáveis"
+          onChange={(evento) => setTitulo(evento.target.value)}
+        />
+      </label>
+      <label>
+        Texto
+        <textarea
+          value={texto}
+          maxLength={4000}
+          rows={6}
+          autoFocus={Boolean(secao.titulo)}
+          placeholder="Escreva aqui. Dá para usar uma linha por item."
+          onChange={(evento) => setTexto(evento.target.value)}
+        />
+      </label>
+      <div className="comu-form-botoes">
+        {aoApagar && (
+          <button
+            type="button"
+            className="comu-link comu-perigo comu-secao-apagar"
+            onClick={aoApagar}
+          >
+            Apagar seção
+          </button>
+        )}
+        <button type="button" className="comu-botao" onClick={aoCancelar}>
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          className="comu-botao comu-botao-forte"
+          disabled={!titulo.trim()}
+        >
+          Salvar
+        </button>
+      </div>
+    </form>
   )
 }

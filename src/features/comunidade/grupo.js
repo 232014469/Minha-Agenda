@@ -6,13 +6,16 @@ import { ALFABETO } from '../../sync/cripto'
  * (GRUP-XXXX-XXXX-XXXX-XXXX-XXXX). Quem tem o código entra; o servidor só vê
  * texto embaralhado.
  *
- * O grupo: `{ nome, nomeEm, membros, cartoes, prazos, recados, mensagens }`.
+ * O grupo: `{ nome, nomeEm, membros, cartoes, prazos, recados, mensagens,
+ * secoes }`.
  * - membros: `{ id, nome, cor, em }`;
  * - cartoes (quadro de post-its): `{ id, titulo, coluna, responsaveis,
  *   prazo, autor, alteradoEm, apagado? }`;
  * - prazos: `{ id, titulo, data, autor, alteradoEm, apagado? }`;
  * - recados: `{ id, texto, autor, fixado, alteradoEm, apagado? }`;
- * - mensagens (chat): `{ id, texto, autor, em }`.
+ * - mensagens (chat): `{ id, texto, autor, em }`;
+ * - secoes (Backlog: o que é o projeto, organização, regras):
+ *   `{ id, titulo, texto, ordem, autor, alteradoEm, apagado? }`.
  * Itens apagados ficam marcados (`apagado`) para a exclusão chegar a todos.
  */
 
@@ -42,7 +45,29 @@ export const CORES_DOS_MEMBROS = [
   'cinza',
 ]
 
-const LIMITES = { cartoes: 200, prazos: 100, recados: 60, mensagens: 300 }
+const LIMITES = {
+  cartoes: 200,
+  prazos: 100,
+  recados: 60,
+  mensagens: 300,
+  secoes: 30,
+}
+
+/** As seções que o Backlog sugere para começar. */
+export const SECOES_SUGERIDAS = [
+  {
+    titulo: 'O que é o projeto',
+    dica: 'Objetivo, tema e o que precisa ser entregue.',
+  },
+  {
+    titulo: 'Como nos organizamos',
+    dica: 'Quem cuida de quê, onde ficam os arquivos, quando nos reunimos.',
+  },
+  {
+    titulo: 'Regras',
+    dica: 'Combinados do grupo: prazos internos, revisão, comunicação.',
+  },
+]
 
 export function novoId(agora = Date.now()) {
   return `${agora.toString(36)}-${Math.random().toString(36).slice(2, 8)}`
@@ -84,6 +109,7 @@ export const GRUPO_VAZIO = {
   prazos: [],
   recados: [],
   mensagens: [],
+  secoes: [],
 }
 
 const texto = (valor, maximo) =>
@@ -153,6 +179,17 @@ export function validarGrupo(bruto) {
         em: numero(mensagem.em),
       }))
       .filter((mensagem) => mensagem.texto),
+    secoes: lista(bruto.secoes)
+      .filter(comId)
+      .map((secao) => ({
+        id: secao.id,
+        titulo: texto(secao.titulo, 80),
+        texto: texto(secao.texto, 4000),
+        ordem: numero(secao.ordem),
+        autor: texto(secao.autor, 40),
+        alteradoEm: numero(secao.alteradoEm),
+        ...(secao.apagado && { apagado: true }),
+      })),
   }
 }
 
@@ -196,6 +233,7 @@ export function mesclarGrupos(daqui, deLa) {
       LIMITES.mensagens,
       'em',
     ),
+    secoes: maisNovos(juntar(a.secoes, b.secoes), LIMITES.secoes),
   }
 }
 
