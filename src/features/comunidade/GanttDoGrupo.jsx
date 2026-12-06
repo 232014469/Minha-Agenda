@@ -25,11 +25,13 @@ const curta = (texto) =>
   }) ?? ''
 
 /**
- * Gantt do grupo: as sprints (cada uma do tamanho que o grupo quiser) e as
- * tarefas do quadro com prazo, do grupo todo ou de um integrante.
+ * Gantt do grupo: cada sprint (do tamanho que o grupo quiser) é uma linha
+ * de resumo, com quanto já foi feito, e embaixo dela as tarefas do quadro
+ * com prazo; do grupo todo ou de um integrante.
  */
 export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
   const [filtro, setFiltro] = useState(null)
+  const [fechados, setFechados] = useState(() => new Set())
   const [janela, setJanela] = useState(null)
   const sprints = vivos(grupo.sprints)
   const gantt = montarGantt({
@@ -37,8 +39,6 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
     cartoes: vivos(grupo.cartoes),
     membro: filtro,
   })
-  const linhas = gantt.tarefas.length
-  const ultimaLinha = 3 + Math.max(linhas, 1)
   const coluna = (indice) => indice + 2
   const abrir = (tipo, item) => (evento) =>
     setJanela({
@@ -46,9 +46,35 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
       item,
       origem: evento.currentTarget.getBoundingClientRect(),
     })
+  const alternar = (id) =>
+    setFechados((atuais) => {
+      const novos = new Set(atuais)
+
+      if (novos.has(id)) novos.delete(id)
+      else novos.add(id)
+
+      return novos
+    })
   const dias = Array.from({ length: gantt.dias }, (_, indice) =>
     somarDias(gantt.inicio, indice),
   )
+
+  // As linhas, na ordem: sprint e, se aberta, as tarefas dela
+  const linhas = gantt.grupos.flatMap((bloco) => {
+    const id = bloco.sprint?.id ?? 'sem-sprint'
+
+    return [
+      { tipo: 'sprint', id, bloco },
+      ...(fechados.has(id)
+        ? []
+        : bloco.tarefas.map((tarefa) => ({
+            tipo: 'tarefa',
+            id: tarefa.cartao.id,
+            tarefa,
+          }))),
+    ]
+  })
+  const fimDasLinhas = 3 + Math.max(linhas.length, 1)
 
   return (
     <div className="gantt-area">
@@ -85,88 +111,136 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
 
       <div className="gantt-rolagem">
         <div className="gantt" style={{ '--dias': gantt.dias }}>
-          {/* Faixas das sprints, de cima a baixo */}
-          {gantt.sprints.map((sprint, indice) => (
-            <div
-              key={`faixa-${sprint.id}`}
-              className={`gantt-faixa${indice % 2 ? ' par' : ''}`}
-              style={{
-                gridRow: `1 / ${ultimaLinha}`,
-                gridColumn: `${coluna(sprint.de)} / ${coluna(sprint.ate) + 1}`,
-              }}
-              aria-hidden="true"
-            />
-          ))}
+          {/* Fundo: fins de semana, divisa dos meses e hoje */}
           {dias.map((data, indice) =>
             [0, 6].includes(data.getDay()) ? (
               <div
                 key={`fds-${indice}`}
                 className="gantt-fds"
                 style={{
-                  gridRow: `2 / ${ultimaLinha}`,
+                  gridRow: `2 / ${fimDasLinhas}`,
                   gridColumn: coluna(indice),
                 }}
                 aria-hidden="true"
               />
             ) : null,
           )}
+          {gantt.meses.slice(1).map((mes) => (
+            <div
+              key={`divisa-${mes.ano}-${mes.mes}`}
+              className="gantt-divisa"
+              style={{
+                gridRow: `1 / ${fimDasLinhas}`,
+                gridColumn: coluna(mes.de),
+              }}
+              aria-hidden="true"
+            />
+          ))}
+          <div
+            className="gantt-hoje"
+            style={{
+              gridRow: `3 / ${fimDasLinhas}`,
+              gridColumn: coluna(gantt.hoje),
+            }}
+            aria-hidden="true"
+          />
 
-          <div className="gantt-canto" style={{ gridRow: 1, gridColumn: 1 }}>
-            Sprints
+          {/* Cabeçalho: meses e dias */}
+          <div className="gantt-canto" style={{ gridRow: '1 / 3' }}>
+            Sprints e tarefas
           </div>
-          {gantt.sprints.map((sprint) => (
-            <button
-              key={sprint.id}
-              type="button"
-              className="gantt-sprint"
+          {gantt.meses.map((mes) => (
+            <div
+              key={`mes-${mes.ano}-${mes.mes}`}
+              className="gantt-mes"
               style={{
                 gridRow: 1,
-                gridColumn: `${coluna(sprint.de)} / ${coluna(sprint.ate) + 1}`,
+                gridColumn: `${coluna(mes.de)} / ${coluna(mes.ate) + 1}`,
               }}
-              title={`${sprint.nome}: ${curta(sprint.inicio)} a ${curta(sprint.fim)} (clique para mudar)`}
-              onClick={abrir('sprint', sprint)}
             >
-              <strong>{sprint.nome || 'Sprint'}</strong>
-              <small>
-                {curta(sprint.inicio)}–{curta(sprint.fim)}
-              </small>
-            </button>
+              <span>
+                {mes.ate - mes.de < 5
+                  ? new Date(mes.ano, mes.mes, 1)
+                      .toLocaleDateString('pt-BR', { month: 'short' })
+                      .replace('.', '')
+                  : nomeDoMes(new Date(mes.ano, mes.mes, 1))}
+              </span>
+            </div>
           ))}
-
-          <div className="gantt-canto" style={{ gridRow: 2, gridColumn: 1 }}>
-            {nomeDoMes(gantt.inicio)}
-          </div>
           {dias.map((data, indice) => (
             <div
               key={`dia-${indice}`}
               className={`gantt-dia${indice === gantt.hoje ? ' hoje' : ''}`}
               style={{ gridRow: 2, gridColumn: coluna(indice) }}
             >
-              {data.getDate() === 1 ? (
-                <small className="gantt-mes">
-                  {data
-                    .toLocaleDateString('pt-BR', { month: 'short' })
-                    .replace('.', '')}
-                </small>
-              ) : (
-                <small>{LETRAS[data.getDay()]}</small>
-              )}
-              {data.getDate()}
+              <span className="gantt-dia-numero">{data.getDate()}</span>
+              <small>{LETRAS[data.getDay()]}</small>
             </div>
           ))}
 
-          <div
-            className="gantt-hoje"
-            style={{
-              gridRow: `3 / ${ultimaLinha}`,
-              gridColumn: coluna(gantt.hoje),
-            }}
-            aria-hidden="true"
-          />
+          {linhas.map((linha, indice) => {
+            const gridRow = indice + 3
 
-          {gantt.tarefas.map((tarefa, indice) => {
+            if (linha.tipo === 'sprint') {
+              const { bloco } = linha
+              const aberto = !fechados.has(linha.id)
+              const porcento = bloco.total
+                ? Math.round((bloco.feitas / bloco.total) * 100)
+                : 0
+              const nome =
+                bloco.sprint?.nome ||
+                (bloco.sprint ? 'Sprint' : 'Fora das sprints')
+
+              return [
+                <div
+                  key={`nome-${linha.id}`}
+                  className="gantt-nome gantt-nome-sprint"
+                  style={{ gridRow }}
+                >
+                  <button
+                    type="button"
+                    className="gantt-seta"
+                    aria-expanded={aberto}
+                    aria-label={`${aberto ? 'Fechar' : 'Abrir'} ${nome}`}
+                    onClick={() => alternar(linha.id)}
+                  >
+                    {aberto ? '▾' : '▸'}
+                  </button>
+                  {bloco.sprint ? (
+                    <button
+                      type="button"
+                      className="gantt-nome-texto"
+                      title={`${nome}: ${curta(bloco.sprint.inicio)} a ${curta(bloco.sprint.fim)} (clique para mudar)`}
+                      onClick={abrir('sprint', bloco.sprint)}
+                    >
+                      {nome}
+                    </button>
+                  ) : (
+                    <span className="gantt-nome-texto">{nome}</span>
+                  )}
+                </div>,
+                bloco.sprint && (
+                  <button
+                    key={`resumo-${linha.id}`}
+                    type="button"
+                    className="gantt-resumo"
+                    style={{
+                      gridRow,
+                      gridColumn: `${coluna(bloco.de)} / ${coluna(bloco.ate) + 1}`,
+                      '--feito': `${porcento}%`,
+                    }}
+                    title={`${nome}: ${curta(bloco.sprint.inicio)} a ${curta(bloco.sprint.fim)} · ${bloco.feitas} de ${bloco.total} feitas`}
+                    aria-label={`${nome}, ${porcento}% feito. Mudar a sprint`}
+                    onClick={abrir('sprint', bloco.sprint)}
+                  >
+                    <span>{bloco.total ? `${porcento}%` : ''}</span>
+                  </button>
+                ),
+              ]
+            }
+
+            const { tarefa } = linha
             const { cartao } = tarefa
-            const linha = indice + 3
             const dono = membroDe(filtro ?? cartao.responsaveis[0])
             const nomes = cartao.responsaveis
               .map((id) => membroDe(id)?.nome)
@@ -182,8 +256,8 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
               <button
                 key={`nome-${cartao.id}`}
                 type="button"
-                className="gantt-nome"
-                style={{ gridRow: linha, gridColumn: 1 }}
+                className="gantt-nome gantt-nome-tarefa"
+                style={{ gridRow }}
                 title={descricao}
                 onClick={abrir('tarefa', cartao)}
               >
@@ -193,15 +267,6 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
                 />
                 <span className="gantt-nome-texto">{cartao.titulo}</span>
               </button>,
-              <div
-                key={`linha-${cartao.id}`}
-                className="gantt-linha"
-                style={{
-                  gridRow: linha,
-                  gridColumn: `2 / ${gantt.dias + 2}`,
-                }}
-                aria-hidden="true"
-              />,
               <button
                 key={`barra-${cartao.id}`}
                 type="button"
@@ -211,7 +276,7 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
                   cartao.coluna === 'fazendo' ? ' fazendo' : ''
                 }`}
                 style={{
-                  gridRow: linha,
+                  gridRow,
                   gridColumn: `${coluna(tarefa.de)} / ${coluna(tarefa.ate) + 1}`,
                 }}
                 title={descricao}
@@ -223,14 +288,14 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
             ]
           })}
 
-          {linhas === 0 && (
+          {linhas.length === 0 && (
             <p
               className="comu-nota gantt-vazio"
               style={{ gridRow: 3, gridColumn: `1 / ${gantt.dias + 2}` }}
             >
               {filtro
                 ? 'Nenhuma tarefa com prazo para essa pessoa.'
-                : 'Nenhuma tarefa com prazo ainda. Ponha prazos nas tarefas do Quadro e elas aparecem aqui.'}
+                : 'Crie as sprints (＋ Sprint) e ponha prazos nas tarefas do Quadro: elas aparecem aqui, dentro da sprint do prazo.'}
             </p>
           )}
         </div>
@@ -238,8 +303,8 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
 
       <p className="comu-nota">
         Cada tarefa vai do início dela até o prazo; sem início, começa junto com
-        a sprint do prazo (◆ = só a data de entrega). Clique numa tarefa para
-        mudar as datas, ou numa sprint para mudar o tamanho dela.
+        a sprint (◆ = só a data de entrega). Clique numa tarefa para mudar as
+        datas, ou numa sprint para mudar o tamanho dela.
         {gantt.semData > 0 &&
           ` ${gantt.semData} ${gantt.semData === 1 ? 'tarefa sem prazo não aparece' : 'tarefas sem prazo não aparecem'}.`}
       </p>

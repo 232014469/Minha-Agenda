@@ -51,6 +51,21 @@ describe('Gantt do grupo', () => {
       ['fora', 30, 30, true],
     ])
     expect(gantt.semData).toBe(1)
+    expect(
+      gantt.grupos.map((grupo) => [
+        grupo.sprint?.nome ?? null,
+        grupo.tarefas.map((tarefa) => tarefa.cartao.id),
+      ]),
+    ).toEqual([
+      ['Sprint 1', ['com início']],
+      ['Sprint 2', ['da sprint 2']],
+      [null, ['fora']],
+    ])
+    expect(gantt.meses.map((mes) => [mes.mes, mes.de])).toEqual([
+      [10, 0],
+      [11, 1],
+      [0, 32],
+    ])
   })
 
   it('filtra por integrante', () => {

@@ -52,8 +52,9 @@ export function proximaSprint(sprints, hoje = new Date()) {
 
 /**
  * `membro`: só as tarefas dessa pessoa (null = o grupo todo). Devolve
- * `{ inicio, dias, hoje, sprints, tarefas, semData }`, com `de`/`ate` em
- * colunas.
+ * `{ inicio, dias, hoje, meses, grupos, sprints, tarefas, semData }`, com
+ * `de`/`ate` em colunas. `grupos`: cada sprint com as tarefas dela e quantas
+ * estão feitas (as fora de sprint num grupo `sprint: null` no fim).
  */
 export function montarGantt({
   sprints,
@@ -90,6 +91,7 @@ export function montarGantt({
         de,
         ate,
         marco: diasEntre(de, ate) === 0 && !cartao.inicio,
+        sprintId: daSprint?.sprint.id ?? null,
       }
     })
     .filter(Boolean)
@@ -109,22 +111,62 @@ export function montarGantt({
 
   if (diasEntre(inicio, fim) < 20) fim = somarDias(inicio, 20)
 
+  const dias = diasEntre(inicio, fim) + 1
   const coluna = (data) => diasEntre(inicio, data)
+  const emColunas = tarefas.map((tarefa) => ({
+    ...tarefa,
+    de: coluna(tarefa.de),
+    ate: coluna(tarefa.ate),
+  }))
+  const resumo = (lista) => ({
+    tarefas: lista,
+    total: lista.length,
+    feitas: lista.filter((tarefa) => tarefa.cartao.coluna === 'feito').length,
+  })
+  const semSprint = emColunas.filter((tarefa) => !tarefa.sprintId)
+
+  // Os meses que aparecem, com as colunas de cada um
+  const meses = []
+
+  for (let indice = 0; indice < dias; indice += 1) {
+    const data = somarDias(inicio, indice)
+    const ultimo = meses.at(-1)
+
+    if (ultimo?.mes === data.getMonth()) ultimo.ate = indice
+    else {
+      meses.push({
+        mes: data.getMonth(),
+        ano: data.getFullYear(),
+        de: indice,
+        ate: indice,
+      })
+    }
+  }
+
+  const sprintsEmColunas = comSprint.map(({ sprint, de, ate }) => ({
+    ...sprint,
+    de: coluna(de),
+    ate: coluna(ate),
+  }))
 
   return {
     inicio,
-    dias: diasEntre(inicio, fim) + 1,
+    dias,
     hoje: coluna(diaDeHoje),
-    sprints: comSprint.map(({ sprint, de, ate }) => ({
-      ...sprint,
-      de: coluna(de),
-      ate: coluna(ate),
-    })),
-    tarefas: tarefas.map((tarefa) => ({
-      ...tarefa,
-      de: coluna(tarefa.de),
-      ate: coluna(tarefa.ate),
-    })),
+    meses,
+    grupos: [
+      ...sprintsEmColunas.map((sprint) => ({
+        sprint,
+        de: sprint.de,
+        ate: sprint.ate,
+        ...resumo(emColunas.filter((tarefa) => tarefa.sprintId === sprint.id)),
+      })),
+      ...(semSprint.length
+        ? [{ sprint: null, de: null, ate: null, ...resumo(semSprint) }]
+        : []),
+    ],
+    sprints: sprintsEmColunas,
+    tarefas: emColunas,
     semData: daPessoa.filter((cartao) => !diaDe(cartao.prazo)).length,
   }
 }

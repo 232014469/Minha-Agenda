@@ -1,4 +1,4 @@
-/* Gantt do grupo: sprints em faixas e as tarefas em barras */
+/* Gantt do grupo: sprints como linhas de resumo e as tarefas embaixo */
 .gantt-area {
   display: grid;
   gap: 10px;
@@ -55,33 +55,28 @@
 }
 
 .gantt {
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(150px, 200px) repeat(
+  grid-template-columns: minmax(170px, 230px) repeat(
       var(--dias),
       minmax(26px, 1fr)
     );
-  grid-template-rows: 42px 34px;
-  grid-auto-rows: 34px;
+  grid-template-rows: 30px 40px;
+  grid-auto-rows: 32px;
   align-content: start;
-  min-width: calc(200px + var(--dias) * 26px);
+  min-width: calc(230px + var(--dias) * 26px);
+  padding-bottom: 6px;
   font-size: 0.72rem;
 }
 
-/* Fundo: faixa de cada sprint (alternando), fins de semana e hoje */
-.gantt-faixa {
-  z-index: 0;
-  background: color-mix(in srgb, var(--tema) 7%, transparent);
-  border-inline: 1px dashed color-mix(in srgb, var(--tema) 45%, transparent);
-}
-
-.gantt-faixa.par {
-  background: color-mix(in srgb, var(--tema) 14%, transparent);
-}
-
+/* Fundo */
 .gantt-fds {
   z-index: 0;
-  background: rgb(var(--sombra) / 0.04);
+  background: rgb(var(--sombra) / 0.035);
+}
+
+.gantt-divisa {
+  z-index: 0;
+  border-left: 1px solid var(--cor-borda-forte);
 }
 
 .gantt-hoje {
@@ -89,68 +84,54 @@
   justify-self: center;
   width: 2px;
   background: var(--cor-alerta);
-  opacity: 0.7;
+  opacity: 0.6;
   pointer-events: none;
 }
 
+/* Cabeçalho */
 .gantt-canto {
   position: sticky;
   left: 0;
-  z-index: 3;
+  z-index: 4;
   display: flex;
-  align-items: center;
-  padding: 0 10px;
+  grid-column: 1;
+  align-items: flex-end;
+  padding: 0 12px 8px;
   border-right: 1px solid var(--cor-borda);
+  border-bottom: 1px solid var(--cor-borda);
   background: var(--cor-papel);
   color: var(--cor-texto-suave);
   font-weight: 700;
 }
 
-.gantt-sprint {
+.gantt-mes {
   z-index: 1;
-  display: grid;
-  align-content: center;
-  margin: 4px 2px;
-  padding: 2px 8px;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
   overflow: hidden;
-  border: 0;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--tema) 35%, var(--cor-papel));
-  color: var(--cor-texto);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.gantt-sprint:hover,
-.gantt-sprint:focus-visible {
-  background: var(--tema);
-  color: var(--tema-texto);
-}
-
-.gantt-sprint strong,
-.gantt-sprint small {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.78rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.gantt-sprint small {
-  font-size: 0.62rem;
-  opacity: 0.8;
+/* O nome do mês acompanha a rolagem enquanto o mês aparece */
+.gantt-mes span {
+  position: sticky;
+  left: 240px;
 }
 
 .gantt-dia {
-  position: relative;
   z-index: 1;
   display: grid;
   place-content: center;
   justify-items: center;
+  margin: 2px 1px;
   border-bottom: 1px solid var(--cor-borda);
   color: var(--cor-texto);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .gantt-dia small {
@@ -159,51 +140,114 @@
   font-weight: 400;
 }
 
-.gantt-dia.hoje {
-  margin: 2px 1px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--cor-alerta) 16%, transparent);
+.gantt-dia-numero {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 999px;
+}
+
+.gantt-dia.hoje .gantt-dia-numero {
+  background: var(--cor-alerta);
+  color: #fff;
+}
+
+.gantt-dia.hoje small {
   color: var(--cor-alerta);
-}
-
-.gantt-dia small.gantt-mes {
-  color: var(--tema-escuro);
   font-weight: 700;
-  text-transform: uppercase;
 }
 
+/* Coluna dos nomes (fica parada ao rolar para o lado) */
 .gantt-nome {
   position: sticky;
   left: 0;
   z-index: 3;
   display: flex;
+  grid-column: 1;
   align-items: center;
   gap: 6px;
   min-width: 0;
   padding: 0 10px;
   border: 0;
   border-right: 1px solid var(--cor-borda);
-  border-bottom: 1px solid var(--cor-borda);
   background: var(--cor-papel);
   color: var(--cor-texto);
   font: inherit;
   text-align: left;
-  cursor: pointer;
-}
-
-.gantt-nome:hover .gantt-nome-texto {
-  text-decoration: underline;
 }
 
 .gantt-nome-texto {
+  min-width: 0;
+  padding: 0;
   overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.gantt-linha {
-  z-index: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--cor-borda) 60%, transparent);
+button.gantt-nome,
+button.gantt-nome-texto {
+  cursor: pointer;
+}
+
+button.gantt-nome:hover .gantt-nome-texto,
+button.gantt-nome-texto:hover {
+  text-decoration: underline;
+}
+
+.gantt-nome-sprint {
+  padding-top: 4px;
+  font-weight: 700;
+}
+
+.gantt-nome-tarefa {
+  padding-left: 32px;
+}
+
+.gantt-seta {
+  flex: none;
+  width: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Resumo da sprint: trilho cinza e quanto já foi feito */
+.gantt-resumo {
+  z-index: 1;
+  align-self: center;
+  height: 16px;
+  margin: 4px 2px 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--tema) 70%, var(--cor-papel)) var(--feito),
+      transparent var(--feito)
+    ),
+    color-mix(in srgb, var(--cor-texto) 10%, var(--cor-papel));
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gantt-resumo:hover,
+.gantt-resumo:focus-visible {
+  outline: 2px solid var(--tema);
+  outline-offset: 1px;
 }
 
 /* A barra da tarefa, na cor de quem faz */
@@ -216,21 +260,17 @@
   border: 0;
   border-radius: 6px;
   background: var(--painel-forte);
-  box-shadow: 0 2px 4px rgb(var(--sombra) / 0.2);
   color: var(--cor-texto);
   font: inherit;
   font-size: 0.66rem;
   font-weight: 700;
   text-align: right;
   cursor: pointer;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
+  transition: transform 0.15s;
 }
 
 .gantt-tarefa:hover,
 .gantt-tarefa:focus-visible {
-  box-shadow: 0 4px 10px rgb(var(--sombra) / 0.3);
   transform: translateY(-1px);
 }
 
@@ -249,8 +289,8 @@
 /* Marco: só a data de entrega */
 .gantt-tarefa.marco {
   justify-self: center;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   padding: 0;
   border-radius: 2px;
   transform: rotate(45deg);
@@ -262,7 +302,7 @@
 }
 
 .gantt-vazio {
-  z-index: 1;
+  z-index: 3;
   margin: 0;
   padding: 12px;
 }
