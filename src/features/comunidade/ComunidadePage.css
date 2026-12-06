@@ -707,57 +707,39 @@
   white-space: nowrap;
 }
 
-/* Ícones de criar e entrar, junto dos grupos (um em cima do outro) */
-.comu-acoes-grupo {
-  display: grid;
-  grid-template-rows: 1fr 1fr;
+/* Ícones de criar e entrar, ao lado do título "Meus grupos" */
+.comu-titulo-com-acoes {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  min-height: 128px;
+}
+
+.comu-titulo-com-acoes h2 {
+  margin-right: 4px;
 }
 
 .comu-icone-acao {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 12px;
-  border: 2px dashed var(--cor-borda-forte);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--cor-texto-suave);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tema) 35%, var(--cor-papel));
+  color: var(--tema-escuro);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  text-align: left;
   cursor: pointer;
   transition:
-    border-color 0.15s,
-    color 0.15s,
+    background 0.15s,
     transform 0.15s;
 }
 
 .comu-icone-acao:hover,
 .comu-icone-acao:focus-visible {
-  border-color: var(--tema-escuro);
-  color: var(--cor-texto);
-  transform: translateY(-2px);
-}
-
-.comu-icone-circulo {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--tema) 35%, var(--cor-papel));
-  color: var(--tema-texto);
-  font-size: 1rem;
-  transition: transform 0.2s;
-}
-
-.comu-icone-acao:hover .comu-icone-circulo {
+  background: var(--tema);
   transform: rotate(-8deg) scale(1.08);
 }
 

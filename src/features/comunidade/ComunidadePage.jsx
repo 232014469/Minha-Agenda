@@ -134,94 +134,94 @@ export default function ComunidadePage() {
             className="secao-caixa comu-caixa"
             aria-labelledby="comu-grupos-titulo"
           >
-            <h2 id="comu-grupos-titulo">Meus grupos</h2>
+            <div className="comu-titulo-com-acoes">
+              <h2 id="comu-grupos-titulo">Meus grupos</h2>
+              <button
+                type="button"
+                className="comu-icone-acao"
+                aria-label="Criar grupo"
+                title="Criar grupo"
+                onClick={abrir('criar')}
+              >
+                <span aria-hidden="true">＋</span>
+              </button>
+              <button
+                type="button"
+                className="comu-icone-acao"
+                aria-label="Entrar com código"
+                title="Entrar com código"
+                onClick={abrir('entrar')}
+              >
+                <span aria-hidden="true">🔑</span>
+              </button>
+            </div>
             {!grupos.length && (
               <p className="comu-nota">
-                Você ainda não está em nenhum grupo. Crie um para o próximo
-                trabalho e mande o código para a turma, ou entre com o código
-                que um colega mandou.
+                Você ainda não está em nenhum grupo. Crie um com o ＋ para o
+                próximo trabalho e mande o código para a turma, ou entre com o
+                🔑 e o código que um colega mandou.
               </p>
             )}
-            <ul className="comu-cartoes-grupo">
-              {grupos.map((item) => {
-                const materia = materiaDoGrupo(item, materias)
-                const membros = item.grupo.membros.filter(
-                  (membro) => !membro.saiu,
-                )
-                const pendentes = vivos(item.grupo.cartoes).filter(
-                  (cartao) =>
-                    cartao.coluna !== 'feito' &&
-                    cartao.responsaveis.includes(item.membroId),
-                ).length
-                const proximo = vivos(item.grupo.prazos)
-                  .filter((prazo) => new Date(prazo.data) >= agora)
-                  .sort((a, b) => a.data.localeCompare(b.data))[0]
+            {grupos.length > 0 && (
+              <ul className="comu-cartoes-grupo">
+                {grupos.map((item) => {
+                  const materia = materiaDoGrupo(item, materias)
+                  const membros = item.grupo.membros.filter(
+                    (membro) => !membro.saiu,
+                  )
+                  const pendentes = vivos(item.grupo.cartoes).filter(
+                    (cartao) =>
+                      cartao.coluna !== 'feito' &&
+                      cartao.responsaveis.includes(item.membroId),
+                  ).length
+                  const proximo = vivos(item.grupo.prazos)
+                    .filter((prazo) => new Date(prazo.data) >= agora)
+                    .sort((a, b) => a.data.localeCompare(b.data))[0]
 
-                return (
-                  <li key={item.codigo}>
-                    <Link
-                      to={`/comunidade/${item.codigo}`}
-                      className={`comu-cartao-grupo${materia ? ` comu-cartao-ligado materia-cor-${materia.cor}` : ''}`}
-                    >
-                      {materia && (
-                        <span className="comu-cartao-materia">
-                          {materia.nome}
-                        </span>
-                      )}
-                      <strong>{item.grupo.nome || 'Grupo'}</strong>
-                      <span className="comu-avatares">
-                        {membros.slice(0, 6).map((membro) => (
-                          <span
-                            key={membro.id}
-                            className={`comu-avatar materia-cor-${membro.cor}`}
-                            title={membro.nome}
-                          >
-                            {iniciais(membro.nome)}
+                  return (
+                    <li key={item.codigo}>
+                      <Link
+                        to={`/comunidade/${item.codigo}`}
+                        className={`comu-cartao-grupo${materia ? ` comu-cartao-ligado materia-cor-${materia.cor}` : ''}`}
+                      >
+                        {materia && (
+                          <span className="comu-cartao-materia">
+                            {materia.nome}
                           </span>
-                        ))}
-                      </span>
-                      <small>
-                        {pendentes
-                          ? `${pendentes} ${pendentes === 1 ? 'tarefa sua' : 'tarefas suas'}`
-                          : 'Nada pendente com você'}
-                      </small>
-                      {proximo && (
+                        )}
+                        <strong>{item.grupo.nome || 'Grupo'}</strong>
+                        <span className="comu-avatares">
+                          {membros.slice(0, 6).map((membro) => (
+                            <span
+                              key={membro.id}
+                              className={`comu-avatar materia-cor-${membro.cor}`}
+                              title={membro.nome}
+                            >
+                              {iniciais(membro.nome)}
+                            </span>
+                          ))}
+                        </span>
                         <small>
-                          📅 {proximo.titulo} · {dataCurta(proximo.data)}
+                          {pendentes
+                            ? `${pendentes} ${pendentes === 1 ? 'tarefa sua' : 'tarefas suas'}`
+                            : 'Nada pendente com você'}
                         </small>
-                      )}
-                      {item.situacao.erro && (
-                        <small className="comu-erro">
-                          ⚠ {item.situacao.erro}
-                        </small>
-                      )}
-                    </Link>
-                  </li>
-                )
-              })}
-              <li className="comu-acoes-grupo">
-                <button
-                  type="button"
-                  className="comu-icone-acao"
-                  onClick={abrir('criar')}
-                >
-                  <span className="comu-icone-circulo" aria-hidden="true">
-                    ＋
-                  </span>
-                  Criar grupo
-                </button>
-                <button
-                  type="button"
-                  className="comu-icone-acao"
-                  onClick={abrir('entrar')}
-                >
-                  <span className="comu-icone-circulo" aria-hidden="true">
-                    🔑
-                  </span>
-                  Entrar com código
-                </button>
-              </li>
-            </ul>
+                        {proximo && (
+                          <small>
+                            📅 {proximo.titulo} · {dataCurta(proximo.data)}
+                          </small>
+                        )}
+                        {item.situacao.erro && (
+                          <small className="comu-erro">
+                            ⚠ {item.situacao.erro}
+                          </small>
+                        )}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
           </section>
 
           {janela && (
