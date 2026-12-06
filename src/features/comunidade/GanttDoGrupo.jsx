@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import {
+  dependentesDe,
   diaDe,
   montarGantt,
   proximaSprint,
+  setasDoGantt,
   somarDias,
   textoDoDia,
 } from './gantt'
@@ -75,6 +77,8 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
     ]
   })
   const fimDasLinhas = 3 + Math.max(linhas.length, 1)
+  const quadro = useRef(null)
+  const todas = vivos(grupo.cartoes)
 
   return (
     <div className="gantt-area">
@@ -110,7 +114,15 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
       </div>
 
       <div className="gantt-rolagem">
-        <div className="gantt" style={{ '--dias': gantt.dias }}>
+        <div className="gantt" style={{ '--dias': gantt.dias }} ref={quadro}>
+          <SetasDeDependencia
+            quadro={quadro}
+            setas={setasDoGantt(
+              linhas
+                .filter((linha) => linha.tipo === 'tarefa')
+                .map((linha) => linha.tarefa),
+            )}
+          />
           {/* Fundo: fins de semana, divisa dos meses e hoje */}
           {dias.map((data, indice) =>
             [0, 6].includes(data.getDay()) ? (
@@ -269,6 +281,7 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
               </button>,
               <button
                 key={`barra-${cartao.id}`}
+                data-barra={cartao.id}
                 type="button"
                 className={`gantt-tarefa materia-cor-${dono?.cor ?? 'cinza'}${
                   tarefa.marco ? ' marco' : ''
@@ -346,6 +359,11 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
             ) : (
               <DatasDaTarefa
                 cartao={janela.item}
+                outras={todas.filter(
+                  (outra) =>
+                    outra.id !== janela.item.id &&
+                    !dependentesDe(janela.item.id, todas).has(outra.id),
+                )}
                 aoCancelar={() => fechar()}
                 aoSalvar={(datas) =>
                   fechar(() =>
@@ -455,8 +473,9 @@ function EditarSprint({ sprint, aoSalvar, aoCancelar, aoApagar }) {
 }
 
 /** As datas de uma tarefa no Gantt: quando começa e o prazo. */
-function DatasDaTarefa({ cartao, aoSalvar, aoCancelar }) {
+function DatasDaTarefa({ cartao, outras, aoSalvar, aoCancelar }) {
   const [inicio, setInicio] = useState(cartao.inicio ?? '')
+  const [depende, setDepende] = useState(cartao.depende ?? [])
   const [prazo, setPrazo] = useState(cartao.prazo.slice(0, 10))
   const invalida = inicio && prazo && inicio > prazo
 
@@ -468,6 +487,9 @@ function DatasDaTarefa({ cartao, aoSalvar, aoCancelar }) {
         if (invalida) return
         aoSalvar({
           inicio,
+          depende: depende.filter((id) =>
+            outras.some((outra) => outra.id === id),
+          ),
           prazo: prazo
             ? `${prazo}T${cartao.prazo.slice(11) || '23:59:00'}`
             : '',
@@ -494,6 +516,27 @@ function DatasDaTarefa({ cartao, aoSalvar, aoCancelar }) {
           />
         </label>
       </div>
+      {outras.length > 0 && (
+        <fieldset className="gantt-depende">
+          <legend>Depende de (vem antes)</legend>
+          {outras.map((outra) => (
+            <label key={outra.id}>
+              <input
+                type="checkbox"
+                checked={depende.includes(outra.id)}
+                onChange={() =>
+                  setDepende((atuais) =>
+                    atuais.includes(outra.id)
+                      ? atuais.filter((id) => id !== outra.id)
+                      : [...atuais, outra.id],
+                  )
+                }
+              />
+              <span>{outra.titulo}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       {invalida && (
         <p className="comu-nota comu-erro" role="alert">
           O começo tem que ser antes do prazo.
@@ -512,5 +555,104 @@ function DatasDaTarefa({ cartao, aoSalvar, aoCancelar }) {
         </button>
       </div>
     </form>
+  )
+}
+
+/**
+ * As setas de dependência, desenhadas por cima das barras: saem do fim da
+ * tarefa que vem antes e entram no começo da que depende dela (vermelhas
+ * quando ela começa antes da outra acabar).
+ */
+function SetasDeDependencia({ quadro, setas }) {
+  const camada = useRef(null)
+  const chave = JSON.stringify(setas)
+
+  // Desenha direto no SVG (as posições só existem depois do layout) e
+  // redesenha quando o quadro muda de tamanho
+  useLayoutEffect(() => {
+    const elemento = quadro.current
+    const grupoDasSetas = camada.current
+
+    if (!elemento || !grupoDasSetas) return undefined
+
+    function desenhar() {
+      const base = elemento.getBoundingClientRect()
+      const caixa = (id) =>
+        elemento
+          .querySelector(`[data-barra="${CSS.escape(id)}"]`)
+          ?.getBoundingClientRect()
+      const caminhos = JSON.parse(chave).flatMap((seta) => {
+        const de = caixa(seta.de)
+        const para = caixa(seta.para)
+
+        if (!de || !para) return []
+
+        const x1 = de.right - base.left
+        const y1 = de.top + de.height / 2 - base.top
+        const x2 = para.left - base.left - 2
+        const y2 = para.top + para.height / 2 - base.top
+        const desce = y2 > y1 ? 1 : -1
+        // Com espaço: sai, desce e entra; sem espaço: contorna por fora
+        const d =
+          x2 - x1 >= 16
+            ? `M${x1},${y1} H${x1 + 8} V${y2} H${x2}`
+            : `M${x1},${y1} H${x1 + 8} V${y2 - desce * 12} H${x2 - 10} V${y2} H${x2}`
+        const caminho = document.createElementNS(
+          'http://www.w3.org/2000/svg',
+          'path',
+        )
+
+        caminho.setAttribute('d', d)
+        caminho.setAttribute(
+          'marker-end',
+          `url(#gantt-ponta${seta.conflito ? '-alerta' : ''})`,
+        )
+        if (seta.conflito) caminho.setAttribute('class', 'conflito')
+
+        return [caminho]
+      })
+
+      grupoDasSetas.replaceChildren(...caminhos)
+    }
+
+    desenhar()
+    if (typeof ResizeObserver === 'undefined') return undefined
+
+    const observador = new ResizeObserver(desenhar)
+
+    observador.observe(elemento)
+
+    return () => observador.disconnect()
+  }, [chave, quadro])
+
+  return (
+    <svg className="gantt-setas" aria-hidden="true">
+      <defs>
+        <marker
+          id="gantt-ponta"
+          viewBox="0 0 8 8"
+          refX="7"
+          refY="4"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L8,4 L0,8 z" />
+        </marker>
+        <marker
+          id="gantt-ponta-alerta"
+          className="alerta"
+          viewBox="0 0 8 8"
+          refX="7"
+          refY="4"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L8,4 L0,8 z" />
+        </marker>
+      </defs>
+      <g ref={camada} />
+    </svg>
   )
 }

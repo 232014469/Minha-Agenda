@@ -10,8 +10,9 @@ import { ALFABETO } from '../../sync/cripto'
  * secoes, sprints }`.
  * - membros: `{ id, nome, cor, em }`;
  * - cartoes (quadro de post-its): `{ id, titulo, coluna, responsaveis,
- *   inicio?, prazo, autor, alteradoEm, apagado? }` (`inicio`: "AAAA-MM-DD",
- *   para o Gantt);
+ *   inicio?, prazo, depende?, autor, alteradoEm, apagado? }` (`inicio`:
+ *   "AAAA-MM-DD"; `depende`: ids das tarefas que precisam vir antes; os
+ *   dois para o Gantt);
  * - prazos: `{ id, titulo, data, autor, alteradoEm, apagado? }`;
  * - recados: `{ id, texto, autor, fixado, alteradoEm, apagado? }`;
  * - mensagens (chat): `{ id, texto, autor, em }`;
@@ -153,6 +154,9 @@ export function validarGrupo(bruto) {
           (id) => typeof id === 'string',
         ),
         inicio: dia(cartao.inicio),
+        depende: lista(cartao.depende)
+          .filter((id) => typeof id === 'string' && id !== cartao.id)
+          .slice(0, 20),
         prazo: typeof cartao.prazo === 'string' ? cartao.prazo : '',
         autor: texto(cartao.autor, 40),
         alteradoEm: numero(cartao.alteradoEm),

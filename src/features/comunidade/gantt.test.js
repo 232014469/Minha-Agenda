@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { montarGantt, proximaSprint } from './gantt'
+import {
+  dependentesDe,
+  montarGantt,
+  proximaSprint,
+  setasDoGantt,
+} from './gantt'
 
 const hoje = new Date(2026, 11, 1)
 const sprints = [
@@ -89,5 +94,31 @@ describe('Gantt do grupo', () => {
       fim: '2027-01-04',
     })
     expect(proximaSprint([], hoje).inicio).toBe('2026-12-01')
+  })
+
+  it('liga as dependências e avisa quando uma começa antes da outra acabar', () => {
+    const cartoes = [
+      cartao('requisitos', { inicio: '2026-12-01', prazo: '2026-12-04' }),
+      cartao('protótipo', {
+        inicio: '2026-12-05',
+        prazo: '2026-12-09',
+        depende: ['requisitos'],
+      }),
+      cartao('slides', {
+        inicio: '2026-12-08',
+        prazo: '2026-12-12',
+        depende: ['protótipo'],
+      }),
+    ]
+    const gantt = montarGantt({ sprints: [], cartoes, hoje })
+
+    expect(setasDoGantt(gantt.tarefas)).toEqual([
+      { de: 'requisitos', para: 'protótipo', conflito: false },
+      { de: 'protótipo', para: 'slides', conflito: true },
+    ])
+    expect([...dependentesDe('requisitos', cartoes)]).toEqual([
+      'protótipo',
+      'slides',
+    ])
   })
 })

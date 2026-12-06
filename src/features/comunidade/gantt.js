@@ -170,3 +170,43 @@ export function montarGantt({
     semData: daPessoa.filter((cartao) => !diaDe(cartao.prazo)).length,
   }
 }
+
+/**
+ * As tarefas que dependem (direta ou indiretamente) desta: não podem virar
+ * dependência dela, senão uma esperaria a outra para sempre.
+ */
+export function dependentesDe(id, cartoes) {
+  const achados = new Set()
+  const fila = [id]
+
+  while (fila.length) {
+    const atual = fila.shift()
+
+    for (const cartao of cartoes) {
+      if (cartao.depende?.includes(atual) && !achados.has(cartao.id)) {
+        achados.add(cartao.id)
+        fila.push(cartao.id)
+      }
+    }
+  }
+
+  return achados
+}
+
+/**
+ * As setas de dependência entre as tarefas mostradas: de quem vem antes para
+ * quem depende. `conflito`: a tarefa começa antes da outra terminar.
+ */
+export function setasDoGantt(tarefas) {
+  const porId = new Map(tarefas.map((tarefa) => [tarefa.cartao.id, tarefa]))
+
+  return tarefas.flatMap((tarefa) =>
+    (tarefa.cartao.depende ?? [])
+      .filter((id) => porId.has(id))
+      .map((id) => ({
+        de: id,
+        para: tarefa.cartao.id,
+        conflito: tarefa.de < porId.get(id).ate,
+      })),
+  )
+}
