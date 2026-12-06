@@ -1,15 +1,7 @@
-/* Comunidade: lista de grupos à esquerda e o grupo aberto à direita */
+/* Comunidade: os grupos em cima e minhas entregas embaixo; e a tela do grupo */
 .comu-pagina {
   display: grid;
   gap: 8px;
-}
-
-.comu-grade {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
-  align-items: start;
-  gap: 24px;
-  margin-top: 12px;
 }
 
 .comu-pagina > .secao-caixa {
@@ -57,21 +49,6 @@
 .comu-cartao-grupo small {
   color: var(--cor-texto-suave);
   font-size: 0.74rem;
-}
-
-.comu-postit-grupo {
-  justify-self: start;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: rgb(var(--vidro) / 0.55);
-  color: var(--cor-texto);
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.comu-postit-grupo:hover {
-  text-decoration: underline;
 }
 
 .comu-prazo.urgente {
@@ -182,17 +159,6 @@
   font-weight: 700;
 }
 
-.comu-abas-pequenas {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  justify-self: stretch;
-}
-
-.comu-abas-pequenas button {
-  padding: 4px 6px;
-  font-size: 0.72rem;
-}
-
 /* Formulários */
 .comu-form {
   display: grid;
@@ -207,6 +173,7 @@
 }
 
 .comu-form input,
+.comu-form select,
 .comu-form textarea,
 .comu-chat-form input {
   min-width: 0;
@@ -698,10 +665,6 @@
 }
 
 @media (max-width: 900px) {
-  .comu-grade {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .comu-quadro {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -718,4 +681,320 @@
   .comu-prazo-data {
     grid-column: 1 / -1;
   }
+}
+
+/* Grupo ligado a uma matéria: fica com a cor dela */
+.comu-cartao-ligado {
+  border-top-color: var(--painel-forte);
+  background: linear-gradient(
+    180deg,
+    var(--painel-fundo),
+    var(--cor-papel) 70%
+  );
+}
+
+.comu-cartao-materia {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--painel-forte);
+  color: var(--cor-texto);
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ícones de criar e entrar, junto dos grupos (um em cima do outro) */
+.comu-acoes-grupo {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 8px;
+  min-height: 128px;
+}
+
+.comu-icone-acao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 2px dashed var(--cor-borda-forte);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+
+.comu-icone-acao:hover,
+.comu-icone-acao:focus-visible {
+  border-color: var(--tema-escuro);
+  color: var(--cor-texto);
+  transform: translateY(-2px);
+}
+
+.comu-icone-circulo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tema) 35%, var(--cor-papel));
+  color: var(--tema-texto);
+  font-size: 1rem;
+  transition: transform 0.2s;
+}
+
+.comu-icone-acao:hover .comu-icone-circulo {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.janela.comu-janela {
+  padding: 22px 24px;
+  border-radius: 18px;
+  background: var(--cor-papel);
+  box-shadow: 0 16px 44px rgb(0 0 0 / 0.25);
+  color: var(--cor-texto);
+}
+
+.comu-janela .comu-form h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.comu-janela .comu-form small {
+  font-weight: 400;
+}
+
+.comu-form-botoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Minhas entregas: post-its pequenos, separados por grupo */
+.comu-mini-grupo {
+  display: grid;
+  gap: 6px;
+}
+
+.comu-mini-rotulo {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comu-mini-rotulo span {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--painel-forte);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+.comu-mini-rotulo:hover {
+  color: var(--cor-texto);
+}
+
+.comu-coluna .comu-mini-lista {
+  grid-template-columns: repeat(auto-fill, 4.25rem);
+  gap: 12px 10px;
+  padding: 6px 2px 2px;
+}
+
+.comu-mini {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 3px;
+  width: 4.25rem;
+  min-height: 4.25rem;
+  box-sizing: border-box;
+  padding: 8px 5px 4px;
+  border-radius: 2px 2px 10px 2px;
+  background:
+    linear-gradient(315deg, rgb(0 0 0 / 0.08) 0 5px, transparent 5px),
+    var(--painel-forte);
+  box-shadow:
+    0 1px 1px rgb(var(--sombra) / 0.12),
+    0 6px 12px -4px rgb(var(--sombra) / 0.28);
+  color: var(--cor-texto);
+  transform: rotate(-1.4deg);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.comu-mini:nth-child(3n + 2) {
+  transform: rotate(1deg);
+}
+
+.comu-mini:nth-child(3n) {
+  transform: rotate(-0.4deg);
+}
+
+.comu-mini:hover,
+.comu-mini:focus-within {
+  z-index: 1;
+  box-shadow:
+    0 1px 1px rgb(var(--sombra) / 0.12),
+    0 12px 20px -6px rgb(var(--sombra) / 0.35);
+  transform: rotate(0deg) scale(1.04);
+}
+
+.comu-mini::before {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 24px;
+  height: 9px;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  content: '';
+  translate: -50% 0;
+  rotate: -3deg;
+}
+
+.comu-mini.urgente::before {
+  background: color-mix(in srgb, var(--cor-alerta) 55%, rgb(255 255 255 / 0.4));
+}
+
+.comu-mini-titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  color: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-decoration: none;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.comu-coluna-feito .comu-mini-titulo {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.comu-mini-data {
+  justify-self: start;
+  align-self: end;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgb(var(--vidro) / 0.5);
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+.comu-mini.urgente .comu-mini-data {
+  color: var(--cor-alerta);
+}
+
+/* As setas aparecem ao passar o mouse (no toque, ficam sempre) */
+.comu-mini-acoes {
+  position: absolute;
+  right: 2px;
+  bottom: -9px;
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.comu-mini:hover .comu-mini-acoes,
+.comu-mini:focus-within .comu-mini-acoes {
+  opacity: 1;
+}
+
+.comu-mini-acoes button {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: 50%;
+  background: var(--cor-papel);
+  box-shadow: 0 2px 4px rgb(var(--sombra) / 0.2);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.68rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.comu-mini-acoes button:hover {
+  background: var(--painel-fundo);
+}
+
+@media (hover: none) {
+  .comu-mini-acoes {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comu-mini,
+  .comu-icone-acao {
+    transition: none;
+  }
+}
+
+/* Tela do grupo: matéria ligada e a cor dela */
+.comu-grupo-lado {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.comu-grupo-materia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cor-texto-suave);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.comu-grupo-materia select {
+  max-width: 220px;
+  padding: 4px 8px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 400;
+}
+
+.comu-grupo-ligado {
+  border-top: 4px solid var(--painel-forte);
+}
+
+.comu-grupo-ligado .comu-grupo-materia select {
+  border-color: var(--painel-forte);
+  background: var(--painel-fundo);
 }

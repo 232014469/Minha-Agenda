@@ -1334,6 +1334,12 @@ button.agenda-dia-numero:focus-visible {
   white-space: nowrap;
 }
 
+/* Grupo ligado a uma matéria: a cor dela */
+.agenda-grupo-cor {
+  background: var(--painel-fundo);
+  box-shadow: inset 3px 0 0 var(--painel-forte);
+}
+
 .agenda-cartao-grupo {
   border-left-color: var(--tema-escuro);
   background: color-mix(in srgb, var(--tema) 14%, var(--cor-papel));

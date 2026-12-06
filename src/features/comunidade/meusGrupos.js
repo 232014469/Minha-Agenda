@@ -19,7 +19,7 @@ import { sincronizarGrupo } from './servidor'
 
 /**
  * Os grupos da Comunidade deste aparelho:
- * - a lista (`{ codigo, membroId, meuNome }`), que vai na sincronização
+ * - a lista (`{ codigo, membroId, meuNome, materiaId? }`), que vai na sincronização
  *   pessoal (assim os grupos aparecem nos outros aparelhos da pessoa);
  * - uma cópia de cada grupo, guardada só aqui, para abrir rápido e sem
  *   internet. A cópia anda com o servidor a cada mudança e de tempos em
@@ -39,12 +39,17 @@ function lerLista() {
   try {
     const lista = JSON.parse(localStorage.getItem(CHAVE_LISTA) ?? '[]')
 
-    return (Array.isArray(lista) ? lista : []).filter(
-      (item) =>
-        item &&
-        lerCodigo(item.codigo) === item.codigo &&
-        typeof item.membroId === 'string',
-    )
+    return (Array.isArray(lista) ? lista : [])
+      .filter(
+        (item) =>
+          item &&
+          lerCodigo(item.codigo) === item.codigo &&
+          typeof item.membroId === 'string',
+      )
+      .map((item) => ({
+        ...item,
+        materiaId: typeof item.materiaId === 'string' ? item.materiaId : null,
+      }))
   } catch {
     return []
   }
@@ -157,7 +162,7 @@ export function alterarGrupo(codigo, mudanca) {
 }
 
 /** Cria um grupo; quem criou já entra. Devolve o código. */
-export async function criarNovoGrupo(nomeDoGrupo, meuNome) {
+export async function criarNovoGrupo(nomeDoGrupo, meuNome, materiaId = null) {
   const codigo = lerCodigo(gerarCodigo())
   const membroId = novoId()
   const grupo = entrarNoGrupo(criarGrupo(nomeDoGrupo, { id: membroId }), {
@@ -166,14 +171,17 @@ export async function criarNovoGrupo(nomeDoGrupo, meuNome) {
   })
 
   guardarCopia(codigo, grupo)
-  guardarLista([...estado.lista, { codigo, membroId, meuNome: meuNome.trim() }])
+  guardarLista([
+    ...estado.lista,
+    { codigo, membroId, meuNome: meuNome.trim(), materiaId },
+  ])
   await sincronizar(codigo)
 
   return formatarCodigo(codigo)
 }
 
 /** Entra num grupo pelo código. Lança erro se o código não existe. */
-export async function entrarComCodigo(texto, meuNome) {
+export async function entrarComCodigo(texto, meuNome, materiaId = null) {
   const codigo = lerCodigo(texto)
 
   if (!codigo) {
@@ -192,8 +200,23 @@ export async function entrarComCodigo(texto, meuNome) {
   const membroId = novoId()
 
   guardarCopia(codigo, entrarNoGrupo(grupo, { id: membroId, nome: meuNome }))
-  guardarLista([...estado.lista, { codigo, membroId, meuNome: meuNome.trim() }])
+  guardarLista([
+    ...estado.lista,
+    { codigo, membroId, meuNome: meuNome.trim(), materiaId },
+  ])
   await sincronizar(codigo)
+}
+
+/**
+ * Liga o grupo a uma matéria (ou desliga, com `null`). É só para você:
+ * o grupo ganha a cor da matéria aqui e nos seus outros aparelhos.
+ */
+export function ligarMateria(codigo, materiaId) {
+  guardarLista(
+    estado.lista.map((item) =>
+      item.codigo === codigo ? { ...item, materiaId: materiaId || null } : item,
+    ),
+  )
 }
 
 /** Sai do grupo (os outros veem que saiu) e esquece ele neste aparelho. */

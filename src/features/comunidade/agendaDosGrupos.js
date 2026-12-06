@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useDados } from '../../dados/useDados'
 import { chaveDoDia } from '../agenda/agendaUtils'
 import { vivos } from './grupo'
 import { useMeusGrupos } from './meusGrupos'
@@ -7,9 +8,10 @@ import { useMeusGrupos } from './meusGrupos'
  * O que dos grupos vai para a Agenda: os prazos combinados (de todos) e as
  * tarefas do quadro com prazo que são minhas e ainda não foram feitas.
  * Devolve um Map do dia ("AAAA-MM-DD") para
- * `[{ id, titulo, grupo, tipo: 'prazo' | 'tarefa', data }]`.
+ * `[{ id, titulo, grupo, cor, tipo: 'prazo' | 'tarefa', data }]` (`cor`: a
+ * da matéria ligada ao grupo, ou null).
  */
-export function compromissosDosGrupos(grupos) {
+export function compromissosDosGrupos(grupos, materias = []) {
   const porDia = new Map()
   const por = (data, item) => {
     const quando = new Date(data)
@@ -22,12 +24,18 @@ export function compromissosDosGrupos(grupos) {
     porDia.get(chave).push({ ...item, data: quando })
   }
 
-  for (const { codigo, membroId, grupo } of grupos) {
+  for (const { codigo, membroId, grupo, materiaId } of grupos) {
+    const cor = materiaId
+      ? (materias.find((materia) => String(materia.id) === materiaId)?.cor ??
+        null)
+      : null
+
     for (const prazo of vivos(grupo.prazos)) {
       por(prazo.data, {
         id: `${codigo}-${prazo.id}`,
         titulo: prazo.titulo,
         grupo: grupo.nome,
+        cor,
         tipo: 'prazo',
       })
     }
@@ -41,6 +49,7 @@ export function compromissosDosGrupos(grupos) {
           id: `${codigo}-${cartao.id}`,
           titulo: cartao.titulo,
           grupo: grupo.nome,
+          cor,
           tipo: 'tarefa',
         })
       }
@@ -52,6 +61,10 @@ export function compromissosDosGrupos(grupos) {
 
 export function useCompromissosDosGrupos() {
   const grupos = useMeusGrupos()
+  const { todos } = useDados()
 
-  return useMemo(() => compromissosDosGrupos(grupos), [grupos])
+  return useMemo(
+    () => compromissosDosGrupos(grupos, todos.materias),
+    [grupos, todos.materias],
+  )
 }

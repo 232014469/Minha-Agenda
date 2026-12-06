@@ -98,7 +98,7 @@ function ChipDeRevisao({ sessao, feita }) {
 function ChipDeGrupo({ item }) {
   return (
     <li
-      className="agenda-grupo"
+      className={`agenda-grupo${item.cor ? ` agenda-grupo-cor materia-cor-${item.cor}` : ''}`}
       title={`${item.titulo} · grupo ${item.grupo}${item.tipo === 'tarefa' ? ' (sua tarefa)' : ''}`}
     >
       <span aria-hidden="true">👥 </span>
