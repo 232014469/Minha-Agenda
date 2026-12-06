@@ -1345,6 +1345,11 @@ button.agenda-dia-numero:focus-visible {
   background: color-mix(in srgb, var(--tema) 14%, var(--cor-papel));
 }
 
+.agenda-cartao-grupo-cor {
+  border-left-color: var(--painel-forte);
+  background: var(--painel-fundo);
+}
+
 @media (max-width: 600px) {
   .agenda-grupo {
     min-height: 6px;

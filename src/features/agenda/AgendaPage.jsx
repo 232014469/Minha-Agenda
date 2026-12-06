@@ -146,6 +146,28 @@ function Calendario({
               const dosGrupos = dia.foraDoMes
                 ? []
                 : (grupos?.get(dia.chave) ?? [])
+              // Tudo numa lista só, até CHIPS_POR_DIA etiquetas (de uma linha
+              // cada): o dia nunca cresce; o resto aparece ao abrir o dia
+              const etiquetas = [
+                ...itens.map((item) => (
+                  <Chip
+                    key={item.id}
+                    item={item}
+                    cor={corDe(item.disciplina)}
+                  />
+                )),
+                ...dosGrupos.map((item) => (
+                  <ChipDeGrupo key={item.id} item={item} />
+                )),
+                ...revisoesDoDia.map((sessao) => (
+                  <ChipDeRevisao
+                    key={sessao.id}
+                    sessao={sessao}
+                    feita={revisoes.feita(sessao)}
+                  />
+                )),
+              ]
+              const total = etiquetas.length
               const classes = ['agenda-dia']
 
               if (dia.foraDoMes) classes.push('agenda-dia-fora')
@@ -177,64 +199,21 @@ function Calendario({
                       type="button"
                       className="agenda-dia-numero"
                       aria-label={`Abrir ${formatarPrazoDdMm(dia.data)}, ${
-                        itens.length === 1
-                          ? '1 atividade'
-                          : `${itens.length} atividades`
+                        total === 1 ? '1 atividade' : `${total} atividades`
                       }`}
                     >
                       {String(dia.data.getDate()).padStart(2, '0')}
                     </button>
                   )}
-                  {itens.length > 0 && (
+                  {total > 0 && (
                     <ul className="agenda-chips">
-                      {itens.slice(0, CHIPS_POR_DIA).map((item) => (
-                        <Chip
-                          key={item.id}
-                          item={item}
-                          cor={corDe(item.disciplina)}
-                        />
-                      ))}
-                      {itens.length > CHIPS_POR_DIA && (
+                      {etiquetas.slice(0, CHIPS_POR_DIA)}
+                      {total > CHIPS_POR_DIA && (
                         <li className="agenda-chip-mais" aria-hidden="true">
-                          +{itens.length - CHIPS_POR_DIA}{' '}
-                          {itens.length - CHIPS_POR_DIA === 1
-                            ? 'outra'
-                            : 'outras'}
+                          +{total - CHIPS_POR_DIA}{' '}
+                          {total - CHIPS_POR_DIA === 1 ? 'outra' : 'outras'}
                         </li>
                       )}
-                    </ul>
-                  )}
-                  {dosGrupos.length > 0 && (
-                    <ul className="agenda-revisoes">
-                      {dosGrupos.map((item) => (
-                        <ChipDeGrupo key={item.id} item={item} />
-                      ))}
-                    </ul>
-                  )}
-                  {revisoesDoDia.length > 0 && (
-                    <ul className="agenda-revisoes">
-                      {dosGrupos.map((item) => (
-                        <li
-                          key={item.id}
-                          className="agenda-cartao agenda-cartao-grupo"
-                        >
-                          <span className="agenda-cartao-hora">
-                            👥 {item.tipo === 'tarefa' ? 'Sua tarefa' : 'Prazo'}{' '}
-                            · {formatarHora(item.data)}
-                          </span>
-                          <strong>{item.titulo}</strong>
-                          <span className="agenda-cartao-meta">
-                            Grupo {item.grupo}
-                          </span>
-                        </li>
-                      ))}
-                      {revisoesDoDia.map((sessao) => (
-                        <ChipDeRevisao
-                          key={sessao.id}
-                          sessao={sessao}
-                          feita={revisoes.feita(sessao)}
-                        />
-                      ))}
                     </ul>
                   )}
                 </td>
@@ -299,9 +278,74 @@ function podeAnimar() {
   )
 }
 
+// Os cartões de um dia (vista Semana e dia ampliado): entregas, prazos dos
+// grupos e revisões, com todos os detalhes
+function CartoesDoDia({ itens, dosGrupos, revisoesDoDia, revisoes, corDe }) {
+  if (!itens.length && !dosGrupos.length && !revisoesDoDia.length) {
+    return <p className="agenda-semana-vazio">Sem atividades</p>
+  }
+
+  return (
+    <ul className="agenda-semana-cartoes">
+      {itens.map((item, ordem) => (
+        <CartaoDeEntrega
+          key={item.id}
+          item={item}
+          cor={corDe(item.disciplina)}
+          ordem={Math.min(ordem, 8)}
+        />
+      ))}
+      {dosGrupos.map((item) => (
+        <li
+          key={item.id}
+          className={`agenda-cartao agenda-cartao-grupo${item.cor ? ` agenda-cartao-grupo-cor materia-cor-${item.cor}` : ''}`}
+        >
+          <span className="agenda-cartao-hora">
+            👥 {item.tipo === 'tarefa' ? 'Sua tarefa' : 'Prazo'} ·{' '}
+            {formatarHora(item.data)}
+          </span>
+          <strong>{item.titulo}</strong>
+          <span className="agenda-cartao-meta">Grupo {item.grupo}</span>
+        </li>
+      ))}
+      {revisoesDoDia.map((sessao) => (
+        <li
+          key={sessao.id}
+          className={`agenda-cartao agenda-cartao-revisao materia-cor-${
+            sessao.materia?.cor ?? 'lilas'
+          }${revisoes.feita(sessao) ? ' feita' : ''}`}
+        >
+          <span className="agenda-cartao-hora">
+            📖 Revisão · {formatarMinutos(sessao.minutos)}
+          </span>
+          <strong>{sessao.prova.titulo}</strong>
+          <span className="agenda-cartao-meta">{sessao.materia?.nome}</span>
+          <label className="agenda-revisao-feita">
+            <input
+              type="checkbox"
+              checked={revisoes.feita(sessao)}
+              onChange={() => revisoes.alternar(sessao.id)}
+            />
+            Revisei
+          </label>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 // Um dia do mês ampliado, por cima da página: a janela sai do dia clicado
 // e, ao fechar (no ×, no Esc ou fora), volta encolhendo até ele.
-function DiaAmpliado({ dia, origem, itens, corDe, aoFechar }) {
+function DiaAmpliado({
+  dia,
+  origem,
+  itens,
+  dosGrupos,
+  revisoesDoDia,
+  revisoes,
+  corDe,
+  aoFechar,
+}) {
   const [fechando, setFechando] = useState(false)
   const jaFechando = useRef(false)
 
@@ -356,20 +400,13 @@ function DiaAmpliado({ dia, origem, itens, corDe, aoFechar }) {
             ×
           </button>
         </header>
-        {itens.length === 0 ? (
-          <p className="agenda-semana-vazio">Sem atividades</p>
-        ) : (
-          <ul className="agenda-semana-cartoes">
-            {itens.map((item, ordem) => (
-              <CartaoDeEntrega
-                key={item.id}
-                item={item}
-                cor={corDe(item.disciplina)}
-                ordem={Math.min(ordem, 8)}
-              />
-            ))}
-          </ul>
-        )}
+        <CartoesDoDia
+          itens={itens}
+          dosGrupos={dosGrupos}
+          revisoesDoDia={revisoesDoDia}
+          revisoes={revisoes}
+          corDe={corDe}
+        />
       </section>
     </div>
   )
@@ -399,45 +436,13 @@ function SemanaDetalhada({ inicio, porDia, grupos, revisoes, corDe, hoje }) {
               {DIAS_POR_EXTENSO[indice]}
               <span>{formatarPrazoDdMm(data)}</span>
             </h3>
-            {itens.length === 0 &&
-            revisoesDoDia.length === 0 &&
-            dosGrupos.length === 0 ? (
-              <p className="agenda-semana-vazio">Sem atividades</p>
-            ) : (
-              <ul className="agenda-semana-cartoes">
-                {itens.map((item) => (
-                  <CartaoDeEntrega
-                    key={item.id}
-                    item={item}
-                    cor={corDe(item.disciplina)}
-                  />
-                ))}
-                {revisoesDoDia.map((sessao) => (
-                  <li
-                    key={sessao.id}
-                    className={`agenda-cartao agenda-cartao-revisao materia-cor-${
-                      sessao.materia?.cor ?? 'lilas'
-                    }${revisoes.feita(sessao) ? ' feita' : ''}`}
-                  >
-                    <span className="agenda-cartao-hora">
-                      📖 Revisão · {formatarMinutos(sessao.minutos)}
-                    </span>
-                    <strong>{sessao.prova.titulo}</strong>
-                    <span className="agenda-cartao-meta">
-                      {sessao.materia?.nome}
-                    </span>
-                    <label className="agenda-revisao-feita">
-                      <input
-                        type="checkbox"
-                        checked={revisoes.feita(sessao)}
-                        onChange={() => revisoes.alternar(sessao.id)}
-                      />
-                      Revisei
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <CartoesDoDia
+              itens={itens}
+              dosGrupos={dosGrupos}
+              revisoesDoDia={revisoesDoDia}
+              revisoes={revisoes}
+              corDe={corDe}
+            />
           </section>
         )
       })}
@@ -980,6 +985,9 @@ export default function AgendaPage() {
           dia={diaAberto}
           origem={origemDoDia}
           itens={porDia.get(chaveDoDia(diaAberto)) ?? []}
+          dosGrupos={dosGrupos.get(chaveDoDia(diaAberto)) ?? []}
+          revisoesDoDia={revisoes?.porDia.get(chaveDoDia(diaAberto)) ?? []}
+          revisoes={revisoes}
           corDe={corDe}
           aoFechar={fecharDia}
         />
