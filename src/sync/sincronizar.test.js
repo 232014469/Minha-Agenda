@@ -31,8 +31,8 @@ async function rodada(local, chave, estado, cofre) {
 }
 
 describe('chave de sincronização', () => {
-  it('tem o formato WOLF-XXXX-XXXX-XXXX-XXXX-XXXX, sem letras confusas', () => {
-    expect(gerarChave()).toMatch(/^WOLF(-[A-HJ-NP-Z2-9]{4}){5}$/)
+  it('tem o formato MYST-XXXX-XXXX-XXXX-XXXX-XXXX, sem letras confusas', () => {
+    expect(gerarChave()).toMatch(/^MYST(-[A-HJ-NP-Z2-9]{4}){5}$/)
   })
 
   it('aceita a chave digitada de qualquer jeito', () => {
@@ -40,6 +40,8 @@ describe('chave de sincronização', () => {
     const crua = lerChave(chave)
 
     expect(lerChave(chave.toLowerCase().replaceAll('-', ' '))).toBe(crua)
+    // As chaves de antes (WOLF-...) continuam valendo
+    expect(lerChave(chave.replace('MYST', 'WOLF'))).toBe(crua)
     expect(formatarChave(crua)).toBe(chave)
     expect(lerChave('WOLF-1234')).toBeNull()
     expect(lerChave('')).toBeNull()

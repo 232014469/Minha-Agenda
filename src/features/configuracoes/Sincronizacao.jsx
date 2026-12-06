@@ -21,7 +21,7 @@ function textoDaSituacao(situacao) {
   return 'Conectado.'
 }
 
-/** Esconde o meio da chave: WOLF-ABCD-••••-••••-••••-WXYZ. */
+/** Esconde o meio da chave: MYST-ABCD-••••-••••-••••-WXYZ. */
 const esconder = (chave) =>
   chave
     .split('-')
@@ -55,7 +55,7 @@ export default function Sincronizacao() {
 
       if (resultado === 'invalida') {
         setAviso(
-          'Essa chave não está no formato WOLF-XXXX-XXXX-XXXX-XXXX-XXXX.',
+          'Essa chave não está no formato MYST-XXXX-XXXX-XXXX-XXXX-XXXX.',
         )
       } else if (resultado === 'nao-encontrada') {
         setAviso(
@@ -139,7 +139,7 @@ export default function Sincronizacao() {
                 value={digitada}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="WOLF-XXXX-XXXX-XXXX-XXXX-XXXX"
+                placeholder="MYST-XXXX-XXXX-XXXX-XXXX-XXXX"
                 onChange={(evento) => setDigitada(evento.target.value)}
               />
               <div className="config-acoes">

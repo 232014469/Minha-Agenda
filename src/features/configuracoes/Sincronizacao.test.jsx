@@ -78,7 +78,7 @@ describe('Sincronizar aparelhos', () => {
 
     const chave = campo.textContent
 
-    expect(chave).toMatch(/^WOLF(-[A-Z2-9]{4}){5}$/)
+    expect(chave).toMatch(/^MYST(-[A-Z2-9]{4}){5}$/)
 
     outroAparelho()
     abrir()

@@ -2,7 +2,8 @@
  * A chave de sincronização e a criptografia dos dados.
  *
  * A chave tem 20 caracteres sorteados (100 bits), escritos como
- * WOLF-XXXX-XXXX-XXXX-XXXX-XXXX. Dela saem duas coisas, por SHA-256:
+ * MYST-XXXX-XXXX-XXXX-XXXX-XXXX (as antigas, WOLF-..., continuam valendo:
+ * o começo é só enfeite). Dela saem duas coisas, por SHA-256:
  * - o id do cofre no servidor (quem não tem a chave não acha o cofre);
  * - a senha da criptografia AES-GCM, que acontece no aparelho. O servidor
  *   só recebe e devolve texto embaralhado.
@@ -11,7 +12,9 @@
 // Sem I, O, 0 e 1, que se confundem ao digitar.
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const TAMANHO = 20
-const PREFIXO = 'WOLF'
+const PREFIXO = 'MYST'
+// Começo das chaves de quando o app se chamava Wolf Study
+const PREFIXOS_ANTIGOS = ['WOLF']
 
 /** Sorteia uma chave nova, já formatada. */
 export function gerarChave() {
@@ -21,7 +24,7 @@ export function gerarChave() {
   return formatarChave(letras.join(''))
 }
 
-/** "WOLF-ABCD-EFGH-..." a partir dos 20 caracteres. */
+/** "MYST-ABCD-EFGH-..." a partir dos 20 caracteres. */
 export function formatarChave(crua) {
   const grupos = crua.match(/.{1,4}/g) ?? []
 
@@ -37,8 +40,13 @@ export function lerChave(texto) {
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, '')
 
-  if (limpa.startsWith(PREFIXO) && limpa.length === TAMANHO + PREFIXO.length) {
-    limpa = limpa.slice(PREFIXO.length)
+  for (const prefixo of [PREFIXO, ...PREFIXOS_ANTIGOS]) {
+    if (
+      limpa.startsWith(prefixo) &&
+      limpa.length === TAMANHO + prefixo.length
+    ) {
+      limpa = limpa.slice(prefixo.length)
+    }
   }
 
   const valida =

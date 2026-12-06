@@ -13,7 +13,7 @@ Feita com React + Vite, reaproveitando telas do projeto cAnCHA.
 - **Adicionar matéria**: cadastro com semestre e cor. Quem estuda na UnB pode **importar o histórico do SIGAA**; para alunos de Engenharia de Software, isso mostra o **fluxograma do curso** com as disciplinas já cursadas.
 - **Semestres**: cada matéria pertence a um semestre, e o seletor no topo mostra só o semestre escolhido.
 - **Esta semana**: quadro fixo no menu lateral com as tarefas pendentes da semana.
-- **Sincronizar aparelhos**: uma chave (`WOLF-XXXX-XXXX-XXXX-XXXX-XXXX`) leva tudo para o celular ou outro computador, sem conta nem senha.
+- **Sincronizar aparelhos**: uma chave (`MYST-XXXX-XXXX-XXXX-XXXX-XXXX`) leva tudo para o celular ou outro computador, sem conta nem senha.
 
 Os dados ficam no navegador (`localStorage`). Cada pessoa começa com o app vazio, e só os seus aparelhos veem os seus dados.
 
