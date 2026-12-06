@@ -35,6 +35,8 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   const [filtro, setFiltro] = useState(null)
   const [fechados, setFechados] = useState(() => new Set())
   const [janela, setJanela] = useState(null)
+  // Arrastando uma barra: pelo começo, pelo fim ou inteira (pelo meio)
+  const [arrasto, setArrasto] = useState(null)
   const sprints = vivos(grupo.sprints)
   const gantt = montarGantt({
     sprints,
@@ -62,6 +64,52 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   )
 
   // As linhas, na ordem: sprint e, se aberta, as tarefas dela
+  // A tarefa como fica com o arrasto (em dias) aplicado
+  function arrastada(tarefa) {
+    if (arrasto?.id !== tarefa.cartao.id || !arrasto.delta) return tarefa
+
+    const limite = (valor) => Math.min(gantt.dias - 1, Math.max(0, valor))
+    const { modo, delta } = arrasto
+
+    if (tarefa.marco) {
+      const dia = limite(tarefa.ate + delta)
+
+      return { ...tarefa, de: dia, ate: dia }
+    }
+
+    let de = limite(tarefa.de + (modo === 'fim' ? 0 : delta))
+    let ate = limite(tarefa.ate + (modo === 'inicio' ? 0 : delta))
+
+    if (de > ate) {
+      if (modo === 'inicio') de = ate
+      else ate = de
+    }
+
+    return { ...tarefa, de, ate }
+  }
+
+  function larguraDoDia() {
+    const [primeiro, segundo] =
+      quadro.current?.querySelectorAll('.gantt-dia') ?? []
+
+    return primeiro && segundo
+      ? segundo.getBoundingClientRect().left -
+          primeiro.getBoundingClientRect().left
+      : 26
+  }
+
+  function salvarDatas(tarefa) {
+    const dia = (coluna) => textoDoDia(somarDias(gantt.inicio, coluna))
+
+    mudar((atual) =>
+      guardarItem(atual, 'cartoes', {
+        ...tarefa.cartao,
+        ...(tarefa.marco ? {} : { inicio: dia(tarefa.de) }),
+        prazo: `${dia(tarefa.ate)}T${tarefa.cartao.prazo.slice(11) || '23:59:00'}`,
+      }),
+    )
+  }
+
   const linhas = gantt.grupos.flatMap((bloco) => {
     const id = bloco.sprint?.id ?? 'sem-sprint'
 
@@ -72,7 +120,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         : bloco.tarefas.map((tarefa) => ({
             tipo: 'tarefa',
             id: tarefa.cartao.id,
-            tarefa,
+            tarefa: arrastada(tarefa),
           }))),
     ]
   })
@@ -272,6 +320,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
 
             const { tarefa } = linha
             const { cartao } = tarefa
+            const arrastando = arrasto?.id === cartao.id
             const dono = membroDe(filtro ?? cartao.responsaveis[0])
             const nomes = cartao.responsaveis
               .map((id) => membroDe(id)?.nome)
@@ -304,18 +353,94 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                 type="button"
                 className={`gantt-tarefa materia-cor-${dono?.cor ?? 'cinza'}${
                   tarefa.marco ? ' marco' : ''
-                }${cartao.coluna === 'feito' ? ' feita' : ''}${
+                }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${
                   cartao.coluna === 'fazendo' ? ' fazendo' : ''
                 }`}
                 style={{
                   gridRow,
                   gridColumn: `${coluna(tarefa.de)} / ${coluna(tarefa.ate) + 1}`,
                 }}
-                title={descricao}
+                title={
+                  arrastando
+                    ? undefined
+                    : `${descricao} (arraste para mudar as datas)`
+                }
                 aria-label={`${descricao}. Mudar as datas`}
-                onClick={abrir('tarefa', cartao)}
+                onPointerDown={(evento) => {
+                  if (evento.button !== 0) return
+
+                  const caixa = evento.currentTarget.getBoundingClientRect()
+                  const x = evento.clientX - caixa.left
+                  const borda = Math.min(8, caixa.width / 4)
+
+                  evento.currentTarget.setPointerCapture?.(evento.pointerId)
+                  setArrasto({
+                    id: cartao.id,
+                    modo: tarefa.marco
+                      ? 'mover'
+                      : x < borda
+                        ? 'inicio'
+                        : x > caixa.width - borda
+                          ? 'fim'
+                          : 'mover',
+                    x0: evento.clientX,
+                    largura: larguraDoDia(),
+                    delta: 0,
+                    movido: false,
+                  })
+                }}
+                onPointerMove={(evento) => {
+                  if (!arrastando) {
+                    // Nas pontas, o cursor mostra que dá para esticar
+                    const caixa = evento.currentTarget.getBoundingClientRect()
+                    const x = evento.clientX - caixa.left
+                    const borda = Math.min(8, caixa.width / 4)
+
+                    evento.currentTarget.style.cursor =
+                      !tarefa.marco && (x < borda || x > caixa.width - borda)
+                        ? 'ew-resize'
+                        : 'grab'
+
+                    return
+                  }
+
+                  const andou = evento.clientX - arrasto.x0
+                  const delta = Math.round(andou / arrasto.largura)
+
+                  if (
+                    delta !== arrasto.delta ||
+                    (!arrasto.movido && Math.abs(andou) > 3)
+                  ) {
+                    setArrasto({
+                      ...arrasto,
+                      delta,
+                      movido: arrasto.movido || Math.abs(andou) > 3,
+                    })
+                  }
+                }}
+                onPointerUp={(evento) => {
+                  if (!arrastando) return
+
+                  const { movido, delta } = arrasto
+
+                  setArrasto(null)
+                  if (!movido) abrir('tarefa', cartao)(evento)
+                  else if (delta) salvarDatas(tarefa)
+                }}
+                onPointerCancel={() => setArrasto(null)}
+                onClick={(evento) => {
+                  // Pelo teclado (Enter/Espaço) abre a tarefa
+                  if (evento.detail === 0) abrir('tarefa', cartao)(evento)
+                }}
               >
                 {!tarefa.marco && cartao.coluna === 'feito' && '✓'}
+                {arrastando && arrasto.movido && (
+                  <span className="gantt-arrasto-rotulo">
+                    {tarefa.marco
+                      ? curta(textoDoDia(somarDias(gantt.inicio, tarefa.ate)))
+                      : `${curta(textoDoDia(somarDias(gantt.inicio, tarefa.de)))} – ${curta(textoDoDia(somarDias(gantt.inicio, tarefa.ate)))}`}
+                  </span>
+                )}
               </button>,
             ]
           })}
@@ -371,8 +496,9 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
       <p className="comu-nota">
         Cada tarefa vai do início dela até o prazo; sem início, começa junto com
         a sprint (◆ = só a data de entrega). Clique numa tarefa para mudar as
-        datas, ou numa sprint para mudar o tamanho dela. Tarefas criadas aqui
-        entram no A fazer do Quadro.
+        datas, ou numa sprint para mudar o tamanho dela. Arraste a barra pelo
+        meio para mudar tudo de lugar, ou pelas pontas para mudar o começo ou o
+        fim. Tarefas criadas aqui entram no A fazer do Quadro.
         {gantt.semData > 0 &&
           ` ${gantt.semData} ${gantt.semData === 1 ? 'tarefa sem prazo não aparece' : 'tarefas sem prazo não aparecem'}.`}
       </p>

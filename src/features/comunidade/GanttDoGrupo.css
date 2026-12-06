@@ -408,26 +408,32 @@ button.gantt-nome-texto:hover {
   position: sticky;
   left: 0;
   z-index: 3;
-  display: flex;
-  grid-column: 1 / span 1;
+  display: grid;
+  grid-column: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: 6px;
-  min-width: max-content;
-  padding: 6px 10px;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 8px;
+  border-right: 1px solid var(--cor-borda);
+  background: var(--cor-papel);
 }
 
 .gantt-adicionar button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 4px;
   border: 1px solid var(--cor-borda);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--cor-menu);
   color: var(--cor-texto);
   font: inherit;
-  font-size: 0.7rem;
+  font-size: 0.64rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -440,6 +446,12 @@ button.gantt-nome-texto:hover {
 .gantt-adicionar button:focus-visible {
   border-color: var(--tema-escuro);
   background: color-mix(in srgb, var(--tema) 22%, var(--cor-papel));
+}
+
+.gantt-icone-tarefa,
+.gantt-icone-sprint,
+.gantt-icone-marco {
+  flex: none;
 }
 
 .gantt-icone-tarefa,
@@ -491,4 +503,70 @@ button.gantt-nome-texto:hover {
   .gantt-mais {
     opacity: 1;
   }
+}
+
+/* Arrastar as barras: pelo meio muda tudo de lugar; pelas pontas, o começo
+   ou o fim. As pontas ganham "alças" ao passar o mouse */
+.gantt-tarefa {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+}
+
+.gantt-tarefa:not(.marco)::before,
+.gantt-tarefa:not(.marco)::after {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.85);
+  content: '';
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.gantt-tarefa:not(.marco)::before {
+  left: 3px;
+}
+
+.gantt-tarefa:not(.marco)::after {
+  right: 3px;
+}
+
+.gantt-tarefa:hover::before,
+.gantt-tarefa:hover::after,
+.gantt-tarefa.arrastando::before,
+.gantt-tarefa.arrastando::after {
+  opacity: 1;
+}
+
+.gantt-tarefa.arrastando {
+  z-index: 3;
+  box-shadow: 0 6px 14px rgb(var(--sombra) / 0.35);
+  cursor: grabbing;
+  transition: none;
+}
+
+.gantt-arrasto-rotulo {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--cor-texto);
+  color: var(--cor-papel);
+  font-size: 0.62rem;
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.gantt-tarefa.marco .gantt-arrasto-rotulo {
+  rotate: -45deg;
+}
+
+.gantt-tarefa:focus-visible {
+  outline: 2px solid var(--tema-escuro);
+  outline-offset: 1px;
 }
