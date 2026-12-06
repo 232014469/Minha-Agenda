@@ -21,7 +21,10 @@ import { ALFABETO } from '../../sync/cripto'
  * - sprints (Gantt): `{ id, nome, inicio, fim, alteradoEm, apagado? }`, com
  *   as datas em "AAAA-MM-DD" (cada sprint do tamanho que o grupo quiser);
  * - cargos (organograma do Backlog): `{ id (do membro), cargo, funcoes,
- *   chefe (id de quem a pessoa responde, ou ''), alteradoEm }`.
+ *   chefe (id de quem a pessoa responde, ou ''), alteradoEm }`;
+ * - respostas (aos recados): `{ id, recado (id do recado), texto, autor,
+ *   alteradoEm, apagado? }`, numa lista à parte para duas respostas ao
+ *   mesmo tempo não se atropelarem.
  * Itens apagados ficam marcados (`apagado`) para a exclusão chegar a todos.
  */
 
@@ -59,6 +62,7 @@ const LIMITES = {
   secoes: 30,
   sprints: 50,
   cargos: 40,
+  respostas: 300,
 }
 
 /** As seções que o Backlog sugere para começar. */
@@ -120,6 +124,7 @@ export const GRUPO_VAZIO = {
   secoes: [],
   sprints: [],
   cargos: [],
+  respostas: [],
 }
 
 const texto = (valor, maximo) =>
@@ -230,6 +235,17 @@ export function validarGrupo(bruto) {
         chefe: typeof cargo.chefe === 'string' ? cargo.chefe : '',
         alteradoEm: numero(cargo.alteradoEm),
       })),
+    respostas: lista(bruto.respostas)
+      .filter(comId)
+      .map((resposta) => ({
+        id: resposta.id,
+        recado: typeof resposta.recado === 'string' ? resposta.recado : '',
+        texto: texto(resposta.texto, 500),
+        autor: texto(resposta.autor, 40),
+        alteradoEm: numero(resposta.alteradoEm),
+        ...(resposta.apagado && { apagado: true }),
+      }))
+      .filter((resposta) => resposta.recado && resposta.texto),
   }
 }
 
@@ -276,6 +292,7 @@ export function mesclarGrupos(daqui, deLa) {
     secoes: maisNovos(juntar(a.secoes, b.secoes), LIMITES.secoes),
     sprints: maisNovos(juntar(a.sprints, b.sprints), LIMITES.sprints),
     cargos: maisNovos(juntar(a.cargos, b.cargos), LIMITES.cargos),
+    respostas: maisNovos(juntar(a.respostas, b.respostas), LIMITES.respostas),
   }
 }
 

@@ -94,4 +94,29 @@ describe('grupos da Comunidade', () => {
       mesclarGrupos(daAna, { ...daAna, secoes: undefined }).secoes,
     ).toHaveLength(1)
   })
+
+  it('respostas de duas pessoas ao mesmo recado ficam as duas', () => {
+    const base = guardarItem(
+      criarGrupo('Projeto', ana, 1),
+      'recados',
+      { id: 'r1', texto: 'Reunião?', autor: 'ana', fixado: false },
+      2,
+    )
+    const daAna = guardarItem(
+      base,
+      'respostas',
+      { id: 'a1', recado: 'r1', texto: 'Quinta', autor: 'ana' },
+      3,
+    )
+    const daBia = guardarItem(
+      base,
+      'respostas',
+      { id: 'b1', recado: 'r1', texto: 'Pode ser', autor: 'bia' },
+      4,
+    )
+
+    expect(
+      mesclarGrupos(daAna, daBia).respostas.map((resposta) => resposta.texto),
+    ).toEqual(['Quinta', 'Pode ser'])
+  })
 })

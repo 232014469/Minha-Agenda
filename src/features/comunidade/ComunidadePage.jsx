@@ -992,6 +992,11 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
  */
 function Recados({ grupo, membroDe, eu, mudar }) {
   const [janela, setJanela] = useState(null)
+  const respostas = vivos(grupo.respostas ?? []).sort(
+    (a, b) => a.alteradoEm - b.alteradoEm,
+  )
+  const respostasDe = (id) =>
+    respostas.filter((resposta) => resposta.recado === id)
   const recados = vivos(grupo.recados).sort(
     (a, b) => b.fixado - a.fixado || b.alteradoEm - a.alteradoEm,
   )
@@ -1048,6 +1053,15 @@ function Recados({ grupo, membroDe, eu, mudar }) {
                   <small>
                     {autor?.nome ?? 'Alguém'} · {dataCurta(recado.alteradoEm)}
                   </small>
+                  {respostasDe(recado.id).length > 0 && (
+                    <span
+                      className="comu-respostas-conta"
+                      title="Respostas"
+                      aria-label={`${respostasDe(recado.id).length} respostas`}
+                    >
+                      💬 {respostasDe(recado.id).length}
+                    </span>
+                  )}
                 </span>
                 <span className="comu-mini-acoes">
                   <button
@@ -1095,42 +1109,139 @@ function Recados({ grupo, membroDe, eu, mudar }) {
           aoFechar={() => setJanela(null)}
         >
           {(fechar) => (
-            <EditarRecado
-              recado={janela.recado}
-              autor={
-                janela.recado
-                  ? `${membroDe(janela.recado.autor)?.nome ?? 'Alguém'} · ${dataCurta(janela.recado.alteradoEm)} às ${hora(janela.recado.alteradoEm)}`
-                  : null
-              }
-              aoCancelar={() => fechar()}
-              aoApagar={
-                janela.recado
-                  ? () =>
-                      fechar(() =>
-                        mudar((atual) =>
-                          apagarItem(atual, 'recados', janela.recado.id),
-                        ),
-                      )
-                  : null
-              }
-              aoPregar={(texto, fixado) =>
-                fechar(() =>
-                  mudar((atual) =>
-                    guardarItem(
-                      atual,
-                      'recados',
-                      janela.recado
-                        ? { ...janela.recado, texto, fixado }
-                        : { id: novoId(), texto, autor: eu, fixado },
+            <>
+              <EditarRecado
+                recado={janela.recado}
+                autor={
+                  janela.recado
+                    ? `${membroDe(janela.recado.autor)?.nome ?? 'Alguém'} · ${dataCurta(janela.recado.alteradoEm)} às ${hora(janela.recado.alteradoEm)}`
+                    : null
+                }
+                aoCancelar={() => fechar()}
+                aoApagar={
+                  janela.recado
+                    ? () =>
+                        fechar(() =>
+                          mudar((atual) =>
+                            apagarItem(atual, 'recados', janela.recado.id),
+                          ),
+                        )
+                    : null
+                }
+                aoPregar={(texto, fixado) =>
+                  fechar(() =>
+                    mudar((atual) =>
+                      guardarItem(
+                        atual,
+                        'recados',
+                        janela.recado
+                          ? { ...janela.recado, texto, fixado }
+                          : { id: novoId(), texto, autor: eu, fixado },
+                      ),
                     ),
-                  ),
-                )
-              }
-            />
+                  )
+                }
+              />
+              {janela.recado && (
+                <RespostasDoRecado
+                  respostas={respostasDe(janela.recado.id)}
+                  membroDe={membroDe}
+                  eu={eu}
+                  aoResponder={(texto) =>
+                    mudar((atual) =>
+                      guardarItem(atual, 'respostas', {
+                        id: novoId(),
+                        recado: janela.recado.id,
+                        texto,
+                        autor: eu,
+                      }),
+                    )
+                  }
+                  aoApagar={(id) =>
+                    mudar((atual) => apagarItem(atual, 'respostas', id))
+                  }
+                />
+              )}
+            </>
           )}
         </JanelaNaPagina>
       )}
     </div>
+  )
+}
+
+/** A conversa de um recado: as respostas e o campo de responder. */
+function RespostasDoRecado({ respostas, membroDe, eu, aoResponder, aoApagar }) {
+  const [texto, setTexto] = useState('')
+
+  return (
+    <section className="comu-respostas" aria-label="Respostas">
+      <h3>
+        Respostas{respostas.length > 0 && <span> {respostas.length}</span>}
+      </h3>
+      {respostas.length ? (
+        <ol>
+          {respostas.map((resposta) => {
+            const autor = membroDe(resposta.autor)
+
+            return (
+              <li
+                key={resposta.id}
+                className={`materia-cor-${autor?.cor ?? 'cinza'}${
+                  resposta.autor === eu ? ' minha' : ''
+                }`}
+              >
+                <span className="comu-resposta-topo">
+                  <strong>{autor?.nome ?? 'Alguém'}</strong>
+                  <small>
+                    {dataCurta(resposta.alteradoEm)} às{' '}
+                    {hora(resposta.alteradoEm)}
+                  </small>
+                  {resposta.autor === eu && (
+                    <button
+                      type="button"
+                      aria-label="Apagar resposta"
+                      title="Apagar"
+                      onClick={() => aoApagar(resposta.id)}
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
+                <p>{resposta.texto}</p>
+              </li>
+            )
+          })}
+        </ol>
+      ) : (
+        <p className="comu-nota">Ninguém respondeu ainda.</p>
+      )}
+      <form
+        className="comu-responder"
+        onSubmit={(evento) => {
+          evento.preventDefault()
+          if (!texto.trim()) return
+          aoResponder(texto.trim())
+          setTexto('')
+        }}
+      >
+        <input
+          type="text"
+          value={texto}
+          maxLength={500}
+          placeholder="Responder a este recado"
+          aria-label="Resposta"
+          onChange={(evento) => setTexto(evento.target.value)}
+        />
+        <button
+          type="submit"
+          className="comu-botao comu-botao-forte"
+          disabled={!texto.trim()}
+        >
+          Responder
+        </button>
+      </form>
+    </section>
   )
 }
 

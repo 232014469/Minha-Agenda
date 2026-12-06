@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { diaDe } from './gantt'
+import { diaDe, montarGantt } from './gantt'
 import { vivos } from './grupo'
 import { SITUACAO, gerarRelatorio, textoDoRelatorio } from './relatorio'
 import './RelatorioDoGantt.css'
@@ -146,6 +146,13 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
           </div>
         )}
       </div>
+
+      <CronogramaDoProjeto
+        grupo={grupo}
+        membros={membros}
+        membroDe={membroDe}
+        hoje={hoje}
+      />
 
       {relatorio.burndown && <Burndown burndown={relatorio.burndown} />}
 
@@ -398,6 +405,150 @@ function Burndown({ burndown }) {
           ))}
         </tbody>
       </table>
+    </section>
+  )
+}
+
+/**
+ * O Gantt do projeto inteiro, simplificado para o relatório (e para
+ * imprimir): cabe na largura, sem rolar; cada sprint com o progresso e as
+ * tarefas embaixo, na cor de quem faz.
+ */
+function CronogramaDoProjeto({ grupo, membros, membroDe, hoje }) {
+  const gantt = montarGantt({
+    sprints: vivos(grupo.sprints),
+    cartoes: vivos(grupo.cartoes),
+    hoje,
+  })
+
+  if (!gantt.tarefas.length) return null
+
+  const pos = (coluna) => (coluna / gantt.dias) * 100
+  const tamanho = (de, ate) => ((ate - de + 1) / gantt.dias) * 100
+  // Posição dentro da área das barras (depois da coluna dos nomes)
+  const naArea = (porcento) =>
+    `calc(var(--relg-nome) + (100% - var(--relg-nome)) * ${porcento / 100})`
+  const presentes = membros.filter((membro) =>
+    gantt.tarefas.some((tarefa) =>
+      tarefa.cartao.responsaveis.includes(membro.id),
+    ),
+  )
+
+  return (
+    <section className="rel-secao" aria-labelledby="rel-cronograma">
+      <h4 id="rel-cronograma">Cronograma do projeto</h4>
+      <div className="relg">
+        {/* Divisas dos meses e hoje, de cima a baixo */}
+        {gantt.meses.slice(1).map((mes) => (
+          <span
+            key={`divisa-${mes.ano}-${mes.mes}`}
+            className="relg-divisa"
+            style={{ left: naArea(pos(mes.de)) }}
+            aria-hidden="true"
+          />
+        ))}
+        <span
+          className="relg-hoje"
+          style={{ left: naArea(pos(gantt.hoje + 0.5)) }}
+          aria-hidden="true"
+        />
+
+        <div className="relg-linha relg-cabeca">
+          <span className="relg-nome">Sprints e tarefas</span>
+          <span className="relg-trilho">
+            {gantt.meses.map((mes) => (
+              <span
+                key={`mes-${mes.ano}-${mes.mes}`}
+                className="relg-mes"
+                style={{
+                  left: `${pos(mes.de)}%`,
+                  width: `${tamanho(mes.de, mes.ate)}%`,
+                }}
+              >
+                {new Date(mes.ano, mes.mes, 1).toLocaleDateString('pt-BR', {
+                  month: mes.ate - mes.de < 6 ? 'short' : 'long',
+                })}
+              </span>
+            ))}
+          </span>
+        </div>
+
+        {gantt.grupos.map((bloco) => {
+          const porcento = bloco.total
+            ? Math.round((bloco.feitas / bloco.total) * 100)
+            : 0
+
+          return (
+            <div key={bloco.sprint?.id ?? 'fora'} className="relg-bloco">
+              <div className="relg-linha relg-sprint">
+                <span className="relg-nome">
+                  <strong>{bloco.sprint?.nome ?? 'Fora das sprints'}</strong>
+                  {bloco.total > 0 && <small>{porcento}%</small>}
+                </span>
+                <span className="relg-trilho">
+                  {bloco.sprint && (
+                    <span
+                      className="relg-faixa"
+                      style={{
+                        left: `${pos(bloco.de)}%`,
+                        width: `${tamanho(bloco.de, bloco.ate)}%`,
+                        '--feito': `${porcento}%`,
+                      }}
+                    />
+                  )}
+                </span>
+              </div>
+              {bloco.tarefas.map((tarefa) => {
+                const { cartao } = tarefa
+                const cor = membroDe(cartao.responsaveis[0])?.cor ?? 'cinza'
+
+                return (
+                  <div key={cartao.id} className="relg-linha">
+                    <span className="relg-nome relg-tarefa">
+                      {cartao.titulo}
+                    </span>
+                    <span className="relg-trilho">
+                      <span
+                        className={`relg-barra materia-cor-${cor}${
+                          tarefa.marco ? ' marco' : ''
+                        }${cartao.coluna === 'feito' ? ' feita' : ''}${
+                          cartao.coluna === 'fazendo' ? ' fazendo' : ''
+                        }`}
+                        style={
+                          tarefa.marco
+                            ? { left: `${pos(tarefa.ate + 0.5)}%` }
+                            : {
+                                left: `${pos(tarefa.de)}%`,
+                                width: `${tamanho(tarefa.de, tarefa.ate)}%`,
+                              }
+                        }
+                        title={`${cartao.titulo}: ${curta(cartao.inicio || cartao.prazo)} a ${curta(cartao.prazo)}`}
+                      />
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )
+        })}
+      </div>
+      <p className="comu-nota rel-legenda">
+        {presentes.map((membro) => (
+          <span
+            key={membro.id}
+            className={`relg-chave materia-cor-${membro.cor}`}
+          >
+            <span className="relg-chave-cor" /> {membro.nome}
+          </span>
+        ))}
+        <span className="relg-chave">
+          <span className="relg-chave-marco" /> entrega
+        </span>
+        <span className="relg-chave">
+          <span className="relg-chave-hoje" /> hoje
+        </span>
+        · listrada: em andamento · clara: feita
+      </p>
     </section>
   )
 }
