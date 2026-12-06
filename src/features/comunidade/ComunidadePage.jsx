@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useDados } from '../../dados/useDados'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
@@ -11,7 +11,6 @@ import {
   apagarItem,
   guardarItem,
   lerCodigo,
-  mandarMensagem,
   novoId,
   vivos,
 } from './grupo'
@@ -30,7 +29,7 @@ import './ComunidadePage.css'
 
 const ABAS = [
   { id: 'quadro', nome: 'Quadro' },
-  { id: 'conversa', nome: 'Conversa' },
+  { id: 'recados', nome: 'Recados' },
   { id: 'gantt', nome: 'Gantt' },
   { id: 'backlog', nome: 'Backlog' },
 ]
@@ -670,8 +669,8 @@ function Grupo({ item }) {
             mudar={mudar}
           />
         )}
-        {aba === 'conversa' && (
-          <Conversa
+        {aba === 'recados' && (
+          <Recados
             grupo={grupo}
             membroDe={membroDe}
             eu={membroId}
@@ -998,144 +997,203 @@ function NovaTarefa({ membros, eu, aoAdicionar, aoCancelar }) {
 }
 
 /**
- * Conversa do grupo: o chat, com os recados fixados em cima. Qualquer
- * mensagem pode ser fixada (📌) e vira um post-it no mural.
+ * Recados do grupo: um mural de post-its. Qualquer um prega um recado (＋),
+ * fixa no começo do mural (📌) ou tira. Clicar abre o recado inteiro.
  */
-function Conversa({ grupo, membroDe, eu, mudar }) {
-  const [texto, setTexto] = useState('')
-  const fim = useRef(null)
-  const mensagens = [...grupo.mensagens].sort((a, b) => a.em - b.em)
-  const ultima = mensagens.at(-1)?.id
+function Recados({ grupo, membroDe, eu, mudar }) {
+  const [janela, setJanela] = useState(null)
   const recados = vivos(grupo.recados).sort(
-    (a, b) => b.alteradoEm - a.alteradoEm,
+    (a, b) => b.fixado - a.fixado || b.alteradoEm - a.alteradoEm,
   )
-  const fixadas = new Set(recados.map((recado) => recado.id))
-
-  useEffect(() => {
-    fim.current?.scrollIntoView?.({ block: 'nearest' })
-  }, [ultima])
-
-  function enviar(evento) {
-    evento.preventDefault()
-    if (!texto.trim()) return
-    mudar((atual) => mandarMensagem(atual, eu, texto))
-    setTexto('')
-  }
-
-  function fixar(mensagem) {
-    mudar((atual) =>
-      guardarItem(atual, 'recados', {
-        id: `m-${mensagem.id}`,
-        texto: mensagem.texto,
-        autor: mensagem.autor,
-        fixado: true,
-      }),
-    )
-  }
-
-  const desafixar = (id) => mudar((atual) => apagarItem(atual, 'recados', id))
+  const abrir = (tipo, recado) => (evento) =>
+    setJanela({
+      tipo,
+      recado,
+      origem: evento.currentTarget.getBoundingClientRect(),
+    })
 
   return (
-    <div className="comu-chat">
-      {recados.length > 0 && (
-        <section className="comu-mural" aria-label="Recados fixados">
-          <h3>📌 Fixados</h3>
-          <ul className="comu-mini-lista">
-            {recados.map((recado) => {
-              const autor = membroDe(recado.autor)
+    <div className="comu-recados-area">
+      <div className="comu-titulo-com-acoes">
+        <p className="comu-nota">
+          Avisos e combinados para todo o grupo ver. Os fixados ficam no começo.
+        </p>
+        <button
+          type="button"
+          className="comu-icone-acao"
+          aria-label="Novo recado"
+          title="Novo recado"
+          onClick={abrir('novo', null)}
+        >
+          <span aria-hidden="true">＋</span>
+        </button>
+      </div>
 
-              return (
-                <li
-                  key={recado.id}
-                  className={`comu-mini comu-mini-grande comu-recado-mini materia-cor-${autor?.cor ?? 'amarelo'}`}
-                  title={recado.texto}
-                >
-                  <span className="comu-mini-titulo">{recado.texto}</span>
-                  <span className="comu-mini-pe">
-                    <small>{autor?.nome ?? 'Alguém'}</small>
-                  </span>
-                  <span className="comu-mini-acoes">
-                    <button
-                      type="button"
-                      aria-label={`Desafixar “${recado.texto}”`}
-                      onClick={() => desafixar(recado.id)}
-                    >
-                      ×
-                    </button>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
-      <ol className="comu-mensagens" aria-label="Mensagens" aria-live="polite">
-        {mensagens.length === 0 && (
-          <li className="comu-nota">Nenhuma mensagem ainda. Diga oi! 👋</li>
-        )}
-        {mensagens.map((mensagem, indice) => {
-          const autor = membroDe(mensagem.autor)
-          const minha = mensagem.autor === eu
-          const seguida = mensagens[indice - 1]?.autor === mensagem.autor
-          const fixada = fixadas.has(`m-${mensagem.id}`)
+      {recados.length ? (
+        <ul className="comu-mini-lista comu-mural">
+          {recados.map((recado) => {
+            const autor = membroDe(recado.autor)
 
-          return (
-            <li
-              key={mensagem.id}
-              className={`comu-mensagem materia-cor-${autor?.cor ?? 'cinza'}${
-                minha ? ' minha' : ''
-              }${seguida ? ' seguida' : ''}${fixada ? ' fixada' : ''}`}
-            >
-              {!minha && !seguida && (
-                <span className="comu-mensagem-autor">
-                  {autor?.nome ?? 'Alguém'}
-                </span>
-              )}
-              <p>{mensagem.texto}</p>
-              <span className="comu-mensagem-pe">
+            return (
+              <li
+                key={recado.id}
+                className={`comu-mini comu-recado-mini materia-cor-${autor?.cor ?? 'amarelo'}${
+                  recado.fixado ? ' fixado' : ''
+                }`}
+              >
+                {recado.fixado && (
+                  <span className="comu-alfinete" aria-label="Fixado">
+                    📌
+                  </span>
+                )}
                 <button
                   type="button"
-                  className="comu-fixar"
-                  aria-pressed={fixada}
-                  aria-label={
-                    fixada ? 'Desafixar mensagem' : 'Fixar como recado'
-                  }
-                  title={fixada ? 'Desafixar' : 'Fixar como recado'}
-                  onClick={() =>
-                    fixada ? desafixar(`m-${mensagem.id}`) : fixar(mensagem)
-                  }
+                  className="comu-recado-abrir"
+                  title="Abrir recado"
+                  onClick={abrir('ler', recado)}
                 >
-                  📌
+                  <span className="comu-mini-titulo">{recado.texto}</span>
                 </button>
-                <time>{hora(mensagem.em)}</time>
-              </span>
-            </li>
-          )
-        })}
-        <li ref={fim} aria-hidden="true" />
-      </ol>
-      <form className="comu-chat-form" onSubmit={enviar}>
-        <input
-          type="text"
+                <span className="comu-mini-pe">
+                  <small>
+                    {autor?.nome ?? 'Alguém'} · {dataCurta(recado.alteradoEm)}
+                  </small>
+                </span>
+                <span className="comu-mini-acoes">
+                  <button
+                    type="button"
+                    aria-label={
+                      recado.fixado ? 'Desafixar recado' : 'Fixar no começo'
+                    }
+                    title={recado.fixado ? 'Desafixar' : 'Fixar no começo'}
+                    onClick={() =>
+                      mudar((atual) =>
+                        guardarItem(atual, 'recados', {
+                          ...recado,
+                          fixado: !recado.fixado,
+                        }),
+                      )
+                    }
+                  >
+                    📌
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Apagar recado"
+                    title="Apagar"
+                    onClick={() =>
+                      mudar((atual) => apagarItem(atual, 'recados', recado.id))
+                    }
+                  >
+                    ×
+                  </button>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="comu-nota">Nenhum recado no mural ainda.</p>
+      )}
+
+      {janela && (
+        <JanelaNaPagina
+          origem={janela.origem}
+          largura={400}
+          rotulo={janela.tipo === 'novo' ? 'Novo recado' : 'Recado'}
+          className="comu-janela"
+          aoFechar={() => setJanela(null)}
+        >
+          {(fechar) =>
+            janela.tipo === 'novo' ? (
+              <NovoRecado
+                aoCancelar={() => fechar()}
+                aoPregar={(texto, fixado) =>
+                  fechar(() =>
+                    mudar((atual) =>
+                      guardarItem(atual, 'recados', {
+                        id: novoId(),
+                        texto,
+                        autor: eu,
+                        fixado,
+                      }),
+                    ),
+                  )
+                }
+              />
+            ) : (
+              <div className="comu-form">
+                <h2>Recado</h2>
+                <p className="comu-recado-texto">{janela.recado.texto}</p>
+                <small className="comu-nota">
+                  {membroDe(janela.recado.autor)?.nome ?? 'Alguém'} ·{' '}
+                  {dataCurta(janela.recado.alteradoEm)} às{' '}
+                  {hora(janela.recado.alteradoEm)}
+                </small>
+                <div className="comu-form-botoes">
+                  <button
+                    type="button"
+                    className="comu-botao"
+                    onClick={() => fechar()}
+                  >
+                    Fechar
+                  </button>
+                </div>
+              </div>
+            )
+          }
+        </JanelaNaPagina>
+      )}
+    </div>
+  )
+}
+
+/** A janelinha de recado novo. */
+function NovoRecado({ aoPregar, aoCancelar }) {
+  const [texto, setTexto] = useState('')
+  const [fixado, setFixado] = useState(false)
+
+  return (
+    <form
+      className="comu-form"
+      onSubmit={(evento) => {
+        evento.preventDefault()
+        if (texto.trim()) aoPregar(texto.trim(), fixado)
+      }}
+    >
+      <h2>Novo recado</h2>
+      <label>
+        Recado
+        <textarea
           value={texto}
-          maxLength={1000}
-          placeholder="Escreva uma mensagem"
-          aria-label="Mensagem"
+          maxLength={500}
+          rows={5}
+          autoFocus
+          placeholder="Ex.: reunião quinta às 14h na biblioteca"
           onChange={(evento) => setTexto(evento.target.value)}
         />
+      </label>
+      <label className="comu-marcar">
+        <input
+          type="checkbox"
+          checked={fixado}
+          onChange={(evento) => setFixado(evento.target.checked)}
+        />
+        Fixar no começo do mural
+      </label>
+      <div className="comu-form-botoes">
+        <button type="button" className="comu-botao" onClick={aoCancelar}>
+          Cancelar
+        </button>
         <button
           type="submit"
           className="comu-botao comu-botao-forte"
           disabled={!texto.trim()}
         >
-          Enviar
+          Pregar no mural
         </button>
-      </form>
-      <p className="comu-nota">
-        As mensagens chegam a cada poucos segundos enquanto o grupo está aberto.
-        Passe o mouse numa mensagem e toque no 📌 para fixar como recado.
-      </p>
-    </div>
+      </div>
+    </form>
   )
 }
 

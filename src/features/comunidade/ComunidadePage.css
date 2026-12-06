@@ -174,8 +174,7 @@
 
 .comu-form input,
 .comu-form select,
-.comu-form textarea,
-.comu-chat-form input {
+.comu-form textarea {
   min-width: 0;
   padding: 8px 10px;
   border: 1px solid var(--cor-borda-forte);
@@ -496,74 +495,6 @@
 
 .comu-postit-acoes button:hover {
   background: rgb(var(--vidro) / 0.9);
-}
-
-/* Chat */
-.comu-chat {
-  display: grid;
-  gap: 8px;
-}
-
-.comu-mensagens {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 420px;
-  min-height: 220px;
-  margin: 0;
-  padding: 12px;
-  overflow-y: auto;
-  border: 1px solid var(--cor-borda);
-  border-radius: 12px;
-  background: var(--cor-fundo);
-  list-style: none;
-}
-
-.comu-mensagem {
-  display: grid;
-  align-self: flex-start;
-  max-width: min(80%, 460px);
-  margin-top: 6px;
-  padding: 6px 10px;
-  border-radius: 4px 14px 14px;
-  background: var(--painel-fundo);
-  box-shadow: inset 3px 0 0 var(--painel-forte);
-}
-
-.comu-mensagem.seguida {
-  margin-top: 0;
-}
-
-.comu-mensagem.minha {
-  align-self: flex-end;
-  border-radius: 14px 4px 14px 14px;
-  background: color-mix(in srgb, var(--tema) 22%, var(--cor-papel));
-  box-shadow: none;
-}
-
-.comu-mensagem-autor {
-  color: var(--painel-destaque);
-  font-size: 0.7rem;
-  font-weight: 800;
-}
-
-.comu-mensagem p {
-  margin: 0;
-  font-size: 0.85rem;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.comu-mensagem time {
-  justify-self: end;
-  color: var(--cor-texto-suave);
-  font-size: 0.62rem;
-}
-
-.comu-chat-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
 }
 
 .comu-rodape {
@@ -975,79 +906,91 @@
   outline-offset: 2px;
 }
 
-/* Conversa: os recados fixados em cima do chat */
+/* Recados: mural de post-its */
+.comu-recados-area {
+  display: grid;
+  gap: 12px;
+}
+
+.comu-recados-area .comu-titulo-com-acoes {
+  justify-content: space-between;
+}
+
+.comu-recados-area .comu-titulo-com-acoes p {
+  margin: 0;
+}
+
 .comu-mural {
   display: grid;
-  gap: 6px;
-  padding: 10px 12px 14px;
-  border: 1px dashed var(--cor-borda-forte);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--cor-menu) 60%, transparent);
-}
-
-.comu-mural h3 {
+  grid-template-columns: repeat(auto-fill, 8.5rem);
+  gap: 16px 14px;
   margin: 0;
-  font-size: 0.82rem;
-}
-
-.comu-mural .comu-mini-lista {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, 5.75rem);
-  gap: 12px 10px;
-  margin: 0;
-  padding: 6px 2px 2px;
+  padding: 8px 4px 4px;
   list-style: none;
 }
 
 .comu-recado-mini {
-  cursor: default;
+  width: 8.5rem;
+  min-height: 8.5rem;
+  padding: 12px 8px 6px;
+}
+
+.comu-recado-mini.fixado {
+  outline: 2px solid var(--painel-destaque);
+  outline-offset: 2px;
+}
+
+.comu-recado-abrir {
+  display: block;
+  align-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .comu-recado-mini .comu-mini-titulo {
+  max-height: calc(1.25em * 6);
+  font-size: 0.74rem;
   font-weight: 600;
+  line-height: 1.25;
+  white-space: pre-wrap;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
 }
 
 .comu-recado-mini small {
   overflow: hidden;
   color: var(--painel-destaque);
-  font-size: 0.56rem;
+  font-size: 0.58rem;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.comu-mensagem-pe {
+.comu-alfinete {
+  position: absolute;
+  top: -10px;
+  right: 6px;
+  z-index: 1;
+}
+
+.comu-recado-texto {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.comu-form label.comu-marcar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.comu-fixar {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 0.7rem;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-
-.comu-mensagem:hover .comu-fixar,
-.comu-fixar:focus-visible,
-.comu-mensagem.fixada .comu-fixar {
-  opacity: 1;
-}
-
-.comu-mensagem.fixada {
-  outline: 1px dashed var(--painel-destaque);
-  outline-offset: 1px;
-}
-
-@media (hover: none) {
-  .comu-fixar {
-    opacity: 0.6;
-  }
+  gap: 8px;
+  font-weight: 400;
 }
 
 /* Backlog: o combinado do trabalho, em seções */
