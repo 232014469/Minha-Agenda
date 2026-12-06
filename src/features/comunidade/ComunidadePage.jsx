@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { sincronizacaoLigada } from '../../sync/cofre'
 import '../../shared/cores.css'
 import '../../shared/secao.css'
@@ -54,17 +55,41 @@ const dataCurta = (texto) => {
   })
 }
 
+/** Quanto falta para um prazo, curto: "hoje", "amanhã", "em 3 dias". */
+function quandoVence(texto, agora = new Date()) {
+  const dia = (data) =>
+    new Date(data.getFullYear(), data.getMonth(), data.getDate())
+  const dias = Math.round((dia(new Date(texto)) - dia(agora)) / 86400000)
+
+  if (dias < 0) return 'atrasada'
+  if (dias === 0) return 'hoje'
+  if (dias === 1) return 'amanhã'
+
+  return `em ${dias} dias`
+}
+
 /**
- * Comunidade: grupos para trabalhos em grupo. Quem cria recebe um código de
- * entrada e manda para os colegas; cada um entra com o código no próprio My
- * Study. No grupo: quadro de post-its com responsáveis, prazos (que vão para
- * a Agenda de todos), recados e chat. Tudo criptografado com o código.
+ * Comunidade: a tela dos grupos. Em cima, os grupos (clicar abre a tela do
+ * grupo) e o criar/entrar com código; embaixo, um quadro com tudo o que é
+ * meu para entregar em todos os grupos, para mover sem precisar abrir cada
+ * um.
  */
 export default function ComunidadePage() {
   const grupos = useMeusGrupos()
-  const [aberto, setAberto] = useState(null)
-  const atual =
-    grupos.find((item) => item.codigo === aberto) ?? grupos[0] ?? null
+  const navegar = useNavigate()
+  const agora = new Date()
+
+  // As tarefas minhas de todos os grupos (as feitas, só as dos últimos dias)
+  const minhas = grupos.flatMap((item) =>
+    vivos(item.grupo.cartoes)
+      .filter(
+        (cartao) =>
+          cartao.responsaveis.includes(item.membroId) &&
+          (cartao.coluna !== 'feito' ||
+            Date.now() - cartao.alteradoEm < 7 * 86400000),
+      )
+      .map((cartao) => ({ ...cartao, item })),
+  )
 
   return (
     <div className="comu-pagina">
@@ -80,58 +105,215 @@ export default function ComunidadePage() {
           configurado neste site.
         </p>
       ) : (
-        <div className="comu-grade">
-          <aside className="comu-lateral">
+        <>
+          <div className="comu-grade">
             <section className="secao-caixa comu-caixa">
               <h2>Meus grupos</h2>
               {grupos.length ? (
-                <ul className="comu-grupos">
-                  {grupos.map((item) => (
-                    <li key={item.codigo}>
-                      <button
-                        type="button"
-                        aria-current={item === atual ? 'true' : undefined}
-                        onClick={() => setAberto(item.codigo)}
-                      >
-                        <strong>{item.grupo.nome || 'Grupo'}</strong>
-                        <small>
-                          {
-                            vivos(item.grupo.membros).filter(
-                              (membro) => !membro.saiu,
-                            ).length
-                          }{' '}
-                          membros
-                        </small>
-                      </button>
-                    </li>
-                  ))}
+                <ul className="comu-cartoes-grupo">
+                  {grupos.map((item) => {
+                    const membros = item.grupo.membros.filter(
+                      (membro) => !membro.saiu,
+                    )
+                    const pendentes = vivos(item.grupo.cartoes).filter(
+                      (cartao) =>
+                        cartao.coluna !== 'feito' &&
+                        cartao.responsaveis.includes(item.membroId),
+                    ).length
+                    const proximo = vivos(item.grupo.prazos)
+                      .filter((prazo) => new Date(prazo.data) >= agora)
+                      .sort((a, b) => a.data.localeCompare(b.data))[0]
+
+                    return (
+                      <li key={item.codigo}>
+                        <Link
+                          to={`/comunidade/${item.codigo}`}
+                          className="comu-cartao-grupo"
+                        >
+                          <strong>{item.grupo.nome || 'Grupo'}</strong>
+                          <span className="comu-avatares">
+                            {membros.slice(0, 6).map((membro) => (
+                              <span
+                                key={membro.id}
+                                className={`comu-avatar materia-cor-${membro.cor}`}
+                                title={membro.nome}
+                              >
+                                {iniciais(membro.nome)}
+                              </span>
+                            ))}
+                          </span>
+                          <small>
+                            {pendentes
+                              ? `${pendentes} ${pendentes === 1 ? 'tarefa sua' : 'tarefas suas'}`
+                              : 'Nada pendente com você'}
+                          </small>
+                          {proximo && (
+                            <small>
+                              📅 {proximo.titulo} · {dataCurta(proximo.data)}
+                            </small>
+                          )}
+                          {item.situacao.erro && (
+                            <small className="comu-erro">
+                              ⚠ {item.situacao.erro}
+                            </small>
+                          )}
+                        </Link>
+                      </li>
+                    )
+                  })}
                 </ul>
               ) : (
-                <p className="comu-nota">
-                  Você ainda não está em nenhum grupo. Crie um ou entre com o
-                  código que um colega mandou.
-                </p>
+                <div className="comu-vazio">
+                  <span aria-hidden="true">👥</span>
+                  <p className="comu-nota">
+                    Você ainda não está em nenhum grupo. Crie um para o próximo
+                    trabalho e mande o código para a turma, ou entre com o
+                    código que um colega mandou.
+                  </p>
+                </div>
               )}
             </section>
             <NovoGrupo
               nomeSugerido={grupos.at(-1)?.meuNome ?? ''}
-              aoEntrar={setAberto}
+              aoEntrar={(codigo) => navegar(`/comunidade/${codigo}`)}
             />
-          </aside>
+          </div>
 
-          {atual ? (
-            <Grupo key={atual.codigo} item={atual} />
-          ) : (
-            <section className="secao-caixa comu-caixa comu-vazio">
-              <span aria-hidden="true">👥</span>
-              <p>
-                Crie um grupo para o próximo trabalho e mande o código para a
-                turma.
+          {grupos.length > 0 && (
+            <section
+              className="secao-caixa comu-caixa"
+              aria-labelledby="comu-minhas-titulo"
+            >
+              <h2 id="comu-minhas-titulo">Minhas entregas nos grupos</h2>
+              <p className="comu-nota">
+                O que está com você em todos os grupos. Mova por aqui; quem está
+                no grupo vê na hora.
               </p>
+              <div className="comu-quadro">
+                {COLUNAS.map((coluna, indice) => {
+                  const daColuna = minhas
+                    .filter((cartao) => cartao.coluna === coluna.id)
+                    .sort(
+                      (a, b) =>
+                        (a.prazo || '9').localeCompare(b.prazo || '9') ||
+                        a.alteradoEm - b.alteradoEm,
+                    )
+
+                  return (
+                    <section
+                      key={coluna.id}
+                      className={`comu-coluna comu-coluna-${coluna.id}`}
+                      aria-label={coluna.nome}
+                    >
+                      <h3>
+                        {coluna.nome} <span>{daColuna.length}</span>
+                      </h3>
+                      <ul>
+                        {daColuna.map((cartao) => {
+                          const { item } = cartao
+                          const eu = item.grupo.membros.find(
+                            (membro) => membro.id === item.membroId,
+                          )
+                          const vence = cartao.prazo
+                            ? quandoVence(cartao.prazo, agora)
+                            : null
+                          // O cartão como ele é no grupo (sem o grupo junto)
+                          const limpo = Object.fromEntries(
+                            Object.entries(cartao).filter(
+                              ([campo]) => campo !== 'item',
+                            ),
+                          )
+                          const mover = (destino) =>
+                            alterarGrupo(item.codigo, (atual) =>
+                              guardarItem(atual, 'cartoes', {
+                                ...limpo,
+                                coluna: destino,
+                              }),
+                            )
+
+                          return (
+                            <li
+                              key={`${item.codigo}-${cartao.id}`}
+                              className={`comu-postit materia-cor-${eu?.cor ?? 'amarelo'}`}
+                            >
+                              <Link
+                                to={`/comunidade/${item.codigo}`}
+                                className="comu-postit-grupo"
+                              >
+                                👥 {item.grupo.nome || 'Grupo'}
+                              </Link>
+                              <strong>{cartao.titulo}</strong>
+                              {vence && coluna.id !== 'feito' && (
+                                <span
+                                  className={`comu-prazo${vence === 'atrasada' || vence === 'hoje' ? ' urgente' : ''}`}
+                                >
+                                  📅 {dataCurta(cartao.prazo)} · {vence}
+                                </span>
+                              )}
+                              <span className="comu-postit-rodape">
+                                <span />
+                                <span className="comu-postit-acoes">
+                                  {indice > 0 && (
+                                    <button
+                                      type="button"
+                                      aria-label={`Voltar ${cartao.titulo} para ${COLUNAS[indice - 1].nome}`}
+                                      onClick={() =>
+                                        mover(COLUNAS[indice - 1].id)
+                                      }
+                                    >
+                                      ←
+                                    </button>
+                                  )}
+                                  {indice < COLUNAS.length - 1 && (
+                                    <button
+                                      type="button"
+                                      aria-label={`Passar ${cartao.titulo} para ${COLUNAS[indice + 1].nome}`}
+                                      onClick={() =>
+                                        mover(COLUNAS[indice + 1].id)
+                                      }
+                                    >
+                                      →
+                                    </button>
+                                  )}
+                                </span>
+                              </span>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                      {!daColuna.length && (
+                        <p className="comu-nota">
+                          {coluna.id === 'afazer'
+                            ? 'Nada novo com você. 🎉'
+                            : 'Nada aqui.'}
+                        </p>
+                      )}
+                    </section>
+                  )
+                })}
+              </div>
             </section>
           )}
-        </div>
+        </>
       )}
+    </div>
+  )
+}
+
+/** A tela de um grupo (aberta pela Comunidade). */
+export function PaginaDoGrupo() {
+  const { codigo } = useParams()
+  const grupos = useMeusGrupos()
+  const item = grupos.find((outro) => outro.codigo === codigo)
+
+  if (!item) return <Navigate to="/comunidade" replace />
+
+  return (
+    <div className="comu-pagina">
+      <Link to="/comunidade" className="comu-voltar">
+        ← Comunidade
+      </Link>
+      <Grupo key={item.codigo} item={item} />
     </div>
   )
 }
@@ -261,6 +443,7 @@ function Grupo({ item }) {
   const membros = grupo.membros.filter((membro) => !membro.saiu)
   const membroDe = (id) => grupo.membros.find((membro) => membro.id === id)
   const mudar = (mudanca) => alterarGrupo(codigo, mudanca)
+  const navegar = useNavigate()
 
   useGrupoAoVivo(codigo)
 
@@ -281,7 +464,9 @@ function Grupo({ item }) {
     >
       <header className="comu-grupo-topo">
         <div>
-          <h2 id="comu-grupo-titulo">{grupo.nome || 'Grupo'}</h2>
+          <h1 id="comu-grupo-titulo" className="titulo-pagina">
+            {grupo.nome || 'Grupo'}
+          </h1>
           <p className="comu-codigo">
             Código de entrada: <code>{codigoFormatado}</code>
             <button type="button" className="comu-link" onClick={copiar}>
@@ -368,7 +553,11 @@ function Grupo({ item }) {
             <button
               type="button"
               className="comu-link comu-perigo"
-              onClick={() => sairDoGrupo(codigo)}
+              onClick={() =>
+                sairDoGrupo(codigo).then(() =>
+                  navegar('/comunidade', { replace: true }),
+                )
+              }
             >
               Sair
             </button>{' '}

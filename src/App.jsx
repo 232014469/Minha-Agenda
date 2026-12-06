@@ -4,7 +4,9 @@ import InicioPage from './features/inicio/InicioPage'
 import NovaMateriaPage from './features/materias/NovaMateriaPage'
 import PaginaMateria from './features/materias/PaginaMateria'
 import PostItPage from './features/postit/PostItPage'
-import ComunidadePage from './features/comunidade/ComunidadePage'
+import ComunidadePage, {
+  PaginaDoGrupo,
+} from './features/comunidade/ComunidadePage'
 import LayoutBase from './shared/layout/LayoutBase'
 
 function App() {
@@ -19,6 +21,7 @@ function App() {
         <Route path="post-it" element={<PostItPage />} />
         <Route path="adicionar-materia" element={<NovaMateriaPage />} />
         <Route path="comunidade" element={<ComunidadePage />} />
+        <Route path="comunidade/:codigo" element={<PaginaDoGrupo />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>

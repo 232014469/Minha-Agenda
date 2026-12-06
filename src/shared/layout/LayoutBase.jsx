@@ -34,13 +34,13 @@ const itens = [
   { para: '/dashboard', rotulo: 'Dashboard', icone: 'inicio' },
   { para: '/agenda', rotulo: 'Agenda', icone: 'calendario' },
   { para: '/post-it', rotulo: 'Post it', icone: 'notas' },
+  { para: '/comunidade', rotulo: 'Comunidade', icone: 'pessoas' },
   {
     para: '/adicionar-materia',
     rotulo: 'Adicionar matéria',
     curto: 'Adicionar',
     icone: 'mais',
   },
-  { para: '/comunidade', rotulo: 'Comunidade', icone: 'pessoas' },
 ]
 
 /** Moldura das telas: menu de caderno na lateral (barra inferior no celular). */

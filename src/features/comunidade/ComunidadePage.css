@@ -6,10 +6,93 @@
 
 .comu-grade {
   display: grid;
-  grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
   align-items: start;
   gap: 24px;
   margin-top: 12px;
+}
+
+.comu-pagina > .secao-caixa {
+  margin-top: 16px;
+}
+
+/* Os grupos, como cartões (clicar abre a tela do grupo) */
+.comu-cartoes-grupo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comu-cartao-grupo {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--cor-borda);
+  border-top: 4px solid var(--tema);
+  border-radius: 12px;
+  background: var(--cor-papel);
+  color: var(--cor-texto);
+  text-decoration: none;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.comu-cartao-grupo:hover,
+.comu-cartao-grupo:focus-visible {
+  box-shadow: 0 10px 20px -10px rgb(var(--sombra) / 0.35);
+  transform: translateY(-2px);
+}
+
+.comu-cartao-grupo strong {
+  font-size: 1rem;
+}
+
+.comu-cartao-grupo small {
+  color: var(--cor-texto-suave);
+  font-size: 0.74rem;
+}
+
+.comu-postit-grupo {
+  justify-self: start;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgb(var(--vidro) / 0.55);
+  color: var(--cor-texto);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.comu-postit-grupo:hover {
+  text-decoration: underline;
+}
+
+.comu-prazo.urgente {
+  background: var(--cor-alerta);
+  color: #fff;
+}
+
+.comu-voltar {
+  justify-self: start;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.comu-voltar:hover {
+  color: var(--cor-texto);
+  text-decoration: underline;
+}
+
+.comu-grupo .titulo-pagina {
+  margin-bottom: 4px;
 }
 
 .comu-lateral {
