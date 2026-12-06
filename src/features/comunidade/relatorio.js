@@ -1,0 +1,208 @@
+import { diaDe, somarDias, textoDoDia } from './gantt'
+
+/**
+ * Relatório do grupo a partir do Gantt: andamento geral, cada sprint, cada
+ * integrante e o burndown (tarefas que faltam, dia a dia, contra o ideal).
+ * Uma tarefa conta como feita no dia em que foi para o "Feito".
+ */
+
+const DIA = 86400000
+const diasEntre = (de, ate) => Math.round((ate - de) / DIA)
+const meiaNoite = (data) =>
+  new Date(data.getFullYear(), data.getMonth(), data.getDate())
+
+export function gerarRelatorio({
+  sprints,
+  cartoes,
+  membros,
+  hoje = new Date(),
+}) {
+  const diaDeHoje = meiaNoite(hoje)
+  const feita = (cartao) => cartao.coluna === 'feito'
+  const atrasada = (cartao) =>
+    !feita(cartao) && diaDe(cartao.prazo) && diaDe(cartao.prazo) < diaDeHoje
+  const contar = (lista) => {
+    const total = lista.length
+    const feitas = lista.filter(feita).length
+
+    return {
+      total,
+      feitas,
+      fazendo: lista.filter((cartao) => cartao.coluna === 'fazendo').length,
+      afazer: lista.filter((cartao) => cartao.coluna === 'afazer').length,
+      atrasadas: lista.filter(atrasada).length,
+      porcento: total ? Math.round((feitas / total) * 100) : 0,
+    }
+  }
+  const ordenadas = sprints
+    .map((sprint) => ({
+      sprint,
+      de: diaDe(sprint.inicio),
+      ate: diaDe(sprint.fim),
+    }))
+    .filter(({ de, ate }) => de && ate && ate >= de)
+    .sort((a, b) => a.de - b.de)
+  const daSprint = ({ de, ate }) =>
+    cartoes.filter((cartao) => {
+      const prazo = diaDe(cartao.prazo)
+
+      return prazo && prazo >= de && prazo <= ate
+    })
+
+  const porSprint = ordenadas.map((item) => {
+    const contas = contar(daSprint(item))
+    const situacao =
+      diaDeHoje < item.de
+        ? 'futura'
+        : diaDeHoje <= item.ate
+          ? 'atual'
+          : contas.total === contas.feitas
+            ? 'concluida'
+            : 'pendente'
+
+    return {
+      sprint: item.sprint,
+      ...contas,
+      situacao,
+      dias: diasEntre(item.de, item.ate) + 1,
+      diasRestantes:
+        situacao === 'atual' ? diasEntre(diaDeHoje, item.ate) : null,
+    }
+  })
+
+  const porMembro = membros
+    .filter((membro) => !membro.saiu)
+    .map((membro) => {
+      const deles = cartoes.filter((cartao) =>
+        cartao.responsaveis.includes(membro.id),
+      )
+      // Carga: soma dos dias das tarefas com datas (do início ao prazo)
+      const dias = deles.reduce((soma, cartao) => {
+        const ate = diaDe(cartao.prazo)
+        const de = diaDe(cartao.inicio) ?? ate
+
+        return ate ? soma + Math.max(1, diasEntre(de, ate) + 1) : soma
+      }, 0)
+
+      return { membro, ...contar(deles), dias }
+    })
+
+  // Burndown: das tarefas com prazo, quantas faltam a cada dia
+  const comPrazo = cartoes.filter((cartao) => diaDe(cartao.prazo))
+  let burndown = null
+
+  if (comPrazo.length) {
+    const inicios = [
+      ...ordenadas.map(({ de }) => de),
+      ...comPrazo.map((cartao) => diaDe(cartao.inicio) ?? diaDe(cartao.prazo)),
+    ]
+    const fins = [
+      ...ordenadas.map(({ ate }) => ate),
+      ...comPrazo.map((cartao) => diaDe(cartao.prazo)),
+    ]
+    const de = new Date(Math.min(...inicios))
+    const ate = new Date(Math.max(...fins))
+    const total = comPrazo.length
+    const dias = Math.max(1, diasEntre(de, ate))
+    const feitaEm = (cartao) =>
+      feita(cartao) ? meiaNoite(new Date(cartao.alteradoEm || 0)) : null
+    const pontos = []
+
+    for (let indice = 0; indice <= dias; indice += 1) {
+      const dia = somarDias(de, indice)
+
+      pontos.push({
+        dia: textoDoDia(dia),
+        ideal: Math.round((total - (total * indice) / dias) * 10) / 10,
+        // Só até hoje (o futuro ainda não aconteceu)
+        restantes:
+          dia <= diaDeHoje
+            ? total -
+              comPrazo.filter((cartao) => {
+                const quando = feitaEm(cartao)
+
+                return quando && quando <= dia
+              }).length
+            : null,
+      })
+    }
+
+    burndown = { de: textoDoDia(de), ate: textoDoDia(ate), total, pontos }
+  }
+
+  return {
+    ...contar(cartoes),
+    semPrazo: cartoes.filter((cartao) => !diaDe(cartao.prazo)).length,
+    sprintAtual: porSprint.find((item) => item.situacao === 'atual') ?? null,
+    sprints: porSprint,
+    membros: porMembro,
+    burndown,
+    atrasadasLista: cartoes
+      .filter(atrasada)
+      .sort((a, b) => a.prazo.localeCompare(b.prazo)),
+  }
+}
+
+const curta = (texto) => {
+  const data = diaDe(texto)
+
+  return data
+    ? data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+    : ''
+}
+
+const SITUACAO = {
+  futura: 'a começar',
+  atual: 'em andamento',
+  concluida: 'concluída',
+  pendente: 'terminou com pendências',
+}
+
+/** O relatório em texto, para colar no e-mail ou mandar ao professor. */
+export function textoDoRelatorio(
+  relatorio,
+  { grupo, membroDe, hoje = new Date() },
+) {
+  const linhas = [
+    `Relatório do grupo ${grupo} — ${hoje.toLocaleDateString('pt-BR')}`,
+    '',
+    `Andamento: ${relatorio.porcento}% (${relatorio.feitas} de ${relatorio.total} tarefas feitas; ${relatorio.fazendo} em andamento; ${relatorio.atrasadas} atrasadas)`,
+  ]
+
+  if (relatorio.sprintAtual) {
+    linhas.push(
+      `Sprint atual: ${relatorio.sprintAtual.sprint.nome} (${relatorio.sprintAtual.porcento}%, ${relatorio.sprintAtual.diasRestantes ? `faltam ${relatorio.sprintAtual.diasRestantes} dias` : 'último dia'})`,
+    )
+  }
+  if (relatorio.sprints.length) {
+    linhas.push('', 'Sprints:')
+    for (const item of relatorio.sprints) {
+      linhas.push(
+        `- ${item.sprint.nome} (${curta(item.sprint.inicio)} a ${curta(item.sprint.fim)}): ${item.feitas}/${item.total} feitas, ${SITUACAO[item.situacao]}${item.atrasadas ? `, ${item.atrasadas} atrasadas` : ''}`,
+      )
+    }
+  }
+  linhas.push('', 'Integrantes:')
+  for (const item of relatorio.membros) {
+    linhas.push(
+      `- ${item.membro.nome}: ${item.feitas}/${item.total} feitas, ${item.fazendo} em andamento${item.atrasadas ? `, ${item.atrasadas} atrasadas` : ''} (${item.dias} dias de trabalho)`,
+    )
+  }
+  if (relatorio.atrasadasLista.length) {
+    linhas.push('', 'Atrasadas:')
+    for (const cartao of relatorio.atrasadasLista) {
+      const nomes = cartao.responsaveis
+        .map((id) => membroDe(id)?.nome)
+        .filter(Boolean)
+        .join(', ')
+
+      linhas.push(
+        `- ${cartao.titulo} (prazo ${curta(cartao.prazo)}${nomes ? `, ${nomes}` : ''})`,
+      )
+    }
+  }
+
+  return linhas.join('\n')
+}
+
+export { SITUACAO }

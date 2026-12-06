@@ -26,6 +26,7 @@ import {
 } from './meusGrupos'
 import { dependentesDe } from './gantt'
 import GanttDoGrupo, { TarefaDoGantt } from './GanttDoGrupo'
+import Organograma from './Organograma'
 import './ComunidadePage.css'
 
 const ABAS = [
@@ -1218,6 +1219,8 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
         O combinado do trabalho, num lugar só: o que é o projeto, como o grupo
         se organiza e as regras. Todo mundo do grupo pode escrever.
       </p>
+
+      <Organograma grupo={grupo} mudar={mudar} />
 
       {secoes.map((secao) =>
         editando === secao.id ? (

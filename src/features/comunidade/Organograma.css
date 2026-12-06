@@ -1,0 +1,327 @@
+/* Organograma do grupo: hexágonos nas cores dos membros, ligados por linhas */
+.org {
+  display: grid;
+  gap: 8px;
+}
+
+.org-topo h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.org-topo p {
+  margin: 2px 0 0;
+}
+
+.org-palco {
+  position: relative;
+  overflow-x: auto;
+  padding: 26px 16px 22px;
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      ellipse 55% 70% at 50% 45%,
+      color-mix(in srgb, var(--tema) 26%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--tema) 10%, var(--cor-papel));
+  isolation: isolate;
+}
+
+/* Enfeites: bolinhas e tracinhos no fundo */
+.org-enfeite {
+  position: absolute;
+  z-index: -1;
+  border: 2px solid color-mix(in srgb, var(--tema-escuro) 45%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.org-enfeite-1 {
+  top: 18px;
+  left: 6%;
+  width: 18px;
+  height: 18px;
+}
+
+.org-enfeite-2 {
+  right: 8%;
+  bottom: 22px;
+  width: 22px;
+  height: 22px;
+}
+
+.org-enfeite-3 {
+  top: 40%;
+  right: 4%;
+  width: 34px;
+  height: 0;
+  border-width: 0;
+  border-radius: 0;
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--tema-escuro) 35%, transparent),
+    0 8px 0 1.5px color-mix(in srgb, var(--tema-escuro) 35%, transparent),
+    0 16px 0 1.5px color-mix(in srgb, var(--tema-escuro) 35%, transparent);
+}
+
+/* A árvore, com as linhas de ligação */
+.org-arvore {
+  --linha: color-mix(in srgb, var(--tema-escuro) 70%, transparent);
+
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding: 26px 0 0;
+  list-style: none;
+}
+
+.org-arvore li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 8px 0;
+}
+
+.org-arvore li::before,
+.org-arvore li::after {
+  position: absolute;
+  top: 0;
+  right: 50%;
+  width: 50%;
+  height: 26px;
+  border-top: 2px solid var(--linha);
+  content: '';
+}
+
+.org-arvore li::after {
+  right: auto;
+  left: 50%;
+  border-left: 2px solid var(--linha);
+}
+
+.org-arvore li:only-child::before,
+.org-arvore li:only-child::after {
+  border-top: 0;
+}
+
+.org-arvore li:only-child::before {
+  display: none;
+}
+
+.org-arvore li:first-child::before,
+.org-arvore li:last-child::after {
+  border-top: 0;
+}
+
+.org-arvore li:last-child::before {
+  border-right: 2px solid var(--linha);
+  border-radius: 0 12px 0 0;
+}
+
+.org-arvore li:first-child::after {
+  border-radius: 12px 0 0;
+}
+
+.org-arvore li:last-child::after {
+  border: 0;
+}
+
+/* Filho único: só a linha reta descendo */
+.org-arvore li:only-child::after {
+  border-left: 2px solid var(--linha);
+  border-radius: 0;
+}
+
+/* Do chefe para baixo */
+.org-arvore .org-arvore::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 26px;
+  border-left: 2px solid var(--linha);
+  content: '';
+}
+
+/* No topo, sem linhas */
+.org-raiz {
+  gap: 18px;
+  padding-top: 0;
+}
+
+.org-raiz > li {
+  padding-top: 0;
+}
+
+.org-raiz > li::before,
+.org-raiz > li::after {
+  display: none;
+}
+
+/* A pessoa */
+.org-pessoa {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 9.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Bolinha onde a linha encontra a pessoa */
+.org-arvore .org-arvore .org-pessoa::before {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--linha);
+  border-radius: 50%;
+  background: var(--cor-papel);
+  content: '';
+  translate: -50% 0;
+}
+
+.org-hexagono {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 78px;
+  height: 88px;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    var(--painel-forte),
+    color-mix(in srgb, var(--painel-forte) 70%, var(--painel-destaque))
+  );
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: transform 0.2s;
+}
+
+.org-pessoa:hover .org-hexagono,
+.org-pessoa:focus-visible .org-hexagono {
+  transform: translateY(-3px) scale(1.04);
+}
+
+.org-pessoa:focus-visible {
+  outline: none;
+}
+
+.org-pessoa:focus-visible .org-nome {
+  text-decoration: underline;
+}
+
+.org-silhueta {
+  width: 70%;
+  height: auto;
+  margin-bottom: 4px;
+}
+
+.org-rosto {
+  fill: rgb(255 255 255 / 0.9);
+}
+
+.org-corpo {
+  fill: color-mix(in srgb, var(--painel-destaque) 80%, #000);
+}
+
+.org-gola {
+  fill: rgb(255 255 255 / 0.9);
+}
+
+/* Quem está no topo com equipe: maior, com estrelas e cargo em destaque */
+.org-pessoa.lider .org-hexagono {
+  width: 96px;
+  height: 108px;
+}
+
+.org-estrelas {
+  position: absolute;
+  top: -6px;
+  right: 22px;
+  color: #e8731c;
+  font-size: 1.2rem;
+  rotate: 12deg;
+}
+
+.org-nome {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.org-cargo {
+  max-width: 100%;
+  padding: 2px 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--painel-fundo);
+  box-shadow: inset 0 0 0 1px var(--painel-forte);
+  color: var(--painel-destaque);
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.org-pessoa.lider .org-cargo {
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: var(--painel-forte);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--painel-forte) 60%, #000);
+  color: var(--cor-texto);
+}
+
+.org-cargo.vazio {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--cor-borda-forte);
+  color: var(--cor-texto-suave);
+  font-weight: 700;
+}
+
+/* Funções: cartõezinhos empilhados, com pontinhos na cor da pessoa */
+.org-funcoes {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.org-funcao {
+  display: grid;
+  gap: 1px;
+  padding: 4px 8px 5px;
+  border: 1.5px solid var(--painel-forte);
+  border-radius: 6px;
+  background:
+    linear-gradient(160deg, var(--painel-fundo) 0 35%, transparent 35%),
+    var(--cor-papel);
+  color: var(--cor-texto);
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.org-pontos {
+  color: var(--painel-destaque);
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  line-height: 0.8;
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .org-hexagono {
+    transition: none;
+  }
+}

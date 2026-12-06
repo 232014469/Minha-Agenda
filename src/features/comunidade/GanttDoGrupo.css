@@ -570,3 +570,30 @@ button.gantt-nome-texto:hover {
   outline: 2px solid var(--tema-escuro);
   outline-offset: 1px;
 }
+
+/* Cronograma | Relatório */
+.gantt-vistas {
+  display: inline-flex;
+  justify-self: start;
+  padding: 3px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-papel);
+}
+
+.gantt-vistas button {
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gantt-vistas button[aria-selected='true'] {
+  background: var(--cor-texto);
+  color: var(--cor-papel);
+}

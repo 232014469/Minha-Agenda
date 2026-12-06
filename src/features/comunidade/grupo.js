@@ -19,7 +19,9 @@ import { ALFABETO } from '../../sync/cripto'
  * - secoes (Backlog: o que é o projeto, organização, regras):
  *   `{ id, titulo, texto, ordem, autor, alteradoEm, apagado? }`;
  * - sprints (Gantt): `{ id, nome, inicio, fim, alteradoEm, apagado? }`, com
- *   as datas em "AAAA-MM-DD" (cada sprint do tamanho que o grupo quiser).
+ *   as datas em "AAAA-MM-DD" (cada sprint do tamanho que o grupo quiser);
+ * - cargos (organograma do Backlog): `{ id (do membro), cargo, funcoes,
+ *   chefe (id de quem a pessoa responde, ou ''), alteradoEm }`.
  * Itens apagados ficam marcados (`apagado`) para a exclusão chegar a todos.
  */
 
@@ -56,6 +58,7 @@ const LIMITES = {
   mensagens: 300,
   secoes: 30,
   sprints: 50,
+  cargos: 40,
 }
 
 /** As seções que o Backlog sugere para começar. */
@@ -116,6 +119,7 @@ export const GRUPO_VAZIO = {
   mensagens: [],
   secoes: [],
   sprints: [],
+  cargos: [],
 }
 
 const texto = (valor, maximo) =>
@@ -214,6 +218,18 @@ export function validarGrupo(bruto) {
         ...(sprint.apagado && { apagado: true }),
       }))
       .filter((sprint) => sprint.apagado || (sprint.inicio && sprint.fim)),
+    cargos: lista(bruto.cargos)
+      .filter(comId)
+      .map((cargo) => ({
+        id: cargo.id,
+        cargo: texto(cargo.cargo, 40),
+        funcoes: lista(cargo.funcoes)
+          .map((funcao) => texto(funcao, 60))
+          .filter(Boolean)
+          .slice(0, 8),
+        chefe: typeof cargo.chefe === 'string' ? cargo.chefe : '',
+        alteradoEm: numero(cargo.alteradoEm),
+      })),
   }
 }
 
@@ -259,6 +275,7 @@ export function mesclarGrupos(daqui, deLa) {
     ),
     secoes: maisNovos(juntar(a.secoes, b.secoes), LIMITES.secoes),
     sprints: maisNovos(juntar(a.sprints, b.sprints), LIMITES.sprints),
+    cargos: maisNovos(juntar(a.cargos, b.cargos), LIMITES.cargos),
   }
 }
 

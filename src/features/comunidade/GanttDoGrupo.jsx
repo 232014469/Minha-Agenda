@@ -10,6 +10,7 @@ import {
   textoDoDia,
 } from './gantt'
 import { apagarItem, guardarItem, novoId, vivos } from './grupo'
+import RelatorioDoGantt from './RelatorioDoGantt'
 import './GanttDoGrupo.css'
 
 const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
@@ -32,6 +33,7 @@ const curta = (texto) =>
  * com prazo; do grupo todo ou de um integrante.
  */
 export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
+  const [vista, setVista] = useState('cronograma')
   const [filtro, setFiltro] = useState(null)
   const [fechados, setFechados] = useState(() => new Set())
   const [janela, setJanela] = useState(null)
@@ -137,8 +139,37 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   const quadro = useRef(null)
   const todas = vivos(grupo.cartoes)
 
+  const trocaDeVista = (
+    <div className="gantt-vistas" role="tablist" aria-label="Gantt">
+      {[
+        ['cronograma', 'Cronograma'],
+        ['relatorio', 'Relatório'],
+      ].map(([id, nome]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={vista === id}
+          onClick={() => setVista(id)}
+        >
+          {nome}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (vista === 'relatorio') {
+    return (
+      <div className="gantt-area">
+        {trocaDeVista}
+        <RelatorioDoGantt grupo={grupo} membros={membros} membroDe={membroDe} />
+      </div>
+    )
+  }
+
   return (
     <div className="gantt-area">
+      {trocaDeVista}
       <div className="gantt-barra-de-cima">
         <div className="gantt-filtro" role="group" aria-label="Mostrar">
           <button
