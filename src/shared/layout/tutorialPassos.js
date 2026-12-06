@@ -1,6 +1,12 @@
 /** Guardado depois que a pessoa termina (ou pula) o tutorial. */
 export const CHAVE_TUTORIAL = 'wolf-study.tutorial-visto'
 
+/**
+ * Versão do tour. Quando ele muda bastante, subir o número faz quem já tinha
+ * visto a versão antiga ver a nova uma vez.
+ */
+export const VERSAO_DO_TUTORIAL = '2'
+
 /** Abre o tutorial de novo (pelas Configurações). */
 export const EVENTO_TUTORIAL = 'wolf-study:tutorial'
 
@@ -45,8 +51,8 @@ export function passosDoTutorial(cantinho = 'gatinho') {
     {
       titulo: 'Bem-vindo ao My Study!',
       texto: comGatinho
-        ? 'Seu caderno do semestre: matérias, provas, faltas e um gatinho que torce por você. Bora dar uma volta rápida?'
-        : 'Seu caderno do semestre: matérias, provas, faltas e tudo o que vence na semana. Bora dar uma volta rápida?',
+        ? 'Seu caderno do semestre: matérias, provas, faltas, notas e um gatinho que torce por você. Bora dar uma volta rápida?'
+        : 'Seu caderno do semestre: matérias, provas, faltas, notas e tudo o que vence na semana. Bora dar uma volta rápida?',
       gatinho: true,
     },
     CANTINHO[cantinho] ?? CANTINHO.gatinho,
@@ -54,41 +60,55 @@ export function passosDoTutorial(cantinho = 'gatinho') {
       alvo: '.layout-links a[href$="adicionar-materia"]',
       titulo: 'Comece pelas matérias',
       texto:
-        'Cadastre as matérias do semestre com a carga horária: é ela que conta o limite de faltas. Lá também fica o plano de formatura, semestre por semestre.',
+        'Cadastre as matérias com a carga horária (é ela que conta o limite de faltas). Ou cole o atestado de matrícula do SIGAA: horários, sala e professor entram sozinhos.',
+    },
+    {
+      alvo: '.layout-links a[href$="adicionar-materia"]',
+      titulo: 'Fluxograma e formatura',
+      texto:
+        'Na mesma tela, cole o histórico do SIGAA para ver o fluxograma marcado, e monte o plano de formatura semestre por semestre (com verão ☀️, se quiser). Dá para ocultar os dois quando não estiver usando.',
     },
     {
       alvo: '.layout-links a[href$="agenda"]',
       titulo: 'Agenda',
       texto:
-        'Lance provas, listas e trabalhos. Clique num dia para ver tudo o que vence nele.',
+        'Lance provas, listas e trabalhos e veja por mês, semana, lista ou só as aulas. Antes de cada prova, o app monta um plano de revisão e mostra aqui, no calendário. Embaixo, o gráfico das entregas do semestre.',
     },
     {
       alvo: '.layout-links a[href$="post-it"]',
       titulo: 'Post it',
       texto:
-        'Um mural para organizar as atividades: arraste entre A fazer, Concluídas e Não realizadas.',
+        'Um mural por matéria: arraste entre A fazer, Concluídas e Não realizadas. O "!" pisca no que vence amanhã, hoje ou já atrasou.',
     },
     {
       alvo: '.layout-links a[href$="dashboard"]',
       titulo: 'Dashboard',
       texto:
-        'O resumo do dia: próxima prova, faltas, entregas da semana e o seu progresso.',
+        'O resumo do dia: faltas e notas, próxima prova, entregas da semana e o seu progresso. Clique num cartão para abrir os detalhes. Ali também fica a ✨ Retrospectiva do mês e do semestre, pronta para os stories.',
     },
     {
       alvo: '.semana',
       titulo: 'Esta semana',
-      texto: 'O que vence até domingo fica sempre à vista aqui, em post-its.',
+      texto:
+        'O que vence até domingo fica sempre à vista aqui. Clique num post-it para ir direto a ele.',
+    },
+    {
+      alvo: '.layout-semestre',
+      titulo: 'Semestre',
+      texto:
+        'Troque de semestre aqui. No fim, finalize cada matéria na página dela e lance a menção quando sair: as aprovadas entram no fluxograma.',
     },
     {
       alvo: '.layout-config',
       titulo: 'Configurações',
       texto: comGatinho
-        ? 'Troque a cor do tema (tem até o Reino doce!) e o modo escuro, desligue o céu animado, escolha o gatinho ou troque ele por um relógio de estudo, o cartão Hoje ou um lembrete, e faça cópias de segurança.'
-        : 'Troque a cor do tema (tem até o Reino doce!) e o modo escuro, desligue o céu animado, escolha o que fica no alto do menu (tem até um gatinho para cuidar) e faça cópias de segurança.',
+        ? 'Tema e modo escuro, tamanho do texto, o gatinho (ou um relógio de estudo, o cartão Hoje ou um lembrete), o plano de revisão e os avisos do navegador, a sincronização entre aparelhos e as cópias de segurança.'
+        : 'Tema e modo escuro, tamanho do texto, o que fica no alto do menu (tem até um gatinho para cuidar), o plano de revisão e os avisos do navegador, a sincronização entre aparelhos e as cópias de segurança.',
     },
     {
       titulo: 'Tudo pronto!',
-      texto: 'Que tal começar cadastrando a sua primeira matéria?',
+      texto:
+        'Que tal começar cadastrando as matérias (ou colando o atestado do SIGAA)? Dá para rever este tour quando quiser, nas Configurações.',
       gatinho: true,
       final: true,
     },

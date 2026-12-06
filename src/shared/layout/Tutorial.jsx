@@ -5,6 +5,7 @@ import Sprite from '../gatinhos/Sprite'
 import { usePreferencias } from '../preferencias'
 import {
   CHAVE_TUTORIAL,
+  VERSAO_DO_TUTORIAL,
   EVENTO_TUTORIAL,
   passosDoTutorial,
 } from './tutorialPassos'
@@ -15,7 +16,7 @@ const LARGURA_DO_CARTAO = 320
 
 function jaViu() {
   try {
-    return localStorage.getItem(CHAVE_TUTORIAL) === 'sim'
+    return localStorage.getItem(CHAVE_TUTORIAL) === VERSAO_DO_TUTORIAL
   } catch {
     return true
   }
@@ -79,7 +80,7 @@ export default function Tutorial({ primeiroAcesso }) {
 
   const encerrar = useCallback(() => {
     try {
-      localStorage.setItem(CHAVE_TUTORIAL, 'sim')
+      localStorage.setItem(CHAVE_TUTORIAL, VERSAO_DO_TUTORIAL)
     } catch {
       // Sem armazenamento: aparece de novo da próxima vez
     }
