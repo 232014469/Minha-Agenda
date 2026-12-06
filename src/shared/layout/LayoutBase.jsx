@@ -9,6 +9,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { APP } from '../../config/app'
 import { nomeDoSemestre } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
+import { useLembretes } from '../lembretes/useLembretes'
 import { useBichinho } from '../gatinhos/useBichinho'
 import ConfiguracoesPage from '../../features/configuracoes/ConfiguracoesPage'
 import { usePreferencias } from '../preferencias'
@@ -61,6 +62,9 @@ export default function LayoutBase() {
   // florido. No computador ele vive num bichinho virtual (ver useBichinho)
   // (dá para desligar nas Configurações).
   const { cantinho, ceu, vidro, fonte } = usePreferencias()
+
+  // Avisos do navegador (prova amanhã, entrega hoje...), se ligados
+  useLembretes()
 
   // Tamanho do texto: o CSS (index.css) olha para data-fonte e muda a letra
   // da página; o que é medido em rem cresce junto

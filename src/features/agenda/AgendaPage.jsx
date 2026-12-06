@@ -28,6 +28,8 @@ import './AgendaPage.css'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
 import GradeDaSemana from '../grade/GradeDaSemana'
 import GraficoDeEntregas from './GraficoDeEntregas'
+import { useRevisoes } from '../revisao/useRevisoes'
+import { formatarMinutos } from '../revisao/revisao'
 
 const DIAS_DA_SEMANA = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM']
 /** Quantas etiquetas cabem num dia do mês antes do "+2 outras". */
@@ -75,7 +77,23 @@ function Chip({ item, cor }) {
   )
 }
 
-function Calendario({ ano, mes, porDia, corDe, hoje, aoAbrirDia }) {
+// Revisão planejada (ver features/revisao): etiqueta tracejada, na cor da
+// matéria da prova; feita, fica riscada
+function ChipDeRevisao({ sessao, feita }) {
+  const cor = sessao.materia?.cor ?? 'lilas'
+
+  return (
+    <li
+      className={`agenda-revisao materia-cor-${cor}${feita ? ' feita' : ''}`}
+      title={`Revisar ${sessao.prova.titulo} (${sessao.materia?.nome ?? ''}) · ${formatarMinutos(sessao.minutos)}`}
+    >
+      <span aria-hidden="true">📖 </span>
+      {sessao.prova.titulo} · {formatarMinutos(sessao.minutos)}
+    </li>
+  )
+}
+
+function Calendario({ ano, mes, porDia, revisoes, corDe, hoje, aoAbrirDia }) {
   const semanas = montarSemanas(ano, mes)
   const chaveDeHoje = chaveDoDia(hoje)
 
@@ -99,6 +117,9 @@ function Calendario({ ano, mes, porDia, corDe, hoje, aoAbrirDia }) {
             {semana.map((dia) => {
               // As atividades de outro mês aparecem só no calendário do mês delas.
               const itens = dia.foraDoMes ? [] : (porDia.get(dia.chave) ?? [])
+              const revisoesDoDia = dia.foraDoMes
+                ? []
+                : (revisoes?.porDia.get(dia.chave) ?? [])
               const classes = ['agenda-dia']
 
               if (dia.foraDoMes) classes.push('agenda-dia-fora')
@@ -155,6 +176,17 @@ function Calendario({ ano, mes, porDia, corDe, hoje, aoAbrirDia }) {
                             : 'outras'}
                         </li>
                       )}
+                    </ul>
+                  )}
+                  {revisoesDoDia.length > 0 && (
+                    <ul className="agenda-revisoes">
+                      {revisoesDoDia.map((sessao) => (
+                        <ChipDeRevisao
+                          key={sessao.id}
+                          sessao={sessao}
+                          feita={revisoes.feita(sessao)}
+                        />
+                      ))}
                     </ul>
                   )}
                 </td>
@@ -296,7 +328,7 @@ function DiaAmpliado({ dia, origem, itens, corDe, aoFechar }) {
 }
 
 // Semana com mais detalhes: um dia por linha, com um cartão para cada entrega.
-function SemanaDetalhada({ inicio, porDia, corDe, hoje }) {
+function SemanaDetalhada({ inicio, porDia, revisoes, corDe, hoje }) {
   const chaveDeHoje = chaveDoDia(hoje)
 
   return (
@@ -304,6 +336,7 @@ function SemanaDetalhada({ inicio, porDia, corDe, hoje }) {
       {diasDaSemana(inicio).map((data, indice) => {
         const chave = chaveDoDia(data)
         const itens = porDia.get(chave) ?? []
+        const revisoesDoDia = revisoes?.porDia.get(chave) ?? []
 
         return (
           <section
@@ -317,7 +350,7 @@ function SemanaDetalhada({ inicio, porDia, corDe, hoje }) {
               {DIAS_POR_EXTENSO[indice]}
               <span>{formatarPrazoDdMm(data)}</span>
             </h3>
-            {itens.length === 0 ? (
+            {itens.length === 0 && revisoesDoDia.length === 0 ? (
               <p className="agenda-semana-vazio">Sem atividades</p>
             ) : (
               <ul className="agenda-semana-cartoes">
@@ -327,6 +360,30 @@ function SemanaDetalhada({ inicio, porDia, corDe, hoje }) {
                     item={item}
                     cor={corDe(item.disciplina)}
                   />
+                ))}
+                {revisoesDoDia.map((sessao) => (
+                  <li
+                    key={sessao.id}
+                    className={`agenda-cartao agenda-cartao-revisao materia-cor-${
+                      sessao.materia?.cor ?? 'lilas'
+                    }${revisoes.feita(sessao) ? ' feita' : ''}`}
+                  >
+                    <span className="agenda-cartao-hora">
+                      📖 Revisão · {formatarMinutos(sessao.minutos)}
+                    </span>
+                    <strong>{sessao.prova.titulo}</strong>
+                    <span className="agenda-cartao-meta">
+                      {sessao.materia?.nome}
+                    </span>
+                    <label className="agenda-revisao-feita">
+                      <input
+                        type="checkbox"
+                        checked={revisoes.feita(sessao)}
+                        onChange={() => revisoes.alternar(sessao.id)}
+                      />
+                      Revisei
+                    </label>
+                  </li>
                 ))}
               </ul>
             )}
@@ -563,6 +620,7 @@ function AdicionarTarefa({ materias, aoAdicionar }) {
 
 export default function AgendaPage() {
   const { materias, tarefas, adicionarTarefa } = useDados()
+  const todasAsRevisoes = useRevisoes()
   // Vindo do "Ver tudo" do Dashboard: a agenda abre com animação
   const abrindo = Boolean(useLocation().state?.abrindo)
   const [vista, setVista] = useState('mes')
@@ -700,6 +758,16 @@ export default function AgendaPage() {
     materias.find((materia) => materia.nome === nome)?.cor ?? 'lilas'
   const visiveis = itens.filter((item) => !ocultas.has(item.disciplina))
   const porDia = agruparPorDia(visiveis)
+  // Revisões só das matérias que o filtro deixa à mostra
+  const revisoes = {
+    ...todasAsRevisoes,
+    porDia: new Map(
+      [...todasAsRevisoes.porDia].map(([chave, lista]) => [
+        chave,
+        lista.filter((sessao) => !ocultas.has(sessao.materia?.nome)),
+      ]),
+    ),
+  }
   const doMes = visiveis
     .filter((item) => {
       const data = new Date(item.prazo)
@@ -816,6 +884,7 @@ export default function AgendaPage() {
               ano={mostrado.ano}
               mes={mostrado.mes}
               porDia={porDia}
+              revisoes={revisoes}
               corDe={corDe}
               hoje={new Date()}
               aoAbrirDia={(dia, origem) => {
@@ -827,6 +896,7 @@ export default function AgendaPage() {
             <SemanaDetalhada
               inicio={semana}
               porDia={porDia}
+              revisoes={revisoes}
               corDe={corDe}
               hoje={new Date()}
             />

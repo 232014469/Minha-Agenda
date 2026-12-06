@@ -179,6 +179,18 @@
   font-weight: 700;
 }
 
+/* Revisão de hoje (plano de revisão) */
+.inicio-prova .inicio-prova-link span.inicio-prova-revisar {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border: 1px dashed var(--cor-texto-suave);
+  border-radius: 999px;
+  color: var(--cor-texto);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 .inicio-prova-link {
   display: grid;
   gap: 2px;

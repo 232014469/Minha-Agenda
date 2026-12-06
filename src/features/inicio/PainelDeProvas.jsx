@@ -4,7 +4,9 @@ import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
 import '../../shared/cores.css'
 import { textoDosDias } from './inicioUtils'
-import { panoramaDeProvas } from './provas'
+import { nomeDoDia, panoramaDeProvas } from './provas'
+import { useRevisoes } from '../revisao/useRevisoes'
+import { formatarMinutos } from '../revisao/revisao'
 import './PainelDeProvas.css'
 
 const ICONES = {
@@ -35,6 +37,16 @@ export default function PainelDeProvas({
   agora = new Date(),
 }) {
   const { dias, alertas, numeros } = panoramaDeProvas(tarefas, materias, agora)
+  const revisoes = useRevisoes()
+  // Os próximos 7 dias do plano de revisão
+  const limite = new Date(
+    agora.getFullYear(),
+    agora.getMonth(),
+    agora.getDate() + 7,
+  )
+  const diasDeRevisao = [...revisoes.porDia.values()].filter(
+    (lista) => lista[0].dia < limite,
+  )
 
   return (
     <JanelaNaPagina
@@ -99,6 +111,79 @@ export default function PainelDeProvas({
                 Nada embolado: nenhum dia com duas provas nem cheio de entregas.
                 🎉
               </p>
+            )}
+          </section>
+
+          <section aria-labelledby="painel-provas-revisao">
+            <h3 id="painel-provas-revisao">Plano de revisão</h3>
+            {!revisoes.ativo ? (
+              <p className="painel-provas-tranquilo">
+                Desligado. Dá para ligar em Configurações → Estudo e lembretes.
+              </p>
+            ) : (
+              <>
+                {revisoes.apertos.length > 0 && (
+                  <ul className="painel-provas-alertas">
+                    {revisoes.apertos.map((aperto) => (
+                      <li
+                        key={aperto.prova.id}
+                        className="painel-provas-alerta painel-provas-aperto"
+                      >
+                        <span aria-hidden="true">⏳</span>
+                        <span>
+                          <strong>
+                            Pouco tempo para {aperto.prova.titulo}
+                          </strong>
+                          <small>
+                            {formatarMinutos(aperto.minutos)} de revisão,
+                            dividindo os dias com{' '}
+                            {aperto.com.map((prova) => prova.titulo).join(', ')}
+                            . Dá para começar antes ou estudar mais por dia.
+                          </small>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {diasDeRevisao.length ? (
+                  <ol className="painel-revisao-dias">
+                    {diasDeRevisao.map((lista) => (
+                      <li key={lista[0].chave}>
+                        <strong>{nomeDoDia(lista[0].dia)}</strong>
+                        <ul>
+                          {lista.map((sessao) => (
+                            <li
+                              key={sessao.id}
+                              className={`painel-revisao materia-cor-${
+                                sessao.materia?.cor ?? 'lilas'
+                              }${revisoes.feita(sessao) ? ' feita' : ''}`}
+                            >
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={revisoes.feita(sessao)}
+                                  onChange={() => revisoes.alternar(sessao.id)}
+                                />
+                                <span>
+                                  📖 {sessao.prova.titulo}
+                                  <small>
+                                    {sessao.materia?.nome} ·{' '}
+                                    {formatarMinutos(sessao.minutos)}
+                                  </small>
+                                </span>
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="painel-provas-tranquilo">
+                    Nenhuma revisão nos próximos 7 dias.
+                  </p>
+                )}
+              </>
             )}
           </section>
 

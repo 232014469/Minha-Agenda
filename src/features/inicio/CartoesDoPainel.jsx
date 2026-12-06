@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRevisoes } from '../revisao/useRevisoes'
+import { formatarMinutos } from '../revisao/revisao'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router'
 import { useDados } from '../../dados/useDados'
@@ -158,6 +160,12 @@ export function CartaoProva({ agora = new Date() }) {
   const materia = prova && materias.find((item) => item.id === prova.materiaId)
   const dias = prova ? diasAte(prova.prazo, agora) : null
   const { alertas } = panoramaDeProvas(tarefas, materias, agora)
+  const { faltamHoje, apertos } = useRevisoes()
+  const minutosHoje = faltamHoje.reduce(
+    (soma, sessao) => soma + sessao.minutos,
+    0,
+  )
+  const avisos = alertas.length + apertos.length
   // Aberto: onde estava o cartão, para o painel sair dele (fechado: null)
   const [painel, setPainel] = useState(null)
 
@@ -203,9 +211,14 @@ export function CartaoProva({ agora = new Date() }) {
           </strong>
           <span>{materia?.nome}</span>
           <small>{formatarPrazoCurto(prova.prazo, agora)}</small>
-          {alertas.length > 0 && (
+          {minutosHoje > 0 && (
+            <span className="inicio-prova-revisar">
+              📖 Revisar hoje: {formatarMinutos(minutosHoje)}
+            </span>
+          )}
+          {avisos > 0 && (
             <span className="inicio-prova-avisos">
-              ⚠ {alertas.length} {alertas.length === 1 ? 'aviso' : 'avisos'}
+              ⚠ {avisos} {avisos === 1 ? 'aviso' : 'avisos'}
             </span>
           )}
         </div>

@@ -34,6 +34,12 @@ const PADRAO = {
   ceu: true,
   vidro: true,
   fonte: 'normal',
+  // Plano de revisão das provas (ver features/revisao)
+  revisao: true,
+  revisaoMinutos: 60,
+  revisaoDias: 5,
+  // Avisos do navegador (prova amanhã, entrega hoje...), ver shared/lembretes
+  lembretes: false,
 }
 const CHAVE = `${APP.chaveDosDados}.preferencias`
 const ouvintes = new Set()
@@ -55,6 +61,15 @@ function ler() {
     if (!FONTES.some((fonte) => fonte.id === salvas.fonte)) {
       salvas.fonte = PADRAO.fonte
     }
+
+    if (![30, 45, 60, 90, 120].includes(salvas.revisaoMinutos)) {
+      salvas.revisaoMinutos = PADRAO.revisaoMinutos
+    }
+    if (![3, 5, 7].includes(salvas.revisaoDias)) {
+      salvas.revisaoDias = PADRAO.revisaoDias
+    }
+    salvas.revisao = Boolean(salvas.revisao)
+    salvas.lembretes = Boolean(salvas.lembretes)
 
     // O lobinho saiu: quem tinha escolhido ele fica com o gatinho padrão.
     if (!ehGato(salvas.mascote)) salvas.mascote = PADRAO.mascote

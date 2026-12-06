@@ -199,3 +199,65 @@
     grid-column: 1;
   }
 }
+
+/* Plano de revisão: um dia por linha, cada revisão com um "feito" */
+.painel-provas-aperto {
+  border-left-color: var(--cor-alerta);
+  background: color-mix(in srgb, var(--cor-alerta) 8%, var(--cor-papel));
+}
+
+.painel-revisao-dias {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel-revisao-dias > li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+
+.painel-revisao-dias ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel-revisao label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px dashed var(--painel-destaque, var(--cor-borda-forte));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--painel-fundo) 50%, transparent);
+  cursor: pointer;
+}
+
+.painel-revisao span {
+  display: grid;
+}
+
+.painel-revisao small {
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+}
+
+.painel-revisao.feita span {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+@media (max-width: 560px) {
+  .painel-revisao-dias > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

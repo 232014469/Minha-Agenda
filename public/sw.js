@@ -76,3 +76,32 @@ self.addEventListener('fetch', (evento) => {
     ),
   )
 })
+
+// Aviso clicado (lembretes do app): abre o app na tela do aviso, ou traz para
+// frente a janela que já estava aberta.
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close()
+
+  const destino = new URL(
+    evento.notification.data?.url ?? './',
+    self.registration.scope,
+  ).href
+
+  evento.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((janelas) => {
+        const aberta = janelas.find((janela) =>
+          janela.url.startsWith(self.registration.scope),
+        )
+
+        if (aberta) {
+          return aberta
+            .focus()
+            .then((janela) => janela.navigate?.(destino) ?? janela)
+        }
+
+        return self.clients.openWindow(destino)
+      }),
+  )
+})

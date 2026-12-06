@@ -381,3 +381,38 @@
   font-weight: 700;
   line-height: 1;
 }
+
+/* Estudo e lembretes */
+.config-revisao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.config-revisao label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.config-revisao select {
+  padding: 5px 8px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 8px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 400;
+}
+
+.config-dica {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.config-botao {
+  justify-self: start;
+}

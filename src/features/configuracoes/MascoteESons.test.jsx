@@ -27,7 +27,8 @@ describe('Mascote e sons', () => {
     expect(screen.getByRole('radio', { name: 'Gatinho preto' })).toBeChecked()
     // Sem sons, os bordões ficam desligados também
     expect(screen.getByRole('checkbox', { name: /Bordões/ })).toBeDisabled()
-    expect(lerPreferencias()).toEqual({
+    // Só as preferências desta seção (as outras não importam aqui)
+    expect(lerPreferencias()).toMatchObject({
       mascote: 'gato05',
       sons: false,
       bordoes: false,

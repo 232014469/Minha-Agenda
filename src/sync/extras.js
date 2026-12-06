@@ -4,7 +4,7 @@ import { APP } from '../config/app'
  * "Extras": o que fica guardado à parte dos dados (matérias e tarefas), mas
  * que também deve ser igual em todos os aparelhos sincronizados: o lembrete,
  * o tema, o modo claro/escuro, as preferências das Configurações, o
- * bichinho virtual e o plano de formatura.
+ * bichinho virtual, o plano de formatura e as revisões já feitas.
  *
  * Cada extra viaja como o texto guardado no navegador (`valor`) e o momento
  * em que mudou aqui (`em`). Ao juntar dois aparelhos, vale o que mudou por
@@ -19,6 +19,7 @@ export const ITENS_EXTRAS = {
   preferencias: `${APP.chaveDosDados}.preferencias`,
   bichinho: 'wolf-study.bichinho',
   plano: `${APP.chaveDosDados}.plano`,
+  revisoes: `${APP.chaveDosDados}.revisoes`,
 }
 
 /** Mudou um extra neste aparelho (a sincronização envia logo depois). */

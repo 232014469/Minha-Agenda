@@ -21,6 +21,10 @@ describe('preferências do aparelho', () => {
       ceu: true,
       vidro: true,
       fonte: 'normal',
+      revisao: true,
+      revisaoMinutos: 60,
+      revisaoDias: 5,
+      lembretes: false,
     })
   })
 

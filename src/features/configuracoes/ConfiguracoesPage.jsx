@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import '../../shared/secao.css'
 import Backup from './Backup'
+import EstudoELembretes from './EstudoELembretes'
 import MascoteESons from './MascoteESons'
 import Sincronizacao from './Sincronizacao'
 import Tema from './Tema'
@@ -61,6 +62,7 @@ export default function ConfiguracoesPage({ aoFechar }) {
       </button>
       <Tema />
       <MascoteESons />
+      <EstudoELembretes />
       <Sincronizacao />
       <Backup />
     </div>
