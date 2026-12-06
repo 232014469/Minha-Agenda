@@ -876,6 +876,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
+  align-self: start;
+  max-height: calc(1.15em * 3);
 }
 
 .comu-coluna-feito .comu-mini-titulo {
@@ -979,4 +981,72 @@
 .comu-grupo-ligado .comu-grupo-materia select {
   border-color: var(--painel-forte);
   background: var(--painel-fundo);
+}
+
+/* Quadro do grupo: o ＋ de nova tarefa no alto do "A fazer" */
+.comu-coluna-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.comu-coluna h3.comu-coluna-topo > span:first-child {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.comu-icone-pequeno {
+  width: 26px;
+  height: 26px;
+  font-size: 0.85rem;
+}
+
+/* Post-its do quadro do grupo: como os pequenos, um pouco maiores */
+.comu-mini-grande {
+  width: 5.75rem;
+  min-height: 5.75rem;
+  padding: 10px 6px 5px;
+  cursor: grab;
+}
+
+.comu-coluna .comu-mini-lista:has(.comu-mini-grande) {
+  grid-template-columns: repeat(auto-fill, 5.75rem);
+}
+
+.comu-mini-grande .comu-mini-titulo {
+  font-size: 0.74rem;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  max-height: calc(1.15em * 4);
+}
+
+.comu-mini-pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  align-self: end;
+}
+
+.comu-mini-pe .comu-avatar {
+  width: 16px;
+  height: 16px;
+  font-size: 0.48rem;
+}
+
+.comu-mini-pe .comu-avatares .comu-avatar {
+  border-width: 1px;
+}
+
+.comu-mini-pe .comu-avatares .comu-avatar + .comu-avatar {
+  margin-left: -5px;
+}
+
+.comu-mini.meu {
+  outline: 2px solid var(--painel-destaque);
+  outline-offset: 2px;
 }

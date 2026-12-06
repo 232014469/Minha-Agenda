@@ -20,6 +20,7 @@ import {
   entrarComCodigo,
   ligarMateria,
   sairDoGrupo,
+  souDono,
   useGrupoAoVivo,
   useMeusGrupos,
 } from './meusGrupos'
@@ -571,12 +572,18 @@ function Grupo({ item }) {
           <h1 id="comu-grupo-titulo" className="titulo-pagina">
             {grupo.nome || 'Grupo'}
           </h1>
-          <p className="comu-codigo">
-            Código de entrada: <code>{codigoFormatado}</code>
-            <button type="button" className="comu-link" onClick={copiar}>
-              {copiado ? 'Copiado!' : 'Copiar'}
-            </button>
-          </p>
+          {souDono(item) ? (
+            <p className="comu-codigo">
+              Código de entrada: <code>{codigoFormatado}</code>
+              <button type="button" className="comu-link" onClick={copiar}>
+                {copiado ? 'Copiado!' : 'Copiar'}
+              </button>
+            </p>
+          ) : (
+            <p className="comu-codigo">
+              Para chamar mais alguém, peça o código a quem criou o grupo.
+            </p>
+          )}
         </div>
         <div className="comu-grupo-lado">
           <label className="comu-grupo-materia">
@@ -719,80 +726,16 @@ function Avatares({ ids, membroDe }) {
 
 /** Quadro de post-its do grupo: A fazer, Fazendo e Feito. */
 function Quadro({ grupo, membros, membroDe, eu, mudar }) {
-  const [titulo, setTitulo] = useState('')
-  const [responsaveis, setResponsaveis] = useState([eu])
-  const [prazo, setPrazo] = useState('')
+  const [nova, setNova] = useState(null)
   const [alvo, setAlvo] = useState(null)
   const cartoes = vivos(grupo.cartoes)
-
-  function adicionar(evento) {
-    evento.preventDefault()
-    if (!titulo.trim()) return
-    mudar((atual) =>
-      guardarItem(atual, 'cartoes', {
-        id: novoId(),
-        titulo: titulo.trim(),
-        coluna: 'afazer',
-        responsaveis,
-        prazo: prazo ? `${prazo}T23:59:00` : '',
-        autor: eu,
-      }),
-    )
-    setTitulo('')
-    setPrazo('')
-  }
 
   function mover(cartao, coluna) {
     mudar((atual) => guardarItem(atual, 'cartoes', { ...cartao, coluna }))
   }
 
-  function alternarResponsavel(id) {
-    setResponsaveis((atuais) =>
-      atuais.includes(id)
-        ? atuais.filter((outro) => outro !== id)
-        : [...atuais, id],
-    )
-  }
-
   return (
     <>
-      <form className="comu-form comu-form-linha" onSubmit={adicionar}>
-        <input
-          type="text"
-          value={titulo}
-          maxLength={120}
-          placeholder="Nova tarefa do trabalho (ex.: fazer os slides)"
-          aria-label="Nova tarefa"
-          onChange={(evento) => setTitulo(evento.target.value)}
-        />
-        <input
-          type="date"
-          value={prazo}
-          aria-label="Prazo (opcional)"
-          onChange={(evento) => setPrazo(evento.target.value)}
-        />
-        <button
-          type="submit"
-          className="comu-botao comu-botao-forte"
-          disabled={!titulo.trim()}
-        >
-          Adicionar
-        </button>
-        <fieldset className="comu-quem">
-          <legend>Quem faz</legend>
-          {membros.map((membro) => (
-            <label key={membro.id} className={`materia-cor-${membro.cor}`}>
-              <input
-                type="checkbox"
-                checked={responsaveis.includes(membro.id)}
-                onChange={() => alternarResponsavel(membro.id)}
-              />
-              {membro.nome}
-            </label>
-          ))}
-        </fieldset>
-      </form>
-
       <div className="comu-quadro">
         {COLUNAS.map((coluna, indice) => {
           const daColuna = cartoes
@@ -820,70 +763,94 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                 if (cartao) mover(cartao, coluna.id)
               }}
             >
-              <h3>
-                {coluna.nome} <span>{daColuna.length}</span>
+              <h3 className="comu-coluna-topo">
+                <span>
+                  {coluna.nome} <span>{daColuna.length}</span>
+                </span>
+                {coluna.id === 'afazer' && (
+                  <button
+                    type="button"
+                    className="comu-icone-acao comu-icone-pequeno"
+                    aria-label="Nova tarefa"
+                    title="Nova tarefa"
+                    onClick={(evento) =>
+                      setNova(evento.currentTarget.getBoundingClientRect())
+                    }
+                  >
+                    <span aria-hidden="true">＋</span>
+                  </button>
+                )}
               </h3>
-              <ul>
+              <ul className="comu-mini-lista">
                 {daColuna.map((cartao) => {
                   const cor = membroDe(cartao.responsaveis[0])?.cor ?? 'amarelo'
+                  const vence =
+                    cartao.prazo && coluna.id !== 'feito'
+                      ? quandoVence(cartao.prazo)
+                      : null
+                  const urgente = vence === 'atrasada' || vence === 'hoje'
 
                   return (
                     <li
                       key={cartao.id}
-                      className={`comu-postit materia-cor-${cor}${
+                      className={`comu-mini comu-mini-grande materia-cor-${cor}${
                         cartao.responsaveis.includes(eu) ? ' meu' : ''
-                      }`}
+                      }${urgente ? ' urgente' : ''}`}
+                      title={cartao.titulo}
                       draggable
                       onDragStart={(evento) =>
                         evento.dataTransfer.setData('text/plain', cartao.id)
                       }
                     >
-                      <strong>{cartao.titulo}</strong>
-                      {cartao.prazo && (
-                        <span className="comu-prazo">
-                          📅 {dataCurta(cartao.prazo)}
-                        </span>
-                      )}
-                      <span className="comu-postit-rodape">
+                      <span className="comu-mini-titulo">{cartao.titulo}</span>
+                      <span className="comu-mini-pe">
                         <Avatares
                           ids={cartao.responsaveis}
                           membroDe={membroDe}
                         />
-                        <span className="comu-postit-acoes">
-                          {indice > 0 && (
-                            <button
-                              type="button"
-                              aria-label={`Voltar ${cartao.titulo} para ${COLUNAS[indice - 1].nome}`}
-                              onClick={() =>
-                                mover(cartao, COLUNAS[indice - 1].id)
-                              }
-                            >
-                              ←
-                            </button>
-                          )}
-                          {indice < COLUNAS.length - 1 && (
-                            <button
-                              type="button"
-                              aria-label={`Passar ${cartao.titulo} para ${COLUNAS[indice + 1].nome}`}
-                              onClick={() =>
-                                mover(cartao, COLUNAS[indice + 1].id)
-                              }
-                            >
-                              →
-                            </button>
-                          )}
+                        {cartao.prazo && (
+                          <span className="comu-mini-data">
+                            {new Date(cartao.prazo).toLocaleDateString(
+                              'pt-BR',
+                              { day: '2-digit', month: '2-digit' },
+                            )}
+                          </span>
+                        )}
+                      </span>
+                      <span className="comu-mini-acoes">
+                        {indice > 0 && (
                           <button
                             type="button"
-                            aria-label={`Apagar ${cartao.titulo}`}
+                            aria-label={`Voltar ${cartao.titulo} para ${COLUNAS[indice - 1].nome}`}
                             onClick={() =>
-                              mudar((atual) =>
-                                apagarItem(atual, 'cartoes', cartao.id),
-                              )
+                              mover(cartao, COLUNAS[indice - 1].id)
                             }
                           >
-                            ×
+                            ←
                           </button>
-                        </span>
+                        )}
+                        {indice < COLUNAS.length - 1 && (
+                          <button
+                            type="button"
+                            aria-label={`Passar ${cartao.titulo} para ${COLUNAS[indice + 1].nome}`}
+                            onClick={() =>
+                              mover(cartao, COLUNAS[indice + 1].id)
+                            }
+                          >
+                            →
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          aria-label={`Apagar ${cartao.titulo}`}
+                          onClick={() =>
+                            mudar((atual) =>
+                              apagarItem(atual, 'cartoes', cartao.id),
+                            )
+                          }
+                        >
+                          ×
+                        </button>
                       </span>
                     </li>
                   )
@@ -894,7 +861,113 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
           )
         })}
       </div>
+
+      {nova && (
+        <JanelaNaPagina
+          origem={nova}
+          largura={380}
+          rotulo="Nova tarefa"
+          className="comu-janela"
+          aoFechar={() => setNova(null)}
+        >
+          {(fechar) => (
+            <NovaTarefa
+              membros={membros}
+              eu={eu}
+              aoCancelar={() => fechar()}
+              aoAdicionar={(cartao) =>
+                fechar(() =>
+                  mudar((atual) =>
+                    guardarItem(atual, 'cartoes', {
+                      id: novoId(),
+                      coluna: 'afazer',
+                      autor: eu,
+                      ...cartao,
+                    }),
+                  ),
+                )
+              }
+            />
+          )}
+        </JanelaNaPagina>
+      )}
     </>
+  )
+}
+
+/** A janelinha de nova tarefa do quadro: o que é, até quando e quem faz. */
+function NovaTarefa({ membros, eu, aoAdicionar, aoCancelar }) {
+  const [titulo, setTitulo] = useState('')
+  const [responsaveis, setResponsaveis] = useState([eu])
+  const [prazo, setPrazo] = useState('')
+
+  function alternarResponsavel(id) {
+    setResponsaveis((atuais) =>
+      atuais.includes(id)
+        ? atuais.filter((outro) => outro !== id)
+        : [...atuais, id],
+    )
+  }
+
+  return (
+    <form
+      className="comu-form"
+      onSubmit={(evento) => {
+        evento.preventDefault()
+        if (!titulo.trim()) return
+        aoAdicionar({
+          titulo: titulo.trim(),
+          responsaveis,
+          prazo: prazo ? `${prazo}T23:59:00` : '',
+        })
+      }}
+    >
+      <h2>Nova tarefa</h2>
+      <label>
+        Tarefa
+        <input
+          type="text"
+          value={titulo}
+          maxLength={120}
+          autoFocus
+          placeholder="Ex.: fazer os slides"
+          onChange={(evento) => setTitulo(evento.target.value)}
+        />
+      </label>
+      <label>
+        Prazo (opcional)
+        <input
+          type="date"
+          value={prazo}
+          onChange={(evento) => setPrazo(evento.target.value)}
+        />
+      </label>
+      <fieldset className="comu-quem">
+        <legend>Quem faz</legend>
+        {membros.map((membro) => (
+          <label key={membro.id} className={`materia-cor-${membro.cor}`}>
+            <input
+              type="checkbox"
+              checked={responsaveis.includes(membro.id)}
+              onChange={() => alternarResponsavel(membro.id)}
+            />
+            {membro.nome}
+          </label>
+        ))}
+      </fieldset>
+      <div className="comu-form-botoes">
+        <button type="button" className="comu-botao" onClick={aoCancelar}>
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          className="comu-botao comu-botao-forte"
+          disabled={!titulo.trim()}
+        >
+          Adicionar
+        </button>
+      </div>
+    </form>
   )
 }
 

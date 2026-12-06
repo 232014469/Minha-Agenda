@@ -19,7 +19,7 @@ import { sincronizarGrupo } from './servidor'
 
 /**
  * Os grupos da Comunidade deste aparelho:
- * - a lista (`{ codigo, membroId, meuNome, materiaId? }`), que vai na sincronização
+ * - a lista (`{ codigo, membroId, meuNome, materiaId?, dono? }`), que vai na sincronização
  *   pessoal (assim os grupos aparecem nos outros aparelhos da pessoa);
  * - uma cópia de cada grupo, guardada só aqui, para abrir rápido e sem
  *   internet. A cópia anda com o servidor a cada mudança e de tempos em
@@ -49,6 +49,7 @@ function lerLista() {
       .map((item) => ({
         ...item,
         materiaId: typeof item.materiaId === 'string' ? item.materiaId : null,
+        ...(typeof item.dono === 'boolean' ? { dono: item.dono } : {}),
       }))
   } catch {
     return []
@@ -173,7 +174,7 @@ export async function criarNovoGrupo(nomeDoGrupo, meuNome, materiaId = null) {
   guardarCopia(codigo, grupo)
   guardarLista([
     ...estado.lista,
-    { codigo, membroId, meuNome: meuNome.trim(), materiaId },
+    { codigo, membroId, meuNome: meuNome.trim(), materiaId, dono: true },
   ])
   await sincronizar(codigo)
 
@@ -202,7 +203,7 @@ export async function entrarComCodigo(texto, meuNome, materiaId = null) {
   guardarCopia(codigo, entrarNoGrupo(grupo, { id: membroId, nome: meuNome }))
   guardarLista([
     ...estado.lista,
-    { codigo, membroId, meuNome: meuNome.trim(), materiaId },
+    { codigo, membroId, meuNome: meuNome.trim(), materiaId, dono: false },
   ])
   await sincronizar(codigo)
 }
@@ -252,6 +253,13 @@ function assinar(ouvinte) {
 
   return () => ouvintes.delete(ouvinte)
 }
+
+/**
+ * Quem criou o grupo (só essa pessoa vê o código de entrada). Grupos antigos,
+ * de antes de guardar isso: quem criou é o primeiro membro.
+ */
+export const souDono = (item) =>
+  item.dono ?? item.grupo.membros[0]?.id === item.membroId
 
 /** Os grupos daqui: `[{ codigo, membroId, meuNome, grupo, situacao }]`. */
 export function useMeusGrupos() {
