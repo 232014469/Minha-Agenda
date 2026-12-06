@@ -154,6 +154,7 @@ export function validarGrupo(bruto) {
           (id) => typeof id === 'string',
         ),
         inicio: dia(cartao.inicio),
+        ...(cartao.marco && { marco: true }),
         depende: lista(cartao.depende)
           .filter((id) => typeof id === 'string' && id !== cartao.id)
           .slice(0, 20),

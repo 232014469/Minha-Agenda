@@ -82,7 +82,9 @@ export function montarGantt({
       const daSprint = comSprint.find(
         ({ de, ate: fim }) => ate >= de && ate <= fim,
       )
-      let de = diaDe(cartao.inicio) ?? daSprint?.de ?? ate
+      let de = cartao.marco
+        ? ate
+        : (diaDe(cartao.inicio) ?? daSprint?.de ?? ate)
 
       if (de > ate) de = ate
 
@@ -90,7 +92,8 @@ export function montarGantt({
         cartao,
         de,
         ate,
-        marco: diasEntre(de, ate) === 0 && !cartao.inicio,
+        marco:
+          Boolean(cartao.marco) || (diasEntre(de, ate) === 0 && !cartao.inicio),
         sprintId: daSprint?.sprint.id ?? null,
       }
     })

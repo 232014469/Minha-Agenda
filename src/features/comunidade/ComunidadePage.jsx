@@ -656,6 +656,7 @@ function Grupo({ item }) {
         {aba === 'gantt' && (
           <GanttDoGrupo
             grupo={grupo}
+            eu={membroId}
             membros={membros}
             membroDe={membroDe}
             mudar={mudar}

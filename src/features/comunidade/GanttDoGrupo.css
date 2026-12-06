@@ -402,3 +402,93 @@ button.gantt-nome-texto:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Adicionar pelo Gantt (como no rodapé dos gráficos de Gantt) */
+.gantt-adicionar {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  grid-column: 1 / span 1;
+  align-items: center;
+  gap: 6px;
+  min-width: max-content;
+  padding: 6px 10px;
+}
+
+.gantt-adicionar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  background: var(--cor-menu);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gantt-adicionar button::before {
+  content: '＋';
+  color: var(--cor-texto-suave);
+}
+
+.gantt-adicionar button:hover,
+.gantt-adicionar button:focus-visible {
+  border-color: var(--tema-escuro);
+  background: color-mix(in srgb, var(--tema) 22%, var(--cor-papel));
+}
+
+.gantt-icone-tarefa,
+.gantt-icone-sprint {
+  width: 14px;
+  height: 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tema) 80%, var(--cor-papel));
+}
+
+.gantt-icone-sprint {
+  height: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-texto) 35%, var(--cor-papel));
+}
+
+.gantt-icone-marco {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--cor-alerta);
+  transform: rotate(45deg);
+}
+
+/* ＋ de nova tarefa na linha da sprint */
+.gantt-mais {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tema) 30%, var(--cor-papel));
+  color: var(--tema-escuro);
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.gantt-nome-sprint:hover .gantt-mais,
+.gantt-mais:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .gantt-mais {
+    opacity: 1;
+  }
+}

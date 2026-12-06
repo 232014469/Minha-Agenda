@@ -31,7 +31,7 @@ const curta = (texto) =>
  * de resumo, com quanto já foi feito, e embaixo dela as tarefas do quadro
  * com prazo; do grupo todo ou de um integrante.
  */
-export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
+export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   const [filtro, setFiltro] = useState(null)
   const [fechados, setFechados] = useState(() => new Set())
   const [janela, setJanela] = useState(null)
@@ -77,6 +77,15 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
     ]
   })
   const fimDasLinhas = 3 + Math.max(linhas.length, 1)
+  const novaTarefa = (extra) => ({
+    id: null,
+    titulo: '',
+    responsaveis: [filtro ?? eu],
+    inicio: '',
+    prazo: '',
+    depende: [],
+    ...extra,
+  })
   const quadro = useRef(null)
   const todas = vivos(grupo.cartoes)
 
@@ -104,13 +113,6 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className="comu-botao"
-          onClick={abrir('sprint', { id: null, ...proximaSprint(sprints) })}
-        >
-          ＋ Sprint
-        </button>
       </div>
 
       <div className="gantt-rolagem">
@@ -230,6 +232,23 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
                   ) : (
                     <span className="gantt-nome-texto">{nome}</span>
                   )}
+                  {bloco.sprint && (
+                    <button
+                      type="button"
+                      className="gantt-mais"
+                      aria-label={`Nova tarefa em ${nome}`}
+                      title={`Nova tarefa em ${nome}`}
+                      onClick={abrir(
+                        'tarefa',
+                        novaTarefa({
+                          inicio: bloco.sprint.inicio,
+                          prazo: `${bloco.sprint.fim}T23:59:00`,
+                        }),
+                      )}
+                    >
+                      ＋
+                    </button>
+                  )}
                 </div>,
                 bloco.sprint && (
                   <button
@@ -301,6 +320,41 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
             ]
           })}
 
+          <div
+            className="gantt-adicionar"
+            style={{ gridRow: fimDasLinhas }}
+            role="group"
+            aria-label="Adicionar"
+          >
+            <button
+              type="button"
+              title="Nova tarefa (vai para o A fazer do Quadro)"
+              onClick={abrir('tarefa', novaTarefa())}
+            >
+              <span className="gantt-icone-tarefa" aria-hidden="true" />
+              Tarefa
+            </button>
+            <button
+              type="button"
+              title="Novo marco: só a data de entrega"
+              onClick={abrir('tarefa', novaTarefa({ marco: true }))}
+            >
+              <span className="gantt-icone-marco" aria-hidden="true" />
+              Marco
+            </button>
+            <button
+              type="button"
+              title="Nova sprint"
+              onClick={abrir('sprint', {
+                id: null,
+                ...proximaSprint(sprints),
+              })}
+            >
+              <span className="gantt-icone-sprint" aria-hidden="true" />
+              Sprint
+            </button>
+          </div>
+
           {linhas.length === 0 && (
             <p
               className="comu-nota gantt-vazio"
@@ -308,7 +362,7 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
             >
               {filtro
                 ? 'Nenhuma tarefa com prazo para essa pessoa.'
-                : 'Crie as sprints (＋ Sprint) e ponha prazos nas tarefas do Quadro: elas aparecem aqui, dentro da sprint do prazo.'}
+                : 'Crie as sprints e as tarefas aqui embaixo (ou ponha prazos nas tarefas do Quadro): cada tarefa aparece dentro da sprint do prazo.'}
             </p>
           )}
         </div>
@@ -317,7 +371,8 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
       <p className="comu-nota">
         Cada tarefa vai do início dela até o prazo; sem início, começa junto com
         a sprint (◆ = só a data de entrega). Clique numa tarefa para mudar as
-        datas, ou numa sprint para mudar o tamanho dela.
+        datas, ou numa sprint para mudar o tamanho dela. Tarefas criadas aqui
+        entram no A fazer do Quadro.
         {gantt.semData > 0 &&
           ` ${gantt.semData} ${gantt.semData === 1 ? 'tarefa sem prazo não aparece' : 'tarefas sem prazo não aparecem'}.`}
       </p>
@@ -326,7 +381,7 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
         <JanelaNaPagina
           origem={janela.origem}
           largura={380}
-          rotulo={janela.tipo === 'sprint' ? 'Sprint' : 'Datas da tarefa'}
+          rotulo={janela.tipo === 'sprint' ? 'Sprint' : 'Tarefa'}
           className="comu-janela"
           aoFechar={() => setJanela(null)}
         >
@@ -357,21 +412,31 @@ export default function GanttDoGrupo({ grupo, membros, membroDe, mudar }) {
                 }
               />
             ) : (
-              <DatasDaTarefa
+              <TarefaDoGantt
                 cartao={janela.item}
+                membros={membros}
                 outras={todas.filter(
                   (outra) =>
                     outra.id !== janela.item.id &&
-                    !dependentesDe(janela.item.id, todas).has(outra.id),
+                    (!janela.item.id ||
+                      !dependentesDe(janela.item.id, todas).has(outra.id)),
                 )}
                 aoCancelar={() => fechar()}
-                aoSalvar={(datas) =>
+                aoSalvar={(dados) =>
                   fechar(() =>
                     mudar((atual) =>
-                      guardarItem(atual, 'cartoes', {
-                        ...janela.item,
-                        ...datas,
-                      }),
+                      guardarItem(
+                        atual,
+                        'cartoes',
+                        janela.item.id
+                          ? { ...janela.item, ...dados }
+                          : {
+                              id: novoId(),
+                              coluna: 'afazer',
+                              autor: eu,
+                              ...dados,
+                            },
+                      ),
                     ),
                   )
                 }
@@ -472,43 +537,78 @@ function EditarSprint({ sprint, aoSalvar, aoCancelar, aoApagar }) {
   )
 }
 
-/** As datas de uma tarefa no Gantt: quando começa e o prazo. */
-function DatasDaTarefa({ cartao, outras, aoSalvar, aoCancelar }) {
+/**
+ * Criar ou mudar uma tarefa pelo Gantt: o que é, quem faz, as datas (ou só
+ * a entrega, num marco) e de quais outras ela depende. Tarefa nova entra no
+ * A fazer do Quadro.
+ */
+function TarefaDoGantt({ cartao, membros, outras, aoSalvar, aoCancelar }) {
+  const [titulo, setTitulo] = useState(cartao.titulo ?? '')
+  const [responsaveis, setResponsaveis] = useState(cartao.responsaveis ?? [])
+  const [marco, setMarco] = useState(Boolean(cartao.marco))
   const [inicio, setInicio] = useState(cartao.inicio ?? '')
+  const [prazo, setPrazo] = useState((cartao.prazo ?? '').slice(0, 10))
   const [depende, setDepende] = useState(cartao.depende ?? [])
-  const [prazo, setPrazo] = useState(cartao.prazo.slice(0, 10))
-  const invalida = inicio && prazo && inicio > prazo
+  const nova = !cartao.id
+  const invalida = !marco && inicio && prazo && inicio > prazo
+  const podeSalvar = titulo.trim() && prazo && !invalida
+  const alternar = (lista, id) =>
+    lista.includes(id) ? lista.filter((outro) => outro !== id) : [...lista, id]
 
   return (
     <form
       className="comu-form"
       onSubmit={(evento) => {
         evento.preventDefault()
-        if (invalida) return
+        if (!podeSalvar) return
         aoSalvar({
-          inicio,
+          titulo: titulo.trim(),
+          responsaveis,
+          marco,
+          inicio: marco ? '' : inicio,
+          prazo: `${prazo}T${(cartao.prazo ?? '').slice(11) || '23:59:00'}`,
           depende: depende.filter((id) =>
             outras.some((outra) => outra.id === id),
           ),
-          prazo: prazo
-            ? `${prazo}T${cartao.prazo.slice(11) || '23:59:00'}`
-            : '',
         })
       }}
     >
-      <h2>{cartao.titulo}</h2>
+      <h2>{nova ? (marco ? 'Novo marco' : 'Nova tarefa') : 'Tarefa'}</h2>
+      <label>
+        {marco ? 'Marco' : 'Tarefa'}
+        <input
+          type="text"
+          value={titulo}
+          maxLength={120}
+          autoFocus={nova}
+          placeholder={
+            marco ? 'Ex.: entrega do relatório' : 'Ex.: fazer os slides'
+          }
+          onChange={(evento) => setTitulo(evento.target.value)}
+        />
+      </label>
+      <label className="comu-marcar">
+        <input
+          type="checkbox"
+          checked={marco}
+          onChange={(evento) => setMarco(evento.target.checked)}
+        />
+        Marco (só a data de entrega, ◆)
+      </label>
       <div className="gantt-datas">
+        {!marco && (
+          <label>
+            Começa
+            <input
+              type="date"
+              value={inicio}
+              max={prazo || undefined}
+              onChange={(evento) => setInicio(evento.target.value)}
+            />
+          </label>
+        )}
         <label>
-          Começa (opcional)
-          <input
-            type="date"
-            value={inicio}
-            max={prazo || undefined}
-            onChange={(evento) => setInicio(evento.target.value)}
-          />
-        </label>
-        <label>
-          Prazo
+          {marco ? 'Data' : 'Prazo'}
           <input
             type="date"
             value={prazo}
@@ -516,6 +616,26 @@ function DatasDaTarefa({ cartao, outras, aoSalvar, aoCancelar }) {
           />
         </label>
       </div>
+      {invalida && (
+        <p className="comu-nota comu-erro" role="alert">
+          O começo tem que ser antes do prazo.
+        </p>
+      )}
+      <fieldset className="comu-quem">
+        <legend>Quem faz</legend>
+        {membros.map((membro) => (
+          <label key={membro.id} className={`materia-cor-${membro.cor}`}>
+            <input
+              type="checkbox"
+              checked={responsaveis.includes(membro.id)}
+              onChange={() =>
+                setResponsaveis((atuais) => alternar(atuais, membro.id))
+              }
+            />
+            {membro.nome}
+          </label>
+        ))}
+      </fieldset>
       {outras.length > 0 && (
         <fieldset className="gantt-depende">
           <legend>Depende de (vem antes)</legend>
@@ -525,22 +645,13 @@ function DatasDaTarefa({ cartao, outras, aoSalvar, aoCancelar }) {
                 type="checkbox"
                 checked={depende.includes(outra.id)}
                 onChange={() =>
-                  setDepende((atuais) =>
-                    atuais.includes(outra.id)
-                      ? atuais.filter((id) => id !== outra.id)
-                      : [...atuais, outra.id],
-                  )
+                  setDepende((atuais) => alternar(atuais, outra.id))
                 }
               />
               <span>{outra.titulo}</span>
             </label>
           ))}
         </fieldset>
-      )}
-      {invalida && (
-        <p className="comu-nota comu-erro" role="alert">
-          O começo tem que ser antes do prazo.
-        </p>
       )}
       <div className="comu-form-botoes">
         <button type="button" className="comu-botao" onClick={aoCancelar}>
@@ -549,9 +660,9 @@ function DatasDaTarefa({ cartao, outras, aoSalvar, aoCancelar }) {
         <button
           type="submit"
           className="comu-botao comu-botao-forte"
-          disabled={Boolean(invalida)}
+          disabled={!podeSalvar}
         >
-          Salvar
+          {nova ? 'Adicionar' : 'Salvar'}
         </button>
       </div>
     </form>
