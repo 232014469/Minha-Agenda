@@ -402,8 +402,7 @@
   font-size: 0.72rem;
 }
 
-.comu-coluna ul,
-.comu-recados {
+.comu-coluna ul {
   display: grid;
   gap: 12px;
   margin: 0;
@@ -412,8 +411,7 @@
 }
 
 /* Post-it (mesmo jeito dos da página Post it: fita, canto dobrado, torto) */
-.comu-postit,
-.comu-recado {
+.comu-postit {
   position: relative;
   display: grid;
   gap: 6px;
@@ -431,13 +429,11 @@
   cursor: grab;
 }
 
-.comu-postit:nth-child(even),
-.comu-recado:nth-child(even) {
+.comu-postit:nth-child(even) {
   transform: rotate(0.8deg);
 }
 
-.comu-postit::before,
-.comu-recado::before {
+.comu-postit::before {
   position: absolute;
   top: -5px;
   left: 50%;
@@ -500,70 +496,6 @@
 
 .comu-postit-acoes button:hover {
   background: rgb(var(--vidro) / 0.9);
-}
-
-/* Recados: um mural de bilhetes */
-.comu-recados {
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-}
-
-.comu-recado {
-  cursor: default;
-}
-
-.comu-recado p {
-  margin: 0;
-  white-space: pre-wrap;
-}
-
-.comu-recado.fixado {
-  outline: 2px solid var(--painel-destaque);
-  outline-offset: 2px;
-}
-
-.comu-alfinete {
-  position: absolute;
-  top: -10px;
-  right: 6px;
-}
-
-/* Prazos */
-.comu-prazos {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.comu-prazos li {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border: 1px solid var(--cor-borda);
-  border-left: 4px solid var(--tema);
-  border-radius: 10px;
-}
-
-.comu-prazos li.passou {
-  opacity: 0.55;
-}
-
-.comu-prazos span {
-  display: grid;
-}
-
-.comu-prazos small,
-.comu-prazo-data small {
-  color: var(--cor-texto-suave);
-  font-size: 0.72rem;
-}
-
-.comu-prazo-data {
-  font-size: 0.82rem;
-  font-weight: 700;
 }
 
 /* Chat */
@@ -672,14 +604,6 @@
   .comu-form-linha,
   .comu-form-linha:has(input[type='time']) {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .comu-prazos li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .comu-prazo-data {
-    grid-column: 1 / -1;
   }
 }
 
@@ -1049,4 +973,79 @@
 .comu-mini.meu {
   outline: 2px solid var(--painel-destaque);
   outline-offset: 2px;
+}
+
+/* Conversa: os recados fixados em cima do chat */
+.comu-mural {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px 14px;
+  border: 1px dashed var(--cor-borda-forte);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cor-menu) 60%, transparent);
+}
+
+.comu-mural h3 {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.comu-mural .comu-mini-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 5.75rem);
+  gap: 12px 10px;
+  margin: 0;
+  padding: 6px 2px 2px;
+  list-style: none;
+}
+
+.comu-recado-mini {
+  cursor: default;
+}
+
+.comu-recado-mini .comu-mini-titulo {
+  font-weight: 600;
+}
+
+.comu-recado-mini small {
+  overflow: hidden;
+  color: var(--painel-destaque);
+  font-size: 0.56rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.comu-mensagem-pe {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.comu-fixar {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.7rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.comu-mensagem:hover .comu-fixar,
+.comu-fixar:focus-visible,
+.comu-mensagem.fixada .comu-fixar {
+  opacity: 1;
+}
+
+.comu-mensagem.fixada {
+  outline: 1px dashed var(--painel-destaque);
+  outline-offset: 1px;
+}
+
+@media (hover: none) {
+  .comu-fixar {
+    opacity: 0.6;
+  }
 }

@@ -5,8 +5,8 @@ import { vivos } from './grupo'
 import { useMeusGrupos } from './meusGrupos'
 
 /**
- * O que dos grupos vai para a Agenda: os prazos combinados (de todos) e as
- * tarefas do quadro com prazo que são minhas e ainda não foram feitas.
+ * O que dos grupos vai para a Agenda: as tarefas do quadro com prazo que são
+ * minhas e ainda não foram feitas.
  * Devolve um Map do dia ("AAAA-MM-DD") para
  * `[{ id, titulo, grupo, cor, tipo: 'prazo' | 'tarefa', data }]` (`cor`: a
  * da matéria ligada ao grupo, ou null).
@@ -30,15 +30,6 @@ export function compromissosDosGrupos(grupos, materias = []) {
         null)
       : null
 
-    for (const prazo of vivos(grupo.prazos)) {
-      por(prazo.data, {
-        id: `${codigo}-${prazo.id}`,
-        titulo: prazo.titulo,
-        grupo: grupo.nome,
-        cor,
-        tipo: 'prazo',
-      })
-    }
     for (const cartao of vivos(grupo.cartoes)) {
       if (
         cartao.prazo &&

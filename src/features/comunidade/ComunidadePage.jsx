@@ -28,9 +28,7 @@ import './ComunidadePage.css'
 
 const ABAS = [
   { id: 'quadro', nome: 'Quadro' },
-  { id: 'prazos', nome: 'Prazos' },
-  { id: 'recados', nome: 'Recados' },
-  { id: 'chat', nome: 'Chat' },
+  { id: 'conversa', nome: 'Conversa' },
 ]
 
 const iniciais = (nome) =>
@@ -175,9 +173,15 @@ export default function ComunidadePage() {
                       cartao.coluna !== 'feito' &&
                       cartao.responsaveis.includes(item.membroId),
                   ).length
-                  const proximo = vivos(item.grupo.prazos)
-                    .filter((prazo) => new Date(prazo.data) >= agora)
-                    .sort((a, b) => a.data.localeCompare(b.data))[0]
+                  // A próxima tarefa do quadro com prazo (de qualquer um)
+                  const proximo = vivos(item.grupo.cartoes)
+                    .filter(
+                      (cartao) =>
+                        cartao.prazo &&
+                        cartao.coluna !== 'feito' &&
+                        new Date(cartao.prazo) >= agora,
+                    )
+                    .sort((a, b) => a.prazo.localeCompare(b.prazo))[0]
 
                   return (
                     <li key={item.codigo}>
@@ -209,7 +213,7 @@ export default function ComunidadePage() {
                         </small>
                         {proximo && (
                           <small>
-                            📅 {proximo.titulo} · {dataCurta(proximo.data)}
+                            📅 {proximo.titulo} · {dataCurta(proximo.prazo)}
                           </small>
                         )}
                         {item.situacao.erro && (
@@ -646,24 +650,13 @@ function Grupo({ item }) {
             mudar={mudar}
           />
         )}
-        {aba === 'prazos' && (
-          <Prazos
+        {aba === 'conversa' && (
+          <Conversa
             grupo={grupo}
             membroDe={membroDe}
             eu={membroId}
             mudar={mudar}
           />
-        )}
-        {aba === 'recados' && (
-          <Recados
-            grupo={grupo}
-            membroDe={membroDe}
-            eu={membroId}
-            mudar={mudar}
-          />
-        )}
-        {aba === 'chat' && (
-          <Chat grupo={grupo} membroDe={membroDe} eu={membroId} mudar={mudar} />
         )}
       </div>
 
@@ -971,208 +964,19 @@ function NovaTarefa({ membros, eu, aoAdicionar, aoCancelar }) {
   )
 }
 
-/** Prazos combinados: entram na Agenda de cada membro. */
-function Prazos({ grupo, membroDe, eu, mudar }) {
-  const [titulo, setTitulo] = useState('')
-  const [data, setData] = useState('')
-  const [horario, setHorario] = useState('23:59')
-  const prazos = vivos(grupo.prazos).sort((a, b) =>
-    a.data.localeCompare(b.data),
-  )
-  const agora = new Date()
-
-  function adicionar(evento) {
-    evento.preventDefault()
-    if (!titulo.trim() || !data) return
-    mudar((atual) =>
-      guardarItem(atual, 'prazos', {
-        id: novoId(),
-        titulo: titulo.trim(),
-        data: `${data}T${horario || '23:59'}:00`,
-        autor: eu,
-      }),
-    )
-    setTitulo('')
-    setData('')
-  }
-
-  return (
-    <>
-      <form className="comu-form comu-form-linha" onSubmit={adicionar}>
-        <input
-          type="text"
-          value={titulo}
-          maxLength={120}
-          placeholder="Ex.: Entrega final, reunião, apresentação"
-          aria-label="O que é"
-          onChange={(evento) => setTitulo(evento.target.value)}
-        />
-        <input
-          type="date"
-          value={data}
-          aria-label="Data"
-          onChange={(evento) => setData(evento.target.value)}
-        />
-        <input
-          type="time"
-          value={horario}
-          aria-label="Hora"
-          onChange={(evento) => setHorario(evento.target.value)}
-        />
-        <button
-          type="submit"
-          className="comu-botao comu-botao-forte"
-          disabled={!titulo.trim() || !data}
-        >
-          Adicionar
-        </button>
-      </form>
-      <p className="comu-nota">
-        Os prazos do grupo aparecem na Agenda de todo mundo, com 👥.
-      </p>
-      {prazos.length ? (
-        <ul className="comu-prazos">
-          {prazos.map((prazo) => {
-            const passou = new Date(prazo.data) < agora
-
-            return (
-              <li key={prazo.id} className={passou ? 'passou' : ''}>
-                <span className="comu-prazo-data">
-                  {dataCurta(prazo.data)}
-                  <small>{hora(prazo.data)}</small>
-                </span>
-                <span>
-                  <strong>{prazo.titulo}</strong>
-                  <small>por {membroDe(prazo.autor)?.nome ?? 'alguém'}</small>
-                </span>
-                <button
-                  type="button"
-                  className="comu-link"
-                  aria-label={`Apagar ${prazo.titulo}`}
-                  onClick={() =>
-                    mudar((atual) => apagarItem(atual, 'prazos', prazo.id))
-                  }
-                >
-                  ×
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <p className="comu-nota">Nenhum prazo combinado ainda.</p>
-      )}
-    </>
-  )
-}
-
-/** Mural de recados: avisos que ficam à vista (os fixados primeiro). */
-function Recados({ grupo, membroDe, eu, mudar }) {
-  const [texto, setTexto] = useState('')
-  const recados = vivos(grupo.recados).sort(
-    (a, b) => b.fixado - a.fixado || b.alteradoEm - a.alteradoEm,
-  )
-
-  function adicionar(evento) {
-    evento.preventDefault()
-    if (!texto.trim()) return
-    mudar((atual) =>
-      guardarItem(atual, 'recados', {
-        id: novoId(),
-        texto: texto.trim(),
-        autor: eu,
-        fixado: false,
-      }),
-    )
-    setTexto('')
-  }
-
-  return (
-    <>
-      <form className="comu-form comu-form-linha" onSubmit={adicionar}>
-        <textarea
-          value={texto}
-          maxLength={500}
-          rows={2}
-          placeholder="Deixe um recado para o grupo"
-          aria-label="Recado"
-          onChange={(evento) => setTexto(evento.target.value)}
-        />
-        <button
-          type="submit"
-          className="comu-botao comu-botao-forte"
-          disabled={!texto.trim()}
-        >
-          Pregar no mural
-        </button>
-      </form>
-      {recados.length ? (
-        <ul className="comu-recados">
-          {recados.map((recado) => {
-            const autor = membroDe(recado.autor)
-
-            return (
-              <li
-                key={recado.id}
-                className={`comu-recado materia-cor-${autor?.cor ?? 'amarelo'}${
-                  recado.fixado ? ' fixado' : ''
-                }`}
-              >
-                {recado.fixado && (
-                  <span className="comu-alfinete" aria-label="Fixado">
-                    📌
-                  </span>
-                )}
-                <p>{recado.texto}</p>
-                <span className="comu-postit-rodape">
-                  <small>
-                    {autor?.nome ?? 'Alguém'} · {dataCurta(recado.alteradoEm)}
-                  </small>
-                  <span className="comu-postit-acoes">
-                    <button
-                      type="button"
-                      aria-label={recado.fixado ? 'Desafixar' : 'Fixar no alto'}
-                      onClick={() =>
-                        mudar((atual) =>
-                          guardarItem(atual, 'recados', {
-                            ...recado,
-                            fixado: !recado.fixado,
-                          }),
-                        )
-                      }
-                    >
-                      📌
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Apagar recado"
-                      onClick={() =>
-                        mudar((atual) =>
-                          apagarItem(atual, 'recados', recado.id),
-                        )
-                      }
-                    >
-                      ×
-                    </button>
-                  </span>
-                </span>
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <p className="comu-nota">Nenhum recado no mural.</p>
-      )}
-    </>
-  )
-}
-
-/** Chat do grupo: as últimas mensagens, a mais nova embaixo. */
-function Chat({ grupo, membroDe, eu, mudar }) {
+/**
+ * Conversa do grupo: o chat, com os recados fixados em cima. Qualquer
+ * mensagem pode ser fixada (📌) e vira um post-it no mural.
+ */
+function Conversa({ grupo, membroDe, eu, mudar }) {
   const [texto, setTexto] = useState('')
   const fim = useRef(null)
   const mensagens = [...grupo.mensagens].sort((a, b) => a.em - b.em)
   const ultima = mensagens.at(-1)?.id
+  const recados = vivos(grupo.recados).sort(
+    (a, b) => b.alteradoEm - a.alteradoEm,
+  )
+  const fixadas = new Set(recados.map((recado) => recado.id))
 
   useEffect(() => {
     fim.current?.scrollIntoView?.({ block: 'nearest' })
@@ -1185,8 +989,53 @@ function Chat({ grupo, membroDe, eu, mudar }) {
     setTexto('')
   }
 
+  function fixar(mensagem) {
+    mudar((atual) =>
+      guardarItem(atual, 'recados', {
+        id: `m-${mensagem.id}`,
+        texto: mensagem.texto,
+        autor: mensagem.autor,
+        fixado: true,
+      }),
+    )
+  }
+
+  const desafixar = (id) => mudar((atual) => apagarItem(atual, 'recados', id))
+
   return (
     <div className="comu-chat">
+      {recados.length > 0 && (
+        <section className="comu-mural" aria-label="Recados fixados">
+          <h3>📌 Fixados</h3>
+          <ul className="comu-mini-lista">
+            {recados.map((recado) => {
+              const autor = membroDe(recado.autor)
+
+              return (
+                <li
+                  key={recado.id}
+                  className={`comu-mini comu-mini-grande comu-recado-mini materia-cor-${autor?.cor ?? 'amarelo'}`}
+                  title={recado.texto}
+                >
+                  <span className="comu-mini-titulo">{recado.texto}</span>
+                  <span className="comu-mini-pe">
+                    <small>{autor?.nome ?? 'Alguém'}</small>
+                  </span>
+                  <span className="comu-mini-acoes">
+                    <button
+                      type="button"
+                      aria-label={`Desafixar “${recado.texto}”`}
+                      onClick={() => desafixar(recado.id)}
+                    >
+                      ×
+                    </button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
       <ol className="comu-mensagens" aria-label="Mensagens" aria-live="polite">
         {mensagens.length === 0 && (
           <li className="comu-nota">Nenhuma mensagem ainda. Diga oi! 👋</li>
@@ -1195,13 +1044,14 @@ function Chat({ grupo, membroDe, eu, mudar }) {
           const autor = membroDe(mensagem.autor)
           const minha = mensagem.autor === eu
           const seguida = mensagens[indice - 1]?.autor === mensagem.autor
+          const fixada = fixadas.has(`m-${mensagem.id}`)
 
           return (
             <li
               key={mensagem.id}
               className={`comu-mensagem materia-cor-${autor?.cor ?? 'cinza'}${
                 minha ? ' minha' : ''
-              }${seguida ? ' seguida' : ''}`}
+              }${seguida ? ' seguida' : ''}${fixada ? ' fixada' : ''}`}
             >
               {!minha && !seguida && (
                 <span className="comu-mensagem-autor">
@@ -1209,7 +1059,23 @@ function Chat({ grupo, membroDe, eu, mudar }) {
                 </span>
               )}
               <p>{mensagem.texto}</p>
-              <time>{hora(mensagem.em)}</time>
+              <span className="comu-mensagem-pe">
+                <button
+                  type="button"
+                  className="comu-fixar"
+                  aria-pressed={fixada}
+                  aria-label={
+                    fixada ? 'Desafixar mensagem' : 'Fixar como recado'
+                  }
+                  title={fixada ? 'Desafixar' : 'Fixar como recado'}
+                  onClick={() =>
+                    fixada ? desafixar(`m-${mensagem.id}`) : fixar(mensagem)
+                  }
+                >
+                  📌
+                </button>
+                <time>{hora(mensagem.em)}</time>
+              </span>
             </li>
           )
         })}
@@ -1234,6 +1100,7 @@ function Chat({ grupo, membroDe, eu, mudar }) {
       </form>
       <p className="comu-nota">
         As mensagens chegam a cada poucos segundos enquanto o grupo está aberto.
+        Passe o mouse numa mensagem e toque no 📌 para fixar como recado.
       </p>
     </div>
   )

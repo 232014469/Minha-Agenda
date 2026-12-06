@@ -90,7 +90,7 @@ export function passosDoTutorial(cantinho = 'gatinho') {
       alvo: '.layout-links a[href$="comunidade"]',
       titulo: 'Comunidade',
       texto:
-        'Para trabalhos em grupo: crie um grupo e mande o código para a turma. Lá tem quadro de post-its com quem faz o quê, prazos (que entram na Agenda de todos), recados e chat.',
+        'Para trabalhos em grupo: crie um grupo e mande o código para a turma. Lá tem um quadro de post-its com quem faz o quê (suas tarefas com prazo entram na Agenda) e a conversa do grupo, com recados fixados.',
     },
     {
       alvo: '.semana',
