@@ -925,3 +925,20 @@ button.gantt-nome-texto:hover {
   color: var(--cor-texto-suave);
   content: '·';
 }
+
+/* Ligação principal → subtarefa (atrás das barras) */
+.gantt-ligacoes {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.gantt-ligacoes path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--cor-texto) 35%, transparent);
+  stroke-width: 1.5;
+}

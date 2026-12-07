@@ -215,6 +215,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     return faixas.map((faixa, indice) => ({
       tipo: 'faixa',
       id: `faixa-${principal.cartao.id}-${indice}`,
+      principal: principal.cartao.id,
       tarefas: faixa.map((sub) => subArrastada(sub, principal)),
     }))
   }
@@ -629,6 +630,15 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
               )
               .join(',')}`}
             setas={setasDoGantt(linhas.flatMap(tarefasDaLinha))}
+            // Cada subtarefa presa à principal por uma linha reta
+            ligacoes={linhas
+              .filter((linha) => linha.tipo === 'faixa')
+              .flatMap((linha) =>
+                linha.tarefas.map((tarefa) => ({
+                  de: linha.principal,
+                  para: tarefa.cartao.id,
+                })),
+              )}
           />
           {/* Fundo: fins de semana, divisa dos meses e hoje */}
           {dias.map((data, indice) =>
@@ -1117,6 +1127,8 @@ export function TarefaDoGantt({
   outras,
   principais = [],
   prazoObrigatorio = true,
+  // No Quadro as dependências não aparecem (ficam só no Gantt)
+  comDependencias = true,
   aoSalvar,
   aoCancelar,
   aoApagar,
@@ -1127,6 +1139,7 @@ export function TarefaDoGantt({
   const [inicio, setInicio] = useState(cartao.inicio ?? '')
   const [prazo, setPrazo] = useState((cartao.prazo ?? '').slice(0, 10))
   const [depende, setDepende] = useState(cartao.depende ?? [])
+  const [descricao, setDescricao] = useState(cartao.descricao ?? '')
   const [pai, setPai] = useState(
     principais.some((outra) => outra.id === cartao.pai) ? cartao.pai : '',
   )
@@ -1167,6 +1180,7 @@ export function TarefaDoGantt({
             outras.some((outra) => outra.id === id),
           ),
           pai: pai || undefined,
+          descricao: descricao.trim() || undefined,
         })
       }}
     >
@@ -1293,7 +1307,18 @@ export function TarefaDoGantt({
           </label>
         ))}
       </fieldset>
-      {outras.length > 0 && (
+      <label>
+        Descrição
+        <textarea
+          className="comu-descricao"
+          value={descricao}
+          maxLength={2000}
+          rows={descricao ? 5 : 3}
+          placeholder="O que é para fazer, como saber que ficou pronto, links…"
+          onChange={(evento) => setDescricao(evento.target.value)}
+        />
+      </label>
+      {comDependencias && outras.length > 0 && (
         <fieldset className="gantt-depende">
           <legend>Depende de (vem antes)</legend>
           {outras.map((outra) => (
@@ -1399,15 +1424,21 @@ function caixaDaBarra(quadro, id) {
  * entram no começo dela. Se não há espaço entre as duas, a seta contorna
  * pelo vão entre as linhas.
  */
-function SetasDeDependencia({ quadro, setas, posicoes }) {
+function SetasDeDependencia({ quadro, setas, ligacoes = [], posicoes }) {
   const camada = useRef(null)
+  const camadaDasLigacoes = useRef(null)
   const chave = JSON.stringify(setas)
+  const chaveDasLigacoes = JSON.stringify(ligacoes)
 
   // Desenha direto no SVG (as posições só existem depois do layout) e
   // redesenha quando o quadro muda de tamanho ou uma barra muda de lugar
   useLayoutEffect(() => {
-    const elemento = quadro.current
+    // O quadro é o pai do SVG: o ref do quadro ainda não existe quando o
+    // Gantt acaba de aparecer (o efeito do filho roda antes), e aí as setas
+    // só surgiam depois de mexer em alguma barra
     const grupoDasSetas = camada.current
+    const elemento =
+      grupoDasSetas?.ownerSVGElement?.parentElement ?? quadro.current
 
     if (!elemento || !grupoDasSetas) return undefined
 
@@ -1467,6 +1498,33 @@ function SetasDeDependencia({ quadro, setas, posicoes }) {
       })
 
       grupoDasSetas.replaceChildren(...caminhos)
+
+      // Ligações principal → subtarefa: uma reta descendo da barra da
+      // principal até o começo da subtarefa (atrás das barras)
+      const retas = JSON.parse(chaveDasLigacoes).flatMap(({ de, para }) => {
+        const principal = caixaDaBarra(elemento, de)
+        const sub = caixaDaBarra(elemento, para)
+
+        if (!principal || !sub) return []
+
+        const x = Math.min(
+          Math.max(sub.left + 4, principal.left + 4),
+          principal.right - 4,
+        )
+        const reta = document.createElementNS(
+          'http://www.w3.org/2000/svg',
+          'path',
+        )
+
+        reta.setAttribute(
+          'd',
+          `M${x},${principal.top + principal.height} V${sub.top + sub.height / 2} H${Math.max(x, sub.left)}`,
+        )
+
+        return [reta]
+      })
+
+      camadaDasLigacoes.current?.replaceChildren(...retas)
     }
 
     desenhar()
@@ -1477,36 +1535,41 @@ function SetasDeDependencia({ quadro, setas, posicoes }) {
     observador.observe(elemento)
 
     return () => observador.disconnect()
-  }, [chave, posicoes, quadro])
+  }, [chave, chaveDasLigacoes, posicoes, quadro])
 
   return (
-    <svg className="gantt-setas" aria-hidden="true">
-      <defs>
-        <marker
-          id="gantt-ponta"
-          viewBox="0 0 8 8"
-          refX="7"
-          refY="4"
-          markerWidth="7"
-          markerHeight="7"
-          orient="auto"
-        >
-          <path d="M0,0 L8,4 L0,8 z" />
-        </marker>
-        <marker
-          id="gantt-ponta-alerta"
-          className="alerta"
-          viewBox="0 0 8 8"
-          refX="7"
-          refY="4"
-          markerWidth="7"
-          markerHeight="7"
-          orient="auto"
-        >
-          <path d="M0,0 L8,4 L0,8 z" />
-        </marker>
-      </defs>
-      <g ref={camada} />
-    </svg>
+    <>
+      <svg className="gantt-ligacoes" aria-hidden="true">
+        <g ref={camadaDasLigacoes} />
+      </svg>
+      <svg className="gantt-setas" aria-hidden="true">
+        <defs>
+          <marker
+            id="gantt-ponta"
+            viewBox="0 0 8 8"
+            refX="7"
+            refY="4"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
+          >
+            <path d="M0,0 L8,4 L0,8 z" />
+          </marker>
+          <marker
+            id="gantt-ponta-alerta"
+            className="alerta"
+            viewBox="0 0 8 8"
+            refX="7"
+            refY="4"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto"
+          >
+            <path d="M0,0 L8,4 L0,8 z" />
+          </marker>
+        </defs>
+        <g ref={camada} />
+      </svg>
+    </>
   )
 }
