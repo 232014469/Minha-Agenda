@@ -12,12 +12,6 @@ import {
   somarCreditos,
 } from './dadosFluxograma'
 import { lerHistorico, lerHistoricoGeral, nomeBonito } from './historico'
-import {
-  formatarIRA,
-  lerMencoesDoHistorico,
-  resumirHistorico,
-} from '../ira/ira'
-import { guardarResumoDoIRA } from '../ira/iraGuardado'
 import PrevisaoDoCurso from './PrevisaoDoCurso'
 import ProgressoNoCurso from './ProgressoNoCurso'
 import './Fluxograma.css'
@@ -101,16 +95,7 @@ function ImportarHistorico({ aoFechar }) {
     if (lido.doCurso) aplicarHistorico(lido.cursadas)
     if (geral) guardarProgressoCurso(geral)
 
-    // O IRA: só as somas ficam guardadas, não a menção de cada disciplina
-    const resumoDoIRA = resumirHistorico(lerMencoesDoHistorico(texto))
-
-    if (resumoDoIRA) guardarResumoDoIRA(resumoDoIRA)
-    setResultado({
-      ...lido,
-      geral,
-      novas: novas.length,
-      ira: resumoDoIRA ? resumoDoIRA.soma / resumoDoIRA.base : null,
-    })
+    setResultado({ ...lido, geral, novas: novas.length })
     setTexto('')
   }
 
@@ -120,8 +105,8 @@ function ImportarHistorico({ aoFechar }) {
       <p className="fluxo-ajuda">
         No SIGAA, emita o histórico (Ensino → Emitir Histórico), abra o PDF,
         selecione tudo (Cmd+A), copie (Cmd+C) e cole aqui. Só o curso, as
-        disciplinas, as horas e o total do IRA são guardados: nada de nome,
-        matrícula, CPF ou a menção de cada disciplina.
+        disciplinas e as horas são guardados: nada de nome, matrícula, CPF ou
+        notas.
       </p>
       <textarea
         id="fluxo-historico"
@@ -155,10 +140,6 @@ function ImportarHistorico({ aoFechar }) {
           {resultado.doCurso &&
             resultado.fora.length > 0 &&
             ` Fora do fluxograma (optativas e eletivas): ${resultado.fora.join(', ')}.`}
-          {(resultado.doCurso || resultado.geral) &&
-            (resultado.ira !== null
-              ? ` IRA calculado: ${formatarIRA(resultado.ira)}.`
-              : ' Não deu para ler as menções para o IRA: abra o PDF no navegador (Chrome, Safari...), copie tudo e cole de novo.')}
         </p>
       )}
     </form>

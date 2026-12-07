@@ -11,7 +11,6 @@ import {
   creditosDoFluxograma,
 } from '../faltas/faltas'
 import ImportarGrade from '../grade/ImportarGrade'
-import IraDoCurso from '../ira/IraDoCurso'
 import PlanoDeFormatura from '../plano/PlanoDeFormatura'
 import Fluxograma from './Fluxograma'
 import { lembrarMateriaNova, voarParaODashboard } from './vooDaMateria'
@@ -246,10 +245,7 @@ export default function NovaMateriaPage() {
         {vista === 'plano' ? (
           <PlanoDeFormatura aoCadastrar={cursar} />
         ) : (
-          <>
-            <IraDoCurso />
-            <Fluxograma aoCursar={cursar} />
-          </>
+          <Fluxograma aoCursar={cursar} />
         )}
       </div>
     </div>
