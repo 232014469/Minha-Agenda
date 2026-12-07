@@ -4,6 +4,7 @@ import {
   NOME_NO_HISTORICO,
 } from '../../config/curso'
 import { DISCIPLINAS } from './dadosFluxograma'
+import { lerLinhasDoHistorico } from './linhasDoHistorico'
 
 /** Situações do SIGAA: só as primeiras contam como cursada. */
 const CONTA_COMO_CURSADA = new Set(['APR', 'CUMP', 'DISP'])
@@ -63,6 +64,11 @@ export function lerHistorico(texto) {
   const doFluxograma = new Set(DISCIPLINAS.map((item) => item.id))
   const conteudo = limparTexto(texto)
   const { aprovados, usadosEmEquivalencia } = aprovadosDe(conteudo)
+
+  // As linhas lidas uma a uma (pegam também a página copiada em colunas)
+  for (const linha of lerLinhasDoHistorico(conteudo)) {
+    if (CONTA_COMO_CURSADA.has(linha.situacao)) aprovados.add(linha.codigo)
+  }
 
   const cursadas = new Set()
   const fora = []

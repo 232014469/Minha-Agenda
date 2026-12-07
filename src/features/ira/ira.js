@@ -1,4 +1,4 @@
-import { limparTexto, tabelaDeCursadas } from '../materias/historico'
+import { lerLinhasDoHistorico } from '../materias/linhasDoHistorico'
 
 /**
  * IRA da UnB (Resolução CEG nº 1/2020): média das menções, de 0 a 5,
@@ -14,67 +14,11 @@ export const MENCOES = Object.keys(PESO_DA_MENCAO)
 /** Situações com menção que entram no IRA (aprovado e reprovações). */
 const ENTRAM = new Set(['APR', 'REP', 'REPF', 'REPMF'])
 
-const PERIODO = /^(\d{4}\.\d|--)$/
-const CODIGO = /^[A-Z]{3}\d{4}$/
-const MARCAS = new Set(['#', '*', '&'])
-const SITUACOES = new Set([
-  'APR',
-  'REP',
-  'REPF',
-  'REPMF',
-  'TRANC',
-  'MATR',
-  'CUMP',
-  'DISP',
-  'CANC',
-])
-
 /**
  * As disciplinas do histórico com período, carga horária, menção e
  * situação: `[{ periodo, codigo, ch, mencao, situacao }]`.
- *
- * Cada disciplina começa com o período e o código e termina na situação;
- * no meio, o nome (e às vezes os professores, em outra linha). Logo antes
- * da situação vêm sempre CH, turma, frequência e menção:
- *   2022.2 CCA0015 CONTABILIDADE GERAL 1
- *   Dr. PROFESSOR (60h) 60 01 98,0 MM
- *   APR
  */
-export function lerMencoesDoHistorico(texto) {
-  const palavras = tabelaDeCursadas(limparTexto(texto))
-    .split(/\s+/)
-    .filter(Boolean)
-  const disciplinas = []
-  let atual = null
-
-  palavras.forEach((palavra, indice) => {
-    if (PERIODO.test(palavra)) {
-      let seguinte = indice + 1
-
-      while (MARCAS.has(palavras[seguinte])) seguinte += 1
-      if (CODIGO.test(palavras[seguinte] ?? '')) {
-        atual = { periodo: palavra, codigo: palavras[seguinte], inicio: indice }
-      }
-      return
-    }
-    if (!atual || !SITUACOES.has(palavra)) return
-
-    const meio = palavras.slice(atual.inicio, indice)
-    const mencao = meio.at(-1)
-    const ch = Number(meio.at(-4))
-
-    disciplinas.push({
-      periodo: atual.periodo,
-      codigo: atual.codigo,
-      ch: Number.isFinite(ch) ? ch : 0,
-      mencao: mencao in PESO_DA_MENCAO ? mencao : null,
-      situacao: palavra,
-    })
-    atual = null
-  })
-
-  return disciplinas
-}
+export const lerMencoesDoHistorico = lerLinhasDoHistorico
 
 /**
  * O peso de um período: o semestre do curso em que ele cai, contado a partir
