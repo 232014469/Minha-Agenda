@@ -1390,3 +1390,166 @@
 .comu-aviso-pendente {
   background: #e8731c;
 }
+
+/* Quadro por sprint: título com a sprint, setas e histórico */
+.comu-sprint-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-papel);
+}
+
+.comu-sprint-seta {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: 50%;
+  background: var(--cor-menu);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.comu-sprint-seta:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.comu-sprint-info {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.comu-sprint-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.comu-sprint-linha strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.15rem;
+}
+
+.comu-sprint-info small {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+}
+
+.comu-sprint-situacao {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--cor-menu);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.comu-sprint-situacao.atual {
+  background: var(--tema);
+  color: var(--tema-texto, #fff);
+}
+
+.comu-sprint-situacao.encerrada {
+  background: color-mix(in srgb, var(--cor-texto) 12%, var(--cor-papel));
+  color: var(--cor-texto-suave);
+}
+
+.comu-sprint-progresso {
+  display: block;
+  max-width: 320px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor-texto) 10%, var(--cor-papel));
+}
+
+.comu-sprint-progresso span {
+  display: block;
+  height: 100%;
+  background: var(--tema-escuro);
+}
+
+.comu-historico {
+  position: relative;
+  font-size: 0.75rem;
+}
+
+.comu-historico summary {
+  padding: 4px 10px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.comu-historico summary::-webkit-details-marker {
+  display: none;
+}
+
+.comu-historico ul {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 4px;
+  width: 280px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-papel);
+  box-shadow: 0 10px 24px rgb(var(--sombra) / 0.2);
+  list-style: none;
+}
+
+.comu-historico li button {
+  display: grid;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.comu-historico li button:hover {
+  background: var(--cor-menu);
+}
+
+.comu-historico small {
+  color: var(--cor-texto-suave);
+}
+
+.comu-sprint-aviso {
+  margin: 0;
+}
+
+/* Tarefa que não ficou pronta numa sprint anterior */
+.comu-veio {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgb(var(--vidro) / 0.6);
+  font-size: 0.5rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

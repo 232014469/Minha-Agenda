@@ -26,6 +26,11 @@ import {
   useMeusGrupos,
 } from './meusGrupos'
 import { dependentesDe } from './gantt'
+import {
+  resumoDaSprint,
+  sprintsEmOrdem,
+  tarefasDoQuadro,
+} from './sprintsDoQuadro'
 import GanttDoGrupo, { TarefaDoGantt } from './GanttDoGrupo'
 import Organograma from './Organograma'
 import { DisponibilidadeDoGrupo, MinhaDisponibilidade } from './Disponibilidade'
@@ -864,17 +869,162 @@ function Avatares({ ids, membroDe }) {
 function Quadro({ grupo, membros, membroDe, eu, mudar }) {
   const [janela, setJanela] = useState(null)
   const [alvo, setAlvo] = useState(null)
+  // Qual sprint está à mostra (undefined = segue a atual, que muda sozinha)
+  const [vendo, setVendo] = useState(undefined)
   const cartoes = vivos(grupo.cartoes)
+  const ordem = sprintsEmOrdem(vivos(grupo.sprints))
+  const comSprints = ordem.lista.length > 0
+  const posicoes = [
+    ...ordem.lista.map((_, posicao) => posicao),
+    ...(ordem.indiceAtual === null ? [null] : []),
+  ]
+  const sprintVista =
+    vendo !== undefined && posicoes.includes(vendo) ? vendo : ordem.indiceAtual
+  const itens = comSprints
+    ? tarefasDoQuadro(cartoes, ordem, sprintVista)
+    : cartoes.map((cartao) => ({ cartao }))
+  const veioDe = new Map(
+    itens.map(({ cartao, veioDe: origem }) => [cartao.id, origem]),
+  )
+  const doQuadro = itens.map(({ cartao }) => cartao)
+  const sprint = sprintVista === null ? null : ordem.lista[sprintVista]
 
   function mover(cartao, coluna) {
     mudar((atual) => guardarItem(atual, 'cartoes', { ...cartao, coluna }))
   }
 
+  const posicao = posicoes.indexOf(sprintVista)
+  const ir = (passo) => setVendo(posicoes[posicao + passo])
+  const resumo = comSprints ? resumoDaSprint(cartoes, ordem, sprintVista) : null
+  const curtaDe = (texto) =>
+    new Date(`${texto}T12:00:00`).toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+    })
+  const faltam = sprint
+    ? Math.round(
+        (sprint.ate - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000,
+      )
+    : 0
+  const encerradas = ordem.lista
+    .map((item, indice) => ({ item, indice }))
+    .filter(({ item }) => item.situacao === 'encerrada')
+    .reverse()
+
   return (
     <>
+      {comSprints ? (
+        <div className="comu-sprint-topo">
+          <button
+            type="button"
+            className="comu-sprint-seta"
+            aria-label="Sprint anterior"
+            disabled={posicao <= 0}
+            onClick={() => ir(-1)}
+          >
+            ‹
+          </button>
+          <div className="comu-sprint-info">
+            <span className="comu-sprint-linha">
+              <strong>
+                {sprint ? sprint.sprint.nome : 'Sem sprint ativa'}
+              </strong>
+              {sprint && (
+                <span className={`comu-sprint-situacao ${sprint.situacao}`}>
+                  {sprint.situacao === 'atual'
+                    ? 'Atual'
+                    : sprint.situacao === 'encerrada'
+                      ? 'Encerrada · histórico'
+                      : sprintVista === ordem.indiceAtual
+                        ? `Começa em ${curtaDe(sprint.sprint.inicio)}`
+                        : 'Próxima'}
+                </span>
+              )}
+            </span>
+            <small>
+              {sprint
+                ? `${curtaDe(sprint.sprint.inicio)} a ${curtaDe(sprint.sprint.fim)}${
+                    sprint.situacao === 'atual'
+                      ? faltam
+                        ? ` · faltam ${faltam} ${faltam === 1 ? 'dia' : 'dias'}`
+                        : ' · último dia'
+                      : ''
+                  }`
+                : 'Todas as sprints acabaram: crie a próxima no Gantt. Aqui fica o que não terminou e o que não tem data.'}
+            </small>
+            {resumo && resumo.total > 0 && (
+              <span
+                className="comu-sprint-progresso"
+                role="img"
+                aria-label={`${resumo.feitas} de ${resumo.total} feitas`}
+              >
+                <span
+                  style={{
+                    width: `${(resumo.feitas / resumo.total) * 100}%`,
+                  }}
+                />
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="comu-sprint-seta"
+            aria-label="Próxima sprint"
+            disabled={posicao >= posicoes.length - 1}
+            onClick={() => ir(1)}
+          >
+            ›
+          </button>
+          {sprintVista !== ordem.indiceAtual && (
+            <button
+              type="button"
+              className="comu-link"
+              onClick={() => setVendo(undefined)}
+            >
+              Voltar para a atual
+            </button>
+          )}
+          {encerradas.length > 0 && (
+            <details className="comu-historico">
+              <summary>Histórico ({encerradas.length})</summary>
+              <ul>
+                {encerradas.map(({ item, indice }) => {
+                  const dela = resumoDaSprint(cartoes, ordem, indice)
+
+                  return (
+                    <li key={item.sprint.id}>
+                      <button type="button" onClick={() => setVendo(indice)}>
+                        <strong>{item.sprint.nome}</strong>
+                        <small>
+                          {curtaDe(item.sprint.inicio)}–
+                          {curtaDe(item.sprint.fim)} · {dela.feitas} de{' '}
+                          {dela.total} feitas
+                          {dela.naoFeitas > 0 &&
+                            ` · ${dela.naoFeitas} passou para a seguinte`}
+                        </small>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </details>
+          )}
+        </div>
+      ) : (
+        <p className="comu-nota">
+          Crie as sprints no Gantt para o quadro se organizar por sprint: cada
+          uma tem o seu quadro e, quando acaba, a próxima começa sozinha.
+        </p>
+      )}
+      {sprint?.situacao === 'encerrada' && (
+        <p className="comu-nota comu-sprint-aviso">
+          Esta sprint já acabou e fica no histórico. O que não ficou pronto
+          passou para o quadro da sprint atual (com ↩).
+        </p>
+      )}
       <div className="comu-quadro">
         {COLUNAS.map((coluna, indice) => {
-          const daColuna = cartoes
+          const daColuna = doQuadro
             .filter((cartao) => cartao.coluna === coluna.id)
             .sort((a, b) => a.alteradoEm - b.alteradoEm)
 
@@ -903,7 +1053,7 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                 <span>
                   {coluna.nome} <span>{daColuna.length}</span>
                 </span>
-                {coluna.id === 'afazer' && (
+                {coluna.id === 'afazer' && sprint?.situacao !== 'encerrada' && (
                   <button
                     type="button"
                     className="comu-icone-acao comu-icone-pequeno"
@@ -916,7 +1066,10 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                           titulo: '',
                           responsaveis: [eu],
                           inicio: '',
-                          prazo: '',
+                          // No quadro de uma sprint, a tarefa já cai nela
+                          prazo: sprint?.sprint.fim
+                            ? `${sprint.sprint.fim}T23:59:00`
+                            : '',
                           depende: [],
                         },
                         origem: evento.currentTarget.getBoundingClientRect(),
@@ -961,6 +1114,14 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                           {cartao.titulo}
                         </span>
                       </button>
+                      {veioDe.get(cartao.id) && (
+                        <span
+                          className="comu-veio"
+                          title={`Não ficou pronta na ${veioDe.get(cartao.id)}`}
+                        >
+                          ↩ {veioDe.get(cartao.id)}
+                        </span>
+                      )}
                       <span className="comu-mini-pe">
                         <Avatares
                           ids={cartao.responsaveis}
