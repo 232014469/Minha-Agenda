@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import {
   dependentesDe,
@@ -104,7 +105,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     return primeiro && segundo
       ? segundo.getBoundingClientRect().left -
           primeiro.getBoundingClientRect().left
-      : 26
+      : 34
   }
 
   function salvarDatas(tarefa) {
@@ -147,6 +148,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   const rolagem = useRef(null)
   // null: encaixa na tela (cada dia com pelo menos 26 px); número: px por dia
   const [zoom, setZoom] = useState(null)
+  const [telaCheia, setTelaCheia] = useState(false)
   // O dia que estava sob o mouse (ou no meio) fica no mesmo lugar ao dar zoom
   const ancora = useRef(null)
   const zoomPelaRoda = useRef(null)
@@ -202,6 +204,21 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     ancora.current = null
     caixa.scrollLeft = ponto.nomes + ponto.dia * larguraDoDia() - ponto.x
   })
+
+  // Esc sai da tela cheia (se não houver uma janelinha aberta por cima)
+  useEffect(() => {
+    if (!telaCheia) return undefined
+
+    function tecla(evento) {
+      if (evento.key === 'Escape' && !document.querySelector('.janela-fundo')) {
+        setTelaCheia(false)
+      }
+    }
+
+    document.addEventListener('keydown', tecla)
+
+    return () => document.removeEventListener('keydown', tecla)
+  }, [telaCheia])
 
   // Ctrl (ou Cmd) + roda do mouse, ou pinça no trackpad: zoom contínuo
   useEffect(() => {
@@ -260,8 +277,8 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     )
   }
 
-  return (
-    <div className="gantt-area">
+  const cronograma = (
+    <div className={`gantt-area${telaCheia ? ' gantt-tela-cheia' : ''}`}>
       {trocaDeVista}
       <div className="gantt-barra-de-cima">
         <div className="gantt-filtro" role="group" aria-label="Mostrar">
@@ -295,7 +312,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             −
           </button>
           <span aria-live="polite">
-            {zoom ? `${Math.round((zoom / 26) * 100)}%` : 'auto'}
+            {zoom ? `${Math.round((zoom / 34) * 100)}%` : 'auto'}
           </span>
           <button
             type="button"
@@ -323,6 +340,19 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
               Normal
             </button>
           )}
+          <button
+            type="button"
+            className="gantt-zoom-texto"
+            aria-pressed={telaCheia}
+            title={
+              telaCheia
+                ? 'Sair da tela cheia (Esc)'
+                : 'Ver o Gantt na tela toda'
+            }
+            onClick={() => setTelaCheia((atual) => !atual)}
+          >
+            {telaCheia ? '✕ Sair' : '⛶ Tela cheia'}
+          </button>
         </div>
       </div>
 
@@ -751,6 +781,9 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
       )}
     </div>
   )
+
+  // Na tela cheia, sai do layout da página (por cima de tudo, até do menu)
+  return telaCheia ? createPortal(cronograma, document.body) : cronograma
 }
 
 /** Criar ou mudar uma sprint: nome, começo e fim (do tamanho que quiser). */

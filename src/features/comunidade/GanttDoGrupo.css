@@ -57,16 +57,16 @@
 .gantt {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(170px, 230px) repeat(
+  grid-template-columns: minmax(190px, 260px) repeat(
       var(--dias),
-      var(--dia, minmax(26px, 1fr))
+      var(--dia, minmax(34px, 1fr))
     );
-  grid-template-rows: 30px 40px;
-  grid-auto-rows: 32px;
+  grid-template-rows: 34px 44px;
+  grid-auto-rows: 40px;
   align-content: start;
-  min-width: calc(230px + var(--dias) * var(--dia, 26px));
+  min-width: calc(260px + var(--dias) * var(--dia, 34px));
   padding-bottom: 6px;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
 }
 
 /* Fundo */
@@ -225,7 +225,7 @@ button.gantt-nome-texto:hover {
 .gantt-resumo {
   z-index: 1;
   align-self: center;
-  height: 16px;
+  height: 18px;
   margin: 4px 2px 0;
   padding: 0 6px;
   border: 0;
@@ -255,7 +255,7 @@ button.gantt-nome-texto:hover {
 .gantt-tarefa {
   z-index: 1;
   align-self: center;
-  height: 18px;
+  height: 22px;
   margin: 0 2px;
   padding: 0 6px;
   border: 0;
@@ -288,8 +288,8 @@ button.gantt-nome-texto:hover {
 /* Marco: só a data de entrega */
 .gantt-tarefa.marco {
   justify-self: center;
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
   padding: 0;
   border-radius: 2px;
   transform: rotate(45deg);
@@ -658,4 +658,66 @@ button.gantt-nome-texto:hover {
 .gantt-compacto .gantt-tarefa:not(.marco)::before,
 .gantt-compacto .gantt-tarefa:not(.marco)::after {
   display: none;
+}
+
+/* Cabeçalho (meses e dias) preso no alto quando o cronograma rola */
+.gantt-mes,
+.gantt-dia {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--cor-papel);
+}
+
+.gantt-dia {
+  top: 34px;
+}
+
+.gantt-dia.hoje {
+  background: var(--cor-papel);
+}
+
+.gantt-canto {
+  top: 0;
+  z-index: 6;
+}
+
+/* Tela cheia: o cronograma ocupa a janela toda */
+.gantt-area.gantt-tela-cheia {
+  position: fixed;
+  inset: 10px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid var(--cor-borda);
+  border-radius: 18px;
+  background: var(--cor-fundo, var(--cor-papel));
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.35);
+  animation: gantt-cheia-entra 0.2s ease-out;
+}
+
+.gantt-tela-cheia .gantt-rolagem {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.gantt-tela-cheia > .comu-nota:last-of-type {
+  display: none;
+}
+
+@keyframes gantt-cheia-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gantt-area.gantt-tela-cheia {
+    animation: none;
+  }
 }
