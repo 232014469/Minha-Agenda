@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import { DisponibilidadeIndividual } from './Disponibilidade'
-import { guardarItem, vivos } from './grupo'
+import { engajamentoDe } from './engajamento'
+import { guardarItem, lideresDo, vivos } from './grupo'
 import { montarOrganograma, subordinadosDe } from './arvoreDoOrganograma'
 import './Organograma.css'
 
@@ -20,9 +21,13 @@ const CARGOS_SUGERIDOS = [
  * Organograma do grupo (no Backlog): quem é quem, com cargo, funções e a
  * quem cada um responde. Clicar numa pessoa abre para editar.
  */
-export default function Organograma({ grupo, mudar }) {
+export default function Organograma({ grupo, eu, mudar }) {
   const [janela, setJanela] = useState(null)
   const cargos = grupo.cargos ?? []
+  const lideres = lideresDo(grupo)
+  const souLider = lideres.includes(eu)
+  const nomeDe = (id) =>
+    grupo.membros.find((membro) => membro.id === id)?.nome ?? '?'
   const arvore = montarOrganograma(grupo.membros, cargos)
   const membros = grupo.membros.filter((membro) => !membro.saiu)
   const semCargo = membros.every(
@@ -34,9 +39,11 @@ export default function Organograma({ grupo, mudar }) {
       <header className="org-topo">
         <h3 id="org-titulo">Organograma do grupo</h3>
         <p className="comu-nota">
-          {semCargo
-            ? 'Clique em cada pessoa para dar um cargo, as funções e a quem ela responde.'
-            : 'Clique numa pessoa para mudar o cargo, as funções ou a quem responde.'}
+          {souLider
+            ? semCargo
+              ? 'Clique em cada pessoa para dar um cargo, as funções e a quem ela responde, e para ver o engajamento dela.'
+              : 'Clique numa pessoa para mudar o cargo, as funções ou a quem responde, e para ver o engajamento dela.'
+            : `Clique numa pessoa para ver o perfil. Quem edita o organograma e o Backlog: ${lideres.map(nomeDe).join(', ')} (líder${lideres.length > 1 ? 'es' : ''}).`}
         </p>
       </header>
 
@@ -50,6 +57,7 @@ export default function Organograma({ grupo, mudar }) {
               key={no.membro.id}
               no={no}
               nivel={0}
+              lideres={lideres}
               aoAbrir={(no, origem) => setJanela({ no, origem })}
             />
           ))}
@@ -67,30 +75,94 @@ export default function Organograma({ grupo, mudar }) {
           {(fechar) => (
             <>
               <h2 className="org-janela-nome">{janela.no.membro.nome}</h2>
+              {lideres.includes(janela.no.membro.id) && (
+                <p className="org-janela-lider">★ Líder do grupo</p>
+              )}
+              {souLider && (
+                <EngajamentoDoIntegrante
+                  grupo={grupo}
+                  membro={janela.no.membro}
+                />
+              )}
               <DisponibilidadeIndividual
                 grupo={grupo}
                 membro={janela.no.membro}
               />
-              <EditarCargo
-                no={janela.no}
-                chefes={membros.filter(
-                  (membro) =>
-                    !subordinadosDe(janela.no.membro.id, vivos(cargos)).has(
-                      membro.id,
-                    ),
-                )}
-                aoCancelar={() => fechar()}
-                aoSalvar={(dados) =>
-                  fechar(() =>
-                    mudar((atual) =>
-                      guardarItem(atual, 'cargos', {
-                        id: janela.no.membro.id,
-                        ...dados,
+              {souLider ? (
+                <EditarCargo
+                  no={janela.no}
+                  lider={lideres.includes(janela.no.membro.id)}
+                  ultimoLider={
+                    lideres.length === 1 && lideres[0] === janela.no.membro.id
+                  }
+                  chefes={membros.filter(
+                    (membro) =>
+                      !subordinadosDe(janela.no.membro.id, vivos(cargos)).has(
+                        membro.id,
+                      ),
+                  )}
+                  aoCancelar={() => fechar()}
+                  aoSalvar={(dados) =>
+                    fechar(() =>
+                      mudar((atual) => {
+                        let novo = guardarItem(atual, 'cargos', {
+                          id: janela.no.membro.id,
+                          ...dados,
+                        })
+
+                        // O 1º líder marcado: quem já liderava continua
+                        if (
+                          dados.lider &&
+                          !(atual.cargos ?? []).some((cargo) => cargo.lider)
+                        ) {
+                          for (const id of lideresDo(atual)) {
+                            const dele = (atual.cargos ?? []).find(
+                              (cargo) => cargo.id === id,
+                            )
+
+                            if (id !== janela.no.membro.id) {
+                              novo = guardarItem(novo, 'cargos', {
+                                cargo: '',
+                                funcoes: [],
+                                chefe: '',
+                                ...dele,
+                                id,
+                                lider: true,
+                              })
+                            }
+                          }
+                        }
+
+                        return novo
                       }),
-                    ),
-                  )
-                }
-              />
+                    )
+                  }
+                />
+              ) : (
+                <div className="org-perfil">
+                  <p>
+                    <strong>Cargo:</strong> {janela.no.cargo || 'sem cargo'}
+                  </p>
+                  {janela.no.funcoes.length > 0 && (
+                    <p>
+                      <strong>Funções:</strong> {janela.no.funcoes.join(' · ')}
+                    </p>
+                  )}
+                  <p>
+                    <strong>Responde a:</strong>{' '}
+                    {janela.no.chefe ? nomeDe(janela.no.chefe) : 'ninguém'}
+                  </p>
+                  <div className="comu-form-botoes">
+                    <button
+                      type="button"
+                      className="comu-botao"
+                      onClick={() => fechar()}
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </JanelaNaPagina>
@@ -100,7 +172,7 @@ export default function Organograma({ grupo, mudar }) {
 }
 
 /** Uma pessoa: hexágono na cor dela, nome, cargo e funções; e quem responde a ela. */
-function NoDoOrganograma({ no, nivel, aoAbrir }) {
+function NoDoOrganograma({ no, nivel, lideres, aoAbrir }) {
   const { membro, cargo, funcoes, filhos } = no
   const lider = nivel === 0 && filhos.length > 0
 
@@ -112,7 +184,7 @@ function NoDoOrganograma({ no, nivel, aoAbrir }) {
         onClick={(evento) =>
           aoAbrir(no, evento.currentTarget.getBoundingClientRect())
         }
-        aria-label={`${membro.nome}${cargo ? `, ${cargo}` : ''}. Editar cargo`}
+        aria-label={`${membro.nome}${cargo ? `, ${cargo}` : ''}. Abrir perfil`}
       >
         <span className="org-hexagono" aria-hidden="true">
           <svg viewBox="0 0 64 64" className="org-silhueta">
@@ -129,7 +201,14 @@ function NoDoOrganograma({ no, nivel, aoAbrir }) {
             ★
           </span>
         )}
-        <strong className="org-nome">{membro.nome}</strong>
+        <strong className="org-nome">
+          {lideres.includes(membro.id) && (
+            <span className="org-coroa" title="Líder do grupo">
+              ★{' '}
+            </span>
+          )}
+          {membro.nome}
+        </strong>
         <span className={`org-cargo${cargo ? '' : ' vazio'}`}>
           {cargo || '+ cargo'}
         </span>
@@ -153,6 +232,7 @@ function NoDoOrganograma({ no, nivel, aoAbrir }) {
               key={filho.membro.id}
               no={filho}
               nivel={nivel + 1}
+              lideres={lideres}
               aoAbrir={aoAbrir}
             />
           ))}
@@ -162,10 +242,18 @@ function NoDoOrganograma({ no, nivel, aoAbrir }) {
   )
 }
 
-function EditarCargo({ no, chefes, aoSalvar, aoCancelar }) {
+function EditarCargo({
+  no,
+  lider: jaLider,
+  ultimoLider,
+  chefes,
+  aoSalvar,
+  aoCancelar,
+}) {
   const [cargo, setCargo] = useState(no.cargo)
   const [funcoes, setFuncoes] = useState(no.funcoes.join('\n'))
   const [chefe, setChefe] = useState(no.chefe ?? '')
+  const [lider, setLider] = useState(jaLider)
 
   return (
     <form
@@ -180,6 +268,7 @@ function EditarCargo({ no, chefes, aoSalvar, aoCancelar }) {
             .filter(Boolean)
             .slice(0, 8),
           chefe,
+          lider,
         })
       }}
     >
@@ -223,6 +312,20 @@ function EditarCargo({ no, chefes, aoSalvar, aoCancelar }) {
           ))}
         </select>
       </label>
+      <label className="comu-marcar">
+        <input
+          type="checkbox"
+          checked={lider}
+          disabled={ultimoLider}
+          onChange={(evento) => setLider(evento.target.checked)}
+        />
+        Líder do grupo (edita o Backlog e vê o engajamento)
+      </label>
+      {ultimoLider && (
+        <small className="comu-nota">
+          É o único líder: marque outra pessoa como líder antes de tirar.
+        </small>
+      )}
       <div className="comu-form-botoes">
         <button type="button" className="comu-botao" onClick={aoCancelar}>
           Cancelar
@@ -232,5 +335,57 @@ function EditarCargo({ no, chefes, aoSalvar, aoCancelar }) {
         </button>
       </div>
     </form>
+  )
+}
+
+/** Engajamento de um integrante (só os líderes veem). */
+function EngajamentoDoIntegrante({ grupo, membro }) {
+  const dados = engajamentoDe(membro.id, grupo)
+  const parte = (valor, total) =>
+    total ? `${Math.round((valor / total) * 100)}%` : '—'
+
+  return (
+    <section
+      className={`org-engajamento materia-cor-${membro.cor}`}
+      aria-label={`Engajamento de ${membro.nome}`}
+    >
+      <h3>Engajamento</h3>
+      <div className="org-numeros">
+        <span>
+          <strong>
+            {dados.feitas}
+            <small>/{dados.tarefas}</small>
+          </strong>
+          tarefas feitas
+        </span>
+        <span>
+          <strong>{parte(dados.noPrazo, dados.feitasComPrazo)}</strong>
+          no prazo ({dados.noPrazo} de {dados.feitasComPrazo})
+        </span>
+        <span className={dados.atrasadas ? 'alerta' : ''}>
+          <strong>{dados.atrasadas}</strong>
+          {dados.atrasadas === 1 ? 'atrasada' : 'atrasadas'}
+        </span>
+        <span>
+          <strong>{dados.fazendo}</strong>
+          em andamento
+        </span>
+        <span>
+          <strong>{dados.recados + dados.respostas}</strong>
+          recados e respostas
+        </span>
+        <span>
+          <strong>{dados.horasLivres} h</strong>
+          livres na semana
+        </span>
+      </div>
+      <p className="comu-nota">
+        Criou {dados.criadas} {dados.criadas === 1 ? 'tarefa' : 'tarefas'} ·{' '}
+        {dados.ultimaContribuicao
+          ? `última contribuição em ${new Date(dados.ultimaContribuicao).toLocaleDateString('pt-BR')}`
+          : 'nenhuma contribuição registrada ainda'}
+        . Só os líderes veem isto.
+      </p>
+    </section>
   )
 }

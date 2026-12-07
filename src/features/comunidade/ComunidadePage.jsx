@@ -10,6 +10,7 @@ import {
   apagarItem,
   guardarItem,
   lerCodigo,
+  lideresDo,
   novoId,
   secoesDoBacklog,
   vivos,
@@ -1410,6 +1411,8 @@ function EditarRecado({ recado, autor, aoPregar, aoCancelar, aoApagar }) {
 function Backlog({ grupo, membroDe, eu, mudar }) {
   const [editando, setEditando] = useState(null)
   const { secoes, apagadasDoModelo } = secoesDoBacklog(grupo.secoes)
+  const lideres = lideresDo(grupo)
+  const podeEditar = lideres.includes(eu)
   const proximaOrdem =
     Math.max(6, ...grupo.secoes.map((secao) => secao.ordem)) + 1
 
@@ -1441,12 +1444,14 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
   return (
     <div className="comu-backlog">
       <p className="comu-nota">
-        O combinado do trabalho, num lugar só. Já vem com um modelo enxuto:
-        troque os “…” pelo que vale para o grupo, mude os títulos, apague o que
-        não servir ou crie outras seções. Todo mundo do grupo pode editar.
+        {podeEditar
+          ? 'O combinado do trabalho, num lugar só. Já vem com um modelo enxuto: troque os “…” pelo que vale para o grupo, mude os títulos, apague o que não servir ou crie outras seções. Só os líderes editam o Backlog.'
+          : `O combinado do trabalho, num lugar só. Quem edita o Backlog: ${lideres
+              .map((id) => membroDe(id)?.nome ?? '?')
+              .join(', ')} (líder${lideres.length > 1 ? 'es' : ''}).`}
       </p>
 
-      <Organograma grupo={grupo} mudar={mudar} />
+      <Organograma grupo={grupo} eu={eu} mudar={mudar} />
 
       <DisponibilidadeDoGrupo grupo={grupo} />
 
@@ -1471,13 +1476,15 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
                   <span className="comu-selo-modelo">modelo</span>
                 )}
               </h3>
-              <button
-                type="button"
-                className="comu-link"
-                onClick={() => setEditando(secao.id)}
-              >
-                Editar
-              </button>
+              {podeEditar && (
+                <button
+                  type="button"
+                  className="comu-link"
+                  onClick={() => setEditando(secao.id)}
+                >
+                  Editar
+                </button>
+              )}
             </header>
             {secao.texto ? (
               <p>{secao.texto}</p>
@@ -1486,14 +1493,16 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
             )}
             <small className="comu-nota">
               {secao.modelo
-                ? 'Do modelo. Edite para o seu grupo ou apague se não precisar.'
+                ? podeEditar
+                  ? 'Do modelo. Edite para o seu grupo ou apague se não precisar.'
+                  : 'Do modelo (os líderes ainda não mudaram).'
                 : `Editado por ${membroDe(secao.autor)?.nome ?? 'alguém'} · ${dataCurta(secao.alteradoEm)} às ${hora(secao.alteradoEm)}`}
             </small>
           </article>
         ),
       )}
 
-      {editando === 'nova' ? (
+      {!podeEditar ? null : editando === 'nova' ? (
         <EditarSecao
           secao={{ id: novoId(), titulo: '', texto: '', ordem: proximaOrdem }}
           aoSalvar={salvar}

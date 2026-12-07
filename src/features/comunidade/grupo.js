@@ -21,7 +21,7 @@ import { ALFABETO } from '../../sync/cripto'
  * - sprints (Gantt): `{ id, nome, inicio, fim, alteradoEm, apagado? }`, com
  *   as datas em "AAAA-MM-DD" (cada sprint do tamanho que o grupo quiser);
  * - cargos (organograma do Backlog): `{ id (do membro), cargo, funcoes,
- *   chefe (id de quem a pessoa responde, ou ''), alteradoEm }`;
+ *   chefe (id de quem a pessoa responde, ou ''), lider?, alteradoEm }`;
  * - respostas (aos recados): `{ id, recado (id do recado), texto, autor,
  *   alteradoEm, apagado? }`, numa lista à parte para duas respostas ao
  *   mesmo tempo não se atropelarem;
@@ -309,6 +309,7 @@ export function validarGrupo(bruto) {
           .filter(Boolean)
           .slice(0, 8),
         chefe: typeof cargo.chefe === 'string' ? cargo.chefe : '',
+        ...(cargo.lider && { lider: true }),
         alteradoEm: numero(cargo.alteradoEm),
       })),
     respostas: lista(bruto.respostas)
@@ -453,3 +454,21 @@ export function mandarMensagem(grupo, autor, texto, agora = Date.now()) {
 
 /** Itens que ainda existem (sem os apagados). */
 export const vivos = (itens) => itens.filter((item) => !item.apagado)
+
+/**
+ * Os líderes do grupo: quem foi marcado como líder (no organograma). Sem
+ * ninguém marcado, é quem está no grupo há mais tempo (quem criou). Só eles
+ * editam o Backlog e o organograma e veem o engajamento de cada um.
+ */
+export function lideresDo(grupo) {
+  const ativos = grupo.membros.filter((membro) => !membro.saiu)
+  const marcados = ativos.filter((membro) =>
+    (grupo.cargos ?? []).some((cargo) => cargo.id === membro.id && cargo.lider),
+  )
+
+  if (marcados.length) return marcados.map((membro) => membro.id)
+
+  const maisAntigo = [...ativos].sort((a, b) => a.em - b.em)[0]
+
+  return maisAntigo ? [maisAntigo.id] : []
+}
