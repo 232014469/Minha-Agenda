@@ -1,0 +1,235 @@
+/* Quem faz, com a carga de cada um */
+.quem-carga-dica {
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 400;
+}
+
+.quem-carga {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: rgb(var(--vidro, 255 255 255) / 0.7);
+  color: var(--cor-texto-suave);
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.quem-carga.pesada {
+  background: color-mix(in srgb, var(--cor-alerta) 22%, var(--cor-papel));
+  color: var(--cor-alerta);
+}
+
+.quem-carga.leve {
+  background: color-mix(in srgb, var(--forte-verde) 35%, var(--cor-papel));
+  color: var(--cor-texto);
+}
+
+/* Montar a enquete (no recado) */
+.enquete-editar {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--cor-borda-forte, var(--cor-borda));
+  border-radius: 10px;
+}
+
+.enquete-opcoes-editar {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 20px;
+}
+
+.enquete-opcoes-editar li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.enquete-opcoes-editar input {
+  flex: 1;
+}
+
+.enquete-opcoes-editar button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--cor-borda);
+  border-radius: 50%;
+  background: var(--cor-papel);
+  color: var(--cor-texto);
+  cursor: pointer;
+}
+
+.enquete-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+/* Votar */
+.enquete {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-papel);
+}
+
+.enquete h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.enquete h3 small {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.enquete-opcoes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enquete-opcao {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  overflow: hidden;
+  padding: 6px 10px;
+  border: 1.5px solid var(--cor-borda);
+  border-radius: 10px;
+  background: var(--cor-papel);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.enquete-opcao:hover {
+  border-color: var(--tema);
+}
+
+.enquete-opcao.minha {
+  border-color: var(--tema-escuro);
+}
+
+.enquete-barra {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--tema) 22%, transparent);
+  transition: width 0.3s ease;
+}
+
+.enquete-opcao.lider .enquete-barra {
+  background: color-mix(in srgb, var(--tema) 38%, transparent);
+}
+
+.enquete-opcao > :not(.enquete-barra) {
+  position: relative;
+}
+
+.enquete-marca {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.68rem;
+  font-weight: 800;
+  opacity: 0.6;
+}
+
+.enquete-opcao.minha .enquete-marca {
+  border-color: var(--tema-escuro);
+  background: var(--tema-escuro);
+  color: var(--cor-papel);
+  opacity: 1;
+}
+
+.enquete-texto {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.enquete-quem {
+  display: inline-flex;
+  flex: none;
+}
+
+.enquete-conta {
+  flex: none;
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enquete-barra {
+    transition: none;
+  }
+}
+
+/* Contribuição de cada integrante (relatório) */
+.contrib {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.contrib th,
+.contrib td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--cor-borda);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.contrib th:first-child,
+.contrib td:first-child {
+  text-align: left;
+}
+
+.contrib thead th {
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.contrib td small {
+  display: block;
+  color: var(--cor-texto-suave);
+  font-size: 0.66rem;
+}
+
+.contrib-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.contrib-rolagem {
+  overflow-x: auto;
+}

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { diaDe, montarGantt } from './gantt'
+import { contribuicaoDoGrupo, textoDaContribuicao } from './contribuicao'
 import { IniciaisDeQuemFaz, LegendaDeQuemFaz } from './MarcasDeQuemFaz'
+import './colaboracao.css'
 import { pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import { vivos } from './grupo'
 import { SITUACAO, gerarRelatorio, textoDoRelatorio } from './relatorio'
@@ -42,11 +44,12 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
     hoje,
   })
   const maiorCarga = Math.max(1, ...relatorio.membros.map((item) => item.dias))
+  const contribuicao = contribuicaoDoGrupo(grupo, hoje)
 
   async function copiar() {
     try {
       await navigator.clipboard.writeText(
-        textoDoRelatorio(relatorio, { grupo: grupo.nome, membroDe, hoje }),
+        `${textoDoRelatorio(relatorio, { grupo: grupo.nome, membroDe, hoje })}\n\n${textoDaContribuicao(contribuicao)}`,
       )
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2000)
@@ -227,6 +230,75 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
           <span className="rel-chave rel-chave-feita" /> feitas
           <span className="rel-chave rel-chave-fazendo" /> em andamento · a
           carga soma os dias de cada tarefa (do início ao prazo).
+        </p>
+      </section>
+
+      <section className="rel-secao" aria-labelledby="rel-contribuicao">
+        <h4 id="rel-contribuicao">Contribuição de cada integrante</h4>
+        <div className="contrib-rolagem">
+          <table className="contrib">
+            <thead>
+              <tr>
+                <th scope="col">Integrante</th>
+                <th scope="col">Feitas</th>
+                <th
+                  scope="col"
+                  title="Do que o grupo entregou (tarefa em dupla conta metade para cada)"
+                >
+                  Parte
+                </th>
+                <th scope="col" title="Marcadas como feitas até o dia do prazo">
+                  No prazo
+                </th>
+                <th scope="col">Atrasadas</th>
+                <th scope="col" title="Tarefas que a pessoa criou">
+                  Criou
+                </th>
+                <th scope="col" title="Recados e respostas">
+                  Recados
+                </th>
+                <th scope="col" title="Enquetes em que votou">
+                  Votos
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {contribuicao.map((item) => (
+                <tr key={item.membro.id}>
+                  <th scope="row">
+                    <span className="contrib-nome">
+                      <IniciaisDeQuemFaz
+                        quem={{ tipo: 'um', membros: [item.membro] }}
+                      />
+                      {item.membro.nome}
+                    </span>
+                  </th>
+                  <td>
+                    {item.feitas}
+                    <small>de {item.tarefas}</small>
+                  </td>
+                  <td>{item.parte}%</td>
+                  <td>
+                    {item.pontualidade === null ? '—' : `${item.pontualidade}%`}
+                    {item.comPrazo > 0 && (
+                      <small>
+                        {item.noPrazo} de {item.comPrazo}
+                      </small>
+                    )}
+                  </td>
+                  <td>{item.atrasadas}</td>
+                  <td>{item.criadas}</td>
+                  <td>{item.mensagens}</td>
+                  <td>{item.votos}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="comu-nota">
+          “Parte”: quanto do que o grupo entregou é de cada um (tarefa feita em
+          dupla conta metade para cada). “No prazo”: marcada como feita até o
+          dia do prazo. Vai junto no “Copiar em texto” e na impressão.
         </p>
       </section>
 

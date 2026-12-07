@@ -29,6 +29,8 @@ import {
   principaisPossiveis,
   progressoDas,
 } from './subtarefas'
+import { sprintDoPrazo } from './cargaDoGrupo'
+import { EscolherQuemFaz } from './EscolherQuemFaz'
 import { useNoCelular } from './useNoCelular'
 import './GanttDoGrupo.css'
 
@@ -1014,6 +1016,8 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                 cartao={janela.item}
                 membros={membros}
                 principais={principaisPossiveis(janela.item, todas)}
+                cartoes={todas}
+                sprints={sprints}
                 outras={todas.filter(
                   (outra) =>
                     outra.id !== janela.item.id &&
@@ -1229,6 +1233,9 @@ export function TarefaDoGantt({
   membros,
   outras,
   principais = [],
+  // Para mostrar quanto cada um já tem ao escolher quem faz
+  cartoes = [],
+  sprints = [],
   prazoObrigatorio = true,
   // No Quadro as dependências não aparecem (ficam só no Gantt)
   comDependencias = true,
@@ -1395,21 +1402,14 @@ export function TarefaDoGantt({
           </select>
         </label>
       )}
-      <fieldset className="comu-quem">
-        <legend>Quem faz</legend>
-        {membros.map((membro) => (
-          <label key={membro.id} className={`materia-cor-${membro.cor}`}>
-            <input
-              type="checkbox"
-              checked={responsaveis.includes(membro.id)}
-              onChange={() =>
-                setResponsaveis((atuais) => alternar(atuais, membro.id))
-              }
-            />
-            {membro.nome}
-          </label>
-        ))}
-      </fieldset>
+      <EscolherQuemFaz
+        membros={membros}
+        responsaveis={responsaveis}
+        aoMudar={setResponsaveis}
+        cartoes={cartoes}
+        periodo={sprintDoPrazo(sprints, prazo)}
+        ignorar={cartao.id}
+      />
       <label>
         Descrição
         <textarea

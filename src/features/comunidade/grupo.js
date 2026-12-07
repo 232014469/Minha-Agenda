@@ -16,6 +16,9 @@ import { ALFABETO } from '../../sync/cripto'
  *   antes; os dois para o Gantt; `pai`: a tarefa principal de uma
  *   subtarefa; `descricao`: o que é para fazer, em texto livre; `item`: o
  *   item do Backlog de onde a tarefa saiu);
+ * - recados podem ter `enquete: { opcoes: [{ id, texto }], varias? }`, e
+ *   os votos ficam em `votos`: `{ id (recado~membro), recado, membro,
+ *   opcoes: [ids], alteradoEm }`, um por pessoa em cada enquete;
  * - itens (Backlog: o que o projeto precisa entregar, por prioridade):
  *   `{ id, titulo, descricao?, prioridade ('alta' | 'media' | 'baixa'),
  *   tamanho? ('P' | 'M' | 'G'), ordem, autor, alteradoEm, apagado? }`;
@@ -74,6 +77,7 @@ const LIMITES = {
   respostas: 300,
   disponibilidade: 40,
   itens: 150,
+  votos: 600,
 }
 
 export const PRIORIDADES = [
@@ -209,6 +213,7 @@ export const GRUPO_VAZIO = {
   respostas: [],
   disponibilidade: [],
   itens: [],
+  votos: [],
 }
 
 const texto = (valor, maximo) =>
@@ -218,6 +223,21 @@ const lista = (valor) => (Array.isArray(valor) ? valor : [])
 const comId = (item) => item && typeof item.id === 'string' && item.id
 const dia = (valor) =>
   typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : ''
+
+/** A enquete de um recado: de 2 a 8 opções com texto (senão, nenhuma). */
+function enqueteValida(enquete) {
+  if (!enquete || typeof enquete !== 'object') return {}
+
+  const opcoes = lista(enquete.opcoes)
+    .filter(comId)
+    .map((opcao) => ({ id: opcao.id, texto: texto(opcao.texto, 80) }))
+    .filter((opcao) => opcao.texto)
+    .slice(0, 8)
+
+  return opcoes.length >= 2
+    ? { enquete: { opcoes, ...(enquete.varias && { varias: true }) } }
+    : {}
+}
 
 /** Só o que tem a forma certa (o que vem do servidor pode estar estragado). */
 export function validarGrupo(bruto) {
@@ -284,6 +304,7 @@ export function validarGrupo(bruto) {
         texto: texto(recado.texto, 500),
         autor: texto(recado.autor, 40),
         fixado: Boolean(recado.fixado),
+        ...enqueteValida(recado.enquete),
         alteradoEm: numero(recado.alteradoEm),
         ...(typeof recado.alteradoPor === 'string' && {
           alteradoPor: recado.alteradoPor,
@@ -309,6 +330,21 @@ export function validarGrupo(bruto) {
         autor: texto(secao.autor, 40),
         alteradoEm: numero(secao.alteradoEm),
         ...(secao.apagado && { apagado: true }),
+      })),
+    votos: lista(bruto.votos)
+      .filter(comId)
+      .filter(
+        (voto) =>
+          typeof voto.recado === 'string' && typeof voto.membro === 'string',
+      )
+      .map((voto) => ({
+        id: voto.id,
+        recado: voto.recado,
+        membro: voto.membro,
+        opcoes: lista(voto.opcoes)
+          .filter((id) => typeof id === 'string')
+          .slice(0, 8),
+        alteradoEm: numero(voto.alteradoEm),
       })),
     itens: lista(bruto.itens)
       .filter(comId)
@@ -434,6 +470,7 @@ export function mesclarGrupos(daqui, deLa) {
       LIMITES.disponibilidade,
     ),
     itens: maisNovos(juntar(a.itens, b.itens), LIMITES.itens),
+    votos: maisNovos(juntar(a.votos, b.votos), LIMITES.votos),
   }
 }
 

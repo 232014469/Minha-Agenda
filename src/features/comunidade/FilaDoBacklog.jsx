@@ -9,6 +9,7 @@ import {
   situacaoDoItem,
   tarefaDoItem,
 } from './itensDoBacklog'
+import { EscolherQuemFaz } from './EscolherQuemFaz'
 import { sprintsEmOrdem } from './sprintsDoQuadro'
 import './FilaDoBacklog.css'
 
@@ -228,6 +229,7 @@ function MandarParaSprint({
   item,
   sprints,
   membros,
+  cartoes,
   eu,
   aoMandar,
   aoCancelar,
@@ -294,25 +296,13 @@ function MandarParaSprint({
           </small>
         </label>
       </fieldset>
-      <fieldset className="comu-quem">
-        <legend>Quem faz</legend>
-        {membros.map((membro) => (
-          <label key={membro.id} className={`materia-cor-${membro.cor}`}>
-            <input
-              type="checkbox"
-              checked={responsaveis.includes(membro.id)}
-              onChange={() =>
-                setResponsaveis((atuais) =>
-                  atuais.includes(membro.id)
-                    ? atuais.filter((id) => id !== membro.id)
-                    : [...atuais, membro.id],
-                )
-              }
-            />
-            {membro.nome}
-          </label>
-        ))}
-      </fieldset>
+      <EscolherQuemFaz
+        membros={membros}
+        responsaveis={responsaveis}
+        aoMudar={setResponsaveis}
+        cartoes={cartoes}
+        periodo={opcoes.find((cada) => cada.sprint.id === sprintId)?.sprint}
+      />
       <div className="comu-form-botoes">
         <button type="button" className="comu-botao" onClick={aoCancelar}>
           Cancelar
@@ -525,6 +515,7 @@ export function FilaDoBacklog({ grupo, eu, mudar, podeEditar }) {
                 item={janela.item}
                 sprints={sprints}
                 membros={membros}
+                cartoes={cartoes}
                 eu={eu}
                 aoCancelar={() => fechar()}
                 aoMandar={({ sprint, responsaveis }) =>

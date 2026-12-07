@@ -33,6 +33,12 @@ import {
   sprintsEmOrdem,
   tarefasDoQuadro,
 } from './sprintsDoQuadro'
+import { EditarEnquete, VotarNaEnquete } from './EnqueteDoRecado'
+import {
+  enqueteIncompleta,
+  enqueteParaSalvar,
+  opcoesDeHorario,
+} from './enquetes'
 import { FilaDoBacklog, ResumoDoProjeto } from './FilaDoBacklog'
 import GanttDoGrupo, { TarefaDoGantt } from './GanttDoGrupo'
 import {
@@ -1409,6 +1415,8 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
               cartao={janela.cartao}
               membros={membros}
               principais={principaisPossiveis(janela.cartao, cartoes)}
+              cartoes={cartoes}
+              sprints={vivos(grupo.sprints)}
               prazoObrigatorio={false}
               comDependencias={false}
               outras={cartoes.filter(
@@ -1529,6 +1537,17 @@ function Recados({ grupo, membroDe, eu, mudar }) {
                         {autor?.nome ?? 'Alguém'} ·{' '}
                         {dataCurta(recado.alteradoEm)}
                       </small>
+                      {recado.enquete && (
+                        <span className="comu-respostas-conta" title="Enquete">
+                          📊{' '}
+                          {
+                            vivos(grupo.votos ?? []).filter(
+                              (voto) =>
+                                voto.recado === recado.id && voto.opcoes.length,
+                            ).length
+                          }
+                        </span>
+                      )}
                       {respostasDe(recado.id).length > 0 && (
                         <span
                           className="comu-respostas-conta"
@@ -1593,6 +1612,7 @@ function Recados({ grupo, membroDe, eu, mudar }) {
             <>
               <EditarRecado
                 recado={janela.recado}
+                horarios={opcoesDeHorario(grupo)}
                 autor={
                   janela.recado
                     ? `${membroDe(janela.recado.autor)?.nome ?? 'Alguém'} · ${dataCurta(janela.recado.alteradoEm)} às ${hora(janela.recado.alteradoEm)}`
@@ -1609,20 +1629,37 @@ function Recados({ grupo, membroDe, eu, mudar }) {
                         )
                     : null
                 }
-                aoPregar={(texto, fixado) =>
+                aoPregar={(texto, fixado, enquete) =>
                   fechar(() =>
                     mudar((atual) =>
                       guardarItem(
                         atual,
                         'recados',
                         janela.recado
-                          ? { ...janela.recado, texto, fixado }
-                          : { id: novoId(), texto, autor: eu, fixado },
+                          ? { ...janela.recado, texto, fixado, enquete }
+                          : { id: novoId(), texto, autor: eu, fixado, enquete },
                       ),
                     ),
                   )
                 }
               />
+              {janela.recado?.enquete && (
+                <VotarNaEnquete
+                  // O recado atualizado (os votos chegam enquanto está aberto)
+                  recado={
+                    vivos(grupo.recados).find(
+                      (outro) => outro.id === janela.recado.id,
+                    ) ?? janela.recado
+                  }
+                  votos={grupo.votos ?? []}
+                  eu={eu}
+                  membros={grupo.membros}
+                  membroDe={membroDe}
+                  aoVotar={(voto) =>
+                    mudar((atual) => guardarItem(atual, 'votos', voto))
+                  }
+                />
+              )}
               {janela.recado && (
                 <RespostasDoRecado
                   respostas={respostasDe(janela.recado.id)}
@@ -1727,16 +1764,27 @@ function RespostasDoRecado({ respostas, membroDe, eu, aoResponder, aoApagar }) {
 }
 
 /** A janelinha de recado: novo, ou um do mural para ler e editar. */
-function EditarRecado({ recado, autor, aoPregar, aoCancelar, aoApagar }) {
+function EditarRecado({
+  recado,
+  autor,
+  horarios = [],
+  aoPregar,
+  aoCancelar,
+  aoApagar,
+}) {
   const [texto, setTexto] = useState(recado?.texto ?? '')
   const [fixado, setFixado] = useState(Boolean(recado?.fixado))
+  const [enquete, setEnquete] = useState(recado?.enquete ?? null)
+  const incompleta = enqueteIncompleta(enquete)
 
   return (
     <form
       className="comu-form"
       onSubmit={(evento) => {
         evento.preventDefault()
-        if (texto.trim()) aoPregar(texto.trim(), fixado)
+        if (texto.trim() && !incompleta) {
+          aoPregar(texto.trim(), fixado, enqueteParaSalvar(enquete))
+        }
       }}
     >
       <h2>{recado ? 'Recado' : 'Novo recado'}</h2>
@@ -1760,6 +1808,12 @@ function EditarRecado({ recado, autor, aoPregar, aoCancelar, aoApagar }) {
         />
         Fixar no começo do mural
       </label>
+      <EditarEnquete
+        enquete={enquete}
+        aoMudar={setEnquete}
+        horarios={horarios}
+      />
+      {incompleta && <p className="comu-nota">Escreva pelo menos 2 opções.</p>}
       <div className="comu-form-botoes">
         {aoApagar && (
           <button
@@ -1776,7 +1830,7 @@ function EditarRecado({ recado, autor, aoPregar, aoCancelar, aoApagar }) {
         <button
           type="submit"
           className="comu-botao comu-botao-forte"
-          disabled={!texto.trim()}
+          disabled={!texto.trim() || incompleta}
         >
           {recado ? 'Salvar' : 'Pregar no mural'}
         </button>
