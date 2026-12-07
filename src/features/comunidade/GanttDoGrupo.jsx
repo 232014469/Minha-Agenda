@@ -14,6 +14,7 @@ import { apagarItem, guardarItem, novoId, vivos } from './grupo'
 import { LegendaDeQuemFaz, QuemFaz } from './MarcasDeQuemFaz'
 import { nomesDeQuemFaz, pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import RelatorioDoGantt from './RelatorioDoGantt'
+import { useNoCelular } from './useNoCelular'
 import './GanttDoGrupo.css'
 
 const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
@@ -47,6 +48,8 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   const [janela, setJanela] = useState(null)
   // Arrastando uma barra: pelo começo, pelo fim ou inteira (pelo meio)
   const [arrasto, setArrasto] = useState(null)
+  // No celular o cronograma é só para ver: mudar, só pelo computador
+  const soLeitura = useNoCelular()
   const sprints = vivos(grupo.sprints)
   const gantt = montarGantt({
     sprints,
@@ -54,12 +57,15 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     membro: filtro,
   })
   const coluna = (indice) => indice + 2
-  const abrir = (tipo, item) => (evento) =>
+  const abrir = (tipo, item) => (evento) => {
+    // Só para ver: abre os detalhes do que já existe, nada de criar
+    if (soLeitura && !item.id) return
     setJanela({
-      tipo,
+      tipo: soLeitura ? `ver-${tipo}` : tipo,
       item,
       origem: evento.currentTarget.getBoundingClientRect(),
     })
+  }
   const alternar = (id) =>
     setFechados((atuais) => {
       const novos = new Set(atuais)
@@ -487,7 +493,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                   ) : (
                     <span className="gantt-nome-texto">{nome}</span>
                   )}
-                  {bloco.sprint && (
+                  {bloco.sprint && !soLeitura && (
                     <button
                       type="button"
                       className="gantt-mais"
@@ -555,20 +561,22 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                 type="button"
                 className={`gantt-tarefa ${pintura.className}${
                   tarefa.marco ? ' marco' : ''
-                }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}`}
+                }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${soLeitura ? ' so-leitura' : ''}`}
                 style={{
                   ...pintura.style,
                   gridRow,
                   gridColumn: `${coluna(tarefa.de)} / ${coluna(tarefa.ate) + 1}`,
                 }}
                 title={
-                  arrastando
+                  arrastando || soLeitura
                     ? undefined
                     : `${descricao} (arraste para mudar as datas)`
                 }
-                aria-label={`${descricao}. Mudar as datas`}
+                aria-label={
+                  soLeitura ? descricao : `${descricao}. Mudar as datas`
+                }
                 onPointerDown={(evento) => {
-                  if (evento.button !== 0) return
+                  if (soLeitura || evento.button !== 0) return
 
                   const caixa = evento.currentTarget.getBoundingClientRect()
                   const x = evento.clientX - caixa.left
@@ -591,6 +599,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                   })
                 }}
                 onPointerMove={(evento) => {
+                  if (soLeitura) return
                   if (!arrastando) {
                     // Nas pontas, o cursor mostra que dá para esticar
                     const caixa = evento.currentTarget.getBoundingClientRect()
@@ -630,8 +639,10 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                 }}
                 onPointerCancel={() => setArrasto(null)}
                 onClick={(evento) => {
-                  // Pelo teclado (Enter/Espaço) abre a tarefa
-                  if (evento.detail === 0) abrir('tarefa', cartao)(evento)
+                  // Pelo teclado (Enter/Espaço) ou, no celular, pelo toque
+                  if (soLeitura || evento.detail === 0) {
+                    abrir('tarefa', cartao)(evento)
+                  }
                 }}
               >
                 {!tarefa.marco &&
@@ -651,42 +662,52 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             ]
           })}
 
-          <div
-            className="gantt-adicionar"
-            style={{ gridRow: fimDasLinhas }}
-            role="group"
-            aria-label="Adicionar"
-          >
-            <button
-              type="button"
-              title="Nova tarefa (vai para o A fazer do Quadro)"
-              aria-label="Nova tarefa"
-              onClick={abrir('tarefa', novaTarefa())}
+          {soLeitura ? (
+            <p
+              className="gantt-so-leitura"
+              title="No celular o cronograma é só para ver: edite pelo computador"
+              style={{ gridRow: fimDasLinhas }}
             >
-              <span className="gantt-icone-tarefa" aria-hidden="true" />
-              <span className="gantt-adicionar-texto">Tarefa</span>
-            </button>
-            <button
-              type="button"
-              title="Novo marco: só a data de entrega"
-              aria-label="Novo marco"
-              onClick={abrir('tarefa', novaTarefa({ marco: true }))}
+              🔒 Só leitura
+            </p>
+          ) : (
+            <div
+              className="gantt-adicionar"
+              style={{ gridRow: fimDasLinhas }}
+              role="group"
+              aria-label="Adicionar"
             >
-              <span className="gantt-icone-marco" aria-hidden="true" />
-              <span className="gantt-adicionar-texto">Marco</span>
-            </button>
-            <button
-              type="button"
-              title="Nova sprint"
-              onClick={abrir('sprint', {
-                id: null,
-                ...proximaSprint(sprints),
-              })}
-            >
-              <span className="gantt-icone-sprint" aria-hidden="true" />
-              <span className="gantt-adicionar-texto">Sprint</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                title="Nova tarefa (vai para o A fazer do Quadro)"
+                aria-label="Nova tarefa"
+                onClick={abrir('tarefa', novaTarefa())}
+              >
+                <span className="gantt-icone-tarefa" aria-hidden="true" />
+                <span className="gantt-adicionar-texto">Tarefa</span>
+              </button>
+              <button
+                type="button"
+                title="Novo marco: só a data de entrega"
+                aria-label="Novo marco"
+                onClick={abrir('tarefa', novaTarefa({ marco: true }))}
+              >
+                <span className="gantt-icone-marco" aria-hidden="true" />
+                <span className="gantt-adicionar-texto">Marco</span>
+              </button>
+              <button
+                type="button"
+                title="Nova sprint"
+                onClick={abrir('sprint', {
+                  id: null,
+                  ...proximaSprint(sprints),
+                })}
+              >
+                <span className="gantt-icone-sprint" aria-hidden="true" />
+                <span className="gantt-adicionar-texto">Sprint</span>
+              </button>
+            </div>
+          )}
 
           {linhas.length === 0 && (
             <p
@@ -705,10 +726,10 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
 
       <p className="comu-nota">
         Cada tarefa vai do início dela até o prazo; sem início, começa junto com
-        a sprint (◆ = só a data de entrega). Clique numa tarefa para mudar as
-        datas, ou numa sprint para mudar o tamanho dela. Arraste a barra pelo
-        meio para mudar tudo de lugar, ou pelas pontas para mudar o começo ou o
-        fim. Tarefas criadas aqui entram no A fazer do Quadro.
+        a sprint (◆ = só a data de entrega).{' '}
+        {soLeitura
+          ? 'Toque numa tarefa ou sprint para ver os detalhes. No celular o cronograma é só para consulta: para criar ou mudar datas, use o computador.'
+          : 'Clique numa tarefa para mudar as datas, ou numa sprint para mudar o tamanho dela. Arraste a barra pelo meio para mudar tudo de lugar, ou pelas pontas para mudar o começo ou o fim. Tarefas criadas aqui entram no A fazer do Quadro.'}
         {gantt.semData > 0 &&
           ` ${gantt.semData} ${gantt.semData === 1 ? 'tarefa sem prazo não aparece' : 'tarefas sem prazo não aparecem'}.`}
       </p>
@@ -717,12 +738,20 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         <JanelaNaPagina
           origem={janela.origem}
           largura={380}
-          rotulo={janela.tipo === 'sprint' ? 'Sprint' : 'Tarefa'}
+          rotulo={janela.tipo.endsWith('sprint') ? 'Sprint' : 'Tarefa'}
           className="comu-janela"
           aoFechar={() => setJanela(null)}
         >
           {(fechar) =>
-            janela.tipo === 'sprint' ? (
+            janela.tipo.startsWith('ver-') ? (
+              <VerNoGantt
+                tipo={janela.tipo}
+                item={janela.item}
+                membroDe={membroDe}
+                todas={todas}
+                aoFechar={() => fechar()}
+              />
+            ) : janela.tipo === 'sprint' ? (
               <EditarSprint
                 sprint={janela.item}
                 aoCancelar={() => fechar()}
@@ -789,6 +818,49 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
 }
 
 /** Criar ou mudar uma sprint: nome, começo e fim (do tamanho que quiser). */
+/** No celular: os detalhes da tarefa ou da sprint, sem editar. */
+function VerNoGantt({ tipo, item, membroDe, todas, aoFechar }) {
+  const sprint = tipo === 'ver-sprint'
+  const quem = (item.responsaveis ?? [])
+    .map((id) => membroDe(id)?.nome)
+    .filter(Boolean)
+  const depende = (item.depende ?? [])
+    .map((id) => todas.find((outra) => outra.id === id)?.titulo)
+    .filter(Boolean)
+  const linhas = sprint
+    ? [['Período', `${curta(item.inicio)} a ${curta(item.fim)}`]]
+    : [
+        [
+          item.marco ? 'Entrega' : 'Datas',
+          item.marco || !item.inicio
+            ? curta(item.prazo)
+            : `${curta(item.inicio)} a ${curta(item.prazo)}`,
+        ],
+        ['Quem faz', quem.length ? quem.join(', ') : 'Ninguém ainda'],
+        ...(depende.length ? [['Depende de', depende.join(', ')]] : []),
+      ]
+
+  return (
+    <div className="comu-form gantt-ver">
+      <h3>{(sprint ? item.nome : item.titulo) || 'Sem nome'}</h3>
+      <dl>
+        {linhas.map(([rotulo, valor]) => (
+          <div key={rotulo}>
+            <dt>{rotulo}</dt>
+            <dd>{valor}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="comu-nota">Para mudar, use o computador.</p>
+      <div className="comu-form-botoes">
+        <button type="button" className="comu-botao" onClick={aoFechar}>
+          Fechar
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function EditarSprint({ sprint, aoSalvar, aoCancelar, aoApagar }) {
   const [nome, setNome] = useState(sprint.nome)
   const [inicio, setInicio] = useState(sprint.inicio)
