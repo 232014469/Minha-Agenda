@@ -1035,3 +1035,52 @@ button.gantt-nome-texto:hover {
   outline: 2.5px solid var(--tema-escuro);
   outline-offset: 2px;
 }
+
+/* O nome da tarefa (e da sprint) logo depois da barra, depois das iniciais */
+.gantt-quem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.gantt-rotulo {
+  color: color-mix(in srgb, var(--cor-texto) 78%, transparent);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-shadow:
+    0 0 3px var(--cor-papel),
+    0 0 3px var(--cor-papel);
+}
+
+.gantt-quem.sub .gantt-rotulo {
+  font-size: 0.62rem;
+  font-weight: 500;
+}
+
+.gantt-quem.feita .gantt-rotulo {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.gantt-quem-sprint {
+  margin-top: 4px;
+}
+
+.gantt-quem-sprint .gantt-rotulo {
+  color: var(--cor-texto-suave);
+  font-weight: 700;
+}
+
+/* Barra com a próxima colada: o nome vai dentro dela */
+.gantt-titulo-dentro {
+  display: block;
+  overflow: hidden;
+  padding-right: 16px;
+  font-size: 0.56rem;
+  font-weight: 600;
+  line-height: 14px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

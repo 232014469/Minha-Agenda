@@ -499,6 +499,9 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           }
         }}
       >
+        {iniciaisDentro && (
+          <span className="gantt-titulo-dentro">{cartao.titulo}</span>
+        )}
         {!tarefa.marco && cartao.coluna === 'feito' && '✓'}
         {arrastando && arrasto.movido && (
           <span className="gantt-arrasto-rotulo">
@@ -508,16 +511,33 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           </span>
         )}
       </button>,
-      // Quem faz: as iniciais logo depois do fim da barra
-      <IniciaisDeQuemFaz
-        key={`quem-${cartao.id}`}
-        quem={quem}
-        className={`gantt-quem${sub ? ' sub' : ''}${tarefa.marco ? ' marco' : ''}${iniciaisDentro ? ' dentro' : ''}`}
-        style={{
-          gridRow,
-          gridColumn: `${coluna(tarefa.ate)} / ${coluna(tarefa.ate) + 1}`,
-        }}
-      />,
+      // Logo depois do fim da barra: as iniciais de quem faz e o nome da
+      // tarefa (para não precisar olhar a coluna da esquerda). Se a próxima
+      // barra da faixa vem colada, o nome vai dentro da barra
+      iniciaisDentro ? (
+        <IniciaisDeQuemFaz
+          key={`quem-${cartao.id}`}
+          quem={quem}
+          className={`gantt-quem dentro${sub ? ' sub' : ''}`}
+          style={{
+            gridRow,
+            gridColumn: `${coluna(tarefa.ate)} / ${coluna(tarefa.ate) + 1}`,
+          }}
+        />
+      ) : (
+        <span
+          key={`quem-${cartao.id}`}
+          className={`gantt-quem${sub ? ' sub' : ''}${tarefa.marco ? ' marco' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}`}
+          style={{
+            gridRow,
+            gridColumn: `${coluna(tarefa.ate)} / ${coluna(tarefa.ate) + 1}`,
+          }}
+          aria-hidden="true"
+        >
+          <IniciaisDeQuemFaz quem={quem} />
+          <span className="gantt-rotulo">{cartao.titulo}</span>
+        </span>
+      ),
     ]
   }
 
@@ -815,6 +835,19 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                   >
                     <span>{bloco.total ? `${porcento}%` : ''}</span>
                   </button>
+                ),
+                bloco.sprint && (
+                  <span
+                    key={`rotulo-${linha.id}`}
+                    className="gantt-quem gantt-quem-sprint"
+                    style={{
+                      gridRow,
+                      gridColumn: `${coluna(bloco.ate)} / ${coluna(bloco.ate) + 1}`,
+                    }}
+                    aria-hidden="true"
+                  >
+                    <span className="gantt-rotulo">{nome}</span>
+                  </span>
                 ),
               ]
             }
