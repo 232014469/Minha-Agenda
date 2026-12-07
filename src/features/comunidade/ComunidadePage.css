@@ -718,7 +718,9 @@
   line-height: 1.15;
   text-decoration: none;
   overflow-wrap: break-word;
+  /* Só quebra com hífen palavra comprida (10+ letras), e não "con-trole" */
   hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -849,18 +851,18 @@
 
 /* Post-its do quadro do grupo: como os pequenos, um pouco maiores */
 .comu-mini-grande {
-  width: 5.75rem;
-  min-height: 5.75rem;
+  width: 6.25rem;
+  min-height: 6.25rem;
   padding: 10px 6px 5px;
   cursor: grab;
 }
 
 .comu-coluna .comu-mini-lista:has(.comu-mini-grande) {
-  grid-template-columns: repeat(auto-fill, 5.75rem);
+  grid-template-columns: repeat(auto-fill, 6.25rem);
 }
 
 .comu-mini-grande .comu-mini-titulo {
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   -webkit-line-clamp: 4;
   line-clamp: 4;
   max-height: calc(1.15em * 4);
@@ -870,8 +872,39 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 2px;
+  gap: 3px;
+  min-width: 0;
   align-self: end;
+}
+
+/* Quem faz, no pé do post-it: até 3 bolinhas e "+N"; o grupo todo, 👥 */
+.comu-quem-mini {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+.comu-mais,
+.comu-todos {
+  flex: none;
+  margin-left: 2px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgb(var(--vidro) / 0.6);
+  font-size: 0.52rem;
+  font-weight: 800;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.comu-todos {
+  margin-left: 0;
+  font-size: 0.6rem;
+}
+
+.comu-mini-pe .comu-mini-data {
+  flex: none;
 }
 
 .comu-mini-pe .comu-avatar {

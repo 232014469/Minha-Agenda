@@ -26,6 +26,7 @@ import {
   useMeusGrupos,
 } from './meusGrupos'
 import { dependentesDe } from './gantt'
+import { nomesDeQuemFaz, quemFaz } from './pinturaDeQuemFaz'
 import {
   resumoDaSprint,
   sprintsEmOrdem,
@@ -916,6 +917,32 @@ function Avatares({ ids, membroDe }) {
   )
 }
 
+/**
+ * Quem faz, no pé do post-it (pequeno): até 2 bolinhas e "+N" para o resto;
+ * se é o grupo todo, só 👥.
+ */
+function QuemNoPostIt({ cartao, membros, membroDe }) {
+  const quem = quemFaz(cartao, membros)
+  const nomes = nomesDeQuemFaz(quem)
+
+  if (quem.tipo === 'grupo') {
+    return (
+      <span className="comu-quem-mini" title={`Quem faz: ${nomes}`}>
+        <span className="comu-todos">👥</span>
+      </span>
+    )
+  }
+
+  const ids = quem.membros.map((membro) => membro.id)
+
+  return (
+    <span className="comu-quem-mini" title={`Quem faz: ${nomes}`}>
+      <Avatares ids={ids.slice(0, 2)} membroDe={membroDe} />
+      {ids.length > 2 && <span className="comu-mais">+{ids.length - 2}</span>}
+    </span>
+  )
+}
+
 /** Quadro de post-its do grupo: A fazer, Fazendo e Feito. */
 function Quadro({ grupo, membros, membroDe, eu, mudar }) {
   const [janela, setJanela] = useState(null)
@@ -1174,8 +1201,9 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                         </span>
                       )}
                       <span className="comu-mini-pe">
-                        <Avatares
-                          ids={cartao.responsaveis}
+                        <QuemNoPostIt
+                          cartao={cartao}
+                          membros={membros}
                           membroDe={membroDe}
                         />
                         {cartao.prazo && (
