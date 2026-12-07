@@ -859,6 +859,8 @@
 
 .comu-coluna .comu-mini-lista:has(.comu-mini-grande) {
   grid-template-columns: repeat(auto-fill, 6.25rem);
+  /* 8 px entre eles: cabem 3 por linha já numa coluna de ~320 px */
+  column-gap: 8px;
 }
 
 .comu-mini-grande .comu-mini-titulo {
@@ -1870,11 +1872,27 @@
 
 /* Tarefa principal com subtarefas: o post-it ocupa a linha (até 15rem) e
    lista as subtarefas, cada uma com quem faz e o ✓ */
+/* Tarefa com subtarefas: ocupa 2 colunas e 2 linhas da grade, e os
+   post-its pequenos preenchem os espaços em volta (grid "dense") */
+.comu-coluna .comu-mini-lista:has(.com-sub) {
+  grid-auto-flow: row dense;
+  align-items: start;
+  container-type: inline-size;
+}
+
 .comu-mini-grande.com-sub {
-  grid-column: 1 / -1;
+  grid-row: span 2;
+  grid-column: span 2;
   width: auto;
-  max-width: 15rem;
+  min-height: 100%;
   grid-template-rows: auto 1fr auto;
+}
+
+/* Coluna estreita demais para 2 post-its lado a lado: ocupa a linha toda */
+@container (max-width: 13rem) {
+  .comu-mini-grande.com-sub {
+    grid-column: 1 / -1;
+  }
 }
 
 .comu-mini-grande.com-sub .comu-mini-titulo {
