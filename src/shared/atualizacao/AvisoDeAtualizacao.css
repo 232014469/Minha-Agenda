@@ -1,0 +1,50 @@
+.aviso-atualizacao {
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-papel);
+  box-shadow: 0 10px 28px rgb(var(--sombra, 0 0 0) / 0.25);
+  color: var(--cor-texto);
+  font-size: 0.85rem;
+  translate: -50% 0;
+  animation: aviso-atualizacao-entra 0.35s ease-out;
+}
+
+.aviso-atualizacao button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tema-escuro);
+  color: var(--tema-texto, #fff);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@keyframes aviso-atualizacao-entra {
+  from {
+    opacity: 0;
+    translate: -50% 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Acima da barra de navegação do celular */
+  .aviso-atualizacao {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso-atualizacao {
+    animation: none;
+  }
+}
