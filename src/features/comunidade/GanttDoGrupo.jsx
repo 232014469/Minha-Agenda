@@ -1583,26 +1583,28 @@ function SetasDeDependencia({ quadro, setas, posicoes }) {
       <defs>
         <marker
           id="gantt-ponta"
-          viewBox="0 0 8 8"
-          refX="7"
-          refY="4"
-          markerWidth="7"
-          markerHeight="7"
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="8"
+          markerHeight="8"
           orient="auto"
         >
-          <path d="M0,0 L8,4 L0,8 z" />
+          {/* Ponta aberta, em "›" */}
+          <path d="M3,1.5 L8.5,5 L3,8.5" />
         </marker>
         <marker
           id="gantt-ponta-alerta"
           className="alerta"
-          viewBox="0 0 8 8"
-          refX="7"
-          refY="4"
-          markerWidth="7"
-          markerHeight="7"
+          viewBox="0 0 10 10"
+          refX="8.5"
+          refY="5"
+          markerWidth="8"
+          markerHeight="8"
           orient="auto"
         >
-          <path d="M0,0 L8,4 L0,8 z" />
+          {/* Ponta aberta, em "›" */}
+          <path d="M3,1.5 L8.5,5 L3,8.5" />
         </marker>
       </defs>
       <g ref={camada} />

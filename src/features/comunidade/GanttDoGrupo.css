@@ -354,7 +354,8 @@ button.gantt-nome-texto:hover {
 .gantt-setas path {
   fill: none;
   stroke: color-mix(in srgb, var(--cor-texto) 45%, transparent);
-  stroke-width: 1.4;
+  stroke-width: 1.6;
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
 
@@ -364,12 +365,15 @@ button.gantt-nome-texto:hover {
 }
 
 .gantt-setas marker path {
-  fill: color-mix(in srgb, var(--cor-texto) 55%, transparent);
-  stroke: none;
+  fill: none;
+  stroke: color-mix(in srgb, var(--cor-texto) 45%, transparent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .gantt-setas marker.alerta path {
-  fill: var(--cor-alerta);
+  stroke: var(--cor-alerta);
 }
 
 .gantt-depende {
