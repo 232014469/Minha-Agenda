@@ -653,3 +653,18 @@
     transform: none;
   }
 }
+
+/* Tarefa minha num grupo: 👥 antes do título (concluir aqui conclui no
+   grupo) */
+.postit-icone-grupo {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.65);
+  font-size: 0.52rem;
+  line-height: 1;
+  vertical-align: 1px;
+}

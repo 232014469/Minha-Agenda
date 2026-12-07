@@ -12,6 +12,11 @@ import {
   ehConcluida,
   ehNaoRealizada,
 } from '../agenda/agendaUtils'
+import {
+  concluirNoGrupo,
+  minhasTarefasDosGrupos,
+} from '../comunidade/agendaDosGrupos'
+import { useMeusGrupos } from '../comunidade/meusGrupos'
 import { diasAte, formatarPrazoCurto } from '../inicio/inicioUtils'
 import './PostItPage.css'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
@@ -270,6 +275,90 @@ function PostIt({ tarefa, materia, area, colado, aoMover, aoEditar }) {
   )
 }
 
+/** Uma tarefa de grupo: Concluídas se está no Feito do grupo. */
+const areaDoGrupo = (item) =>
+  item.cartao.coluna === 'feito' ? 'concluidas' : 'atividades'
+
+/** As áreas para onde uma tarefa de grupo pode ir (grupo não tem "não realizada"). */
+const AREAS_DO_GRUPO = AREAS.filter((area) => area.chave !== 'naorealizadas')
+
+/**
+ * Post-it de uma tarefa minha num grupo (👥): concluir aqui conclui no
+ * grupo. Para mudar o resto (datas, quem faz), abre o grupo.
+ */
+function PostItDoGrupo({ item, cor, area, aoMover }) {
+  const { cartao } = item
+  const tarefa = {
+    prazo: cartao.prazo,
+    status: cartao.coluna === 'feito' ? 'CONCLUIDA' : 'A_FAZER',
+  }
+  const atrasada = ehAtrasada(tarefa)
+  const dias =
+    area === 'atividades' && cartao.prazo ? diasAte(cartao.prazo) : null
+  const urgencia = atrasada
+    ? 'atrasada'
+    : dias === 0
+      ? 'hoje'
+      : dias === 1
+        ? 'amanha'
+        : null
+
+  return (
+    <li
+      data-postit-id={item.chave}
+      className={`postit postit-do-grupo materia-cor-${cor}${
+        atrasada ? ' postit-atrasado' : ''
+      }${urgencia ? ` postit-urgente postit-${urgencia}` : ''}`}
+      draggable
+      onDragStart={(evento) => arrastar(evento, `grupo:${item.chave}`)}
+      title={`${cartao.titulo} · tarefa do grupo ${item.grupoNome}`}
+    >
+      <p className="postit-titulo">
+        <span
+          className="postit-icone-grupo"
+          title={`Do grupo ${item.grupoNome}`}
+          aria-label={`Do grupo ${item.grupoNome}:`}
+        >
+          👥
+        </span>
+        {cartao.titulo}
+      </p>
+      {urgencia && (
+        <span className="postit-alerta" aria-hidden="true">
+          !
+        </span>
+      )}
+      <p className={`postit-info${urgencia ? ` ${urgencia}` : ''}`}>
+        {atrasada
+          ? 'Atrasada'
+          : cartao.prazo
+            ? formatarPrazoCurto(cartao.prazo).replace(', 23:59', '')
+            : 'Sem data'}
+      </p>
+      <span className="postit-mover">
+        <Link
+          className="postit-editar"
+          to={`/comunidade/${item.codigo}`}
+          aria-label={`Abrir ${cartao.titulo} no grupo ${item.grupoNome}`}
+          title={`Abrir no grupo ${item.grupoNome}`}
+        >
+          <Icone nome="lapis" tamanho={13} />
+        </Link>
+        <MenuDeOpcoes
+          rotulo={`Mover ${cartao.titulo} para`}
+          valor={area}
+          opcoes={AREAS_DO_GRUPO.map((opcao) => ({
+            valor: opcao.chave,
+            titulo: opcao.titulo,
+          }))}
+          aoMudar={aoMover}
+          tamanho={14}
+        />
+      </span>
+    </li>
+  )
+}
+
 /**
  * Mural de post-its: outra forma de ver as tarefas da Agenda. Cada matéria tem
  * um bloco na cor dela; arraste o bloco para Atividades (ou clique nele) e um
@@ -286,6 +375,10 @@ export default function PostItPage() {
   const [coladoDesde, setColadoDesde] = useState(null)
 
   const materiaDe = (id) => materias.find((materia) => materia.id === id)
+  // As tarefas minhas nos grupos (👥): concluir aqui conclui no grupo
+  const doGrupo = minhasTarefasDosGrupos(useMeusGrupos())
+  const ligadaA = (item) =>
+    materias.find((materia) => String(materia.id) === item.materiaId)
 
   // Veio do quadro "Esta semana": rola até o post-it e ele pisca um pouco
   const { key: chaveDaVisita, state: vindo } = useLocation()
@@ -328,11 +421,26 @@ export default function PostItPage() {
     alterarStatus(tarefa.id, AREAS.find((opcao) => opcao.chave === area).status)
   }
 
+  function moverDoGrupo(item, area) {
+    if (area === 'naorealizadas' || areaDoGrupo(item) === area) return
+
+    concluirNoGrupo(item.codigo, item.cartao.id, area === 'concluidas')
+  }
+
   function soltar(evento, area) {
     evento.preventDefault()
     setAlvo(null)
 
-    const [tipo, id] = evento.dataTransfer.getData('text/plain').split(':')
+    const [tipo, id, cartaoId] = evento.dataTransfer
+      .getData('text/plain')
+      .split(':')
+
+    if (tipo === 'grupo') {
+      const item = doGrupo.find((outro) => outro.chave === `${id}:${cartaoId}`)
+
+      if (item) moverDoGrupo(item, area)
+      return
+    }
 
     if (tipo === 'materia' && area === 'atividades') {
       novoRascunho(Number(id))
@@ -400,8 +508,15 @@ export default function PostItPage() {
             area.chave === 'atividades'
               ? rascunhos.filter((item) => materiaDe(item.materiaId))
               : []
-          const vazia = daArea.length === 0 && embranco.length === 0
-          // Uma fileira por matéria, na mesma ordem dos blocos.
+          const doGrupoAqui = doGrupo
+            .filter((item) => areaDoGrupo(item) === area.chave)
+            .sort((a, b) => compararPrazo(a.cartao, b.cartao))
+          const vazia =
+            daArea.length === 0 &&
+            embranco.length === 0 &&
+            doGrupoAqui.length === 0
+          // Uma fileira por matéria, na mesma ordem dos blocos (as tarefas
+          // de grupo ligado a uma matéria entram na fileira dela)
           const grupos = materias
             .map((materia) => ({
               materia,
@@ -411,10 +526,30 @@ export default function PostItPage() {
               tarefas: daArea.filter(
                 (tarefa) => tarefa.materiaId === materia.id,
               ),
+              doGrupo: doGrupoAqui.filter(
+                (item) => ligadaA(item)?.id === materia.id,
+              ),
             }))
             .filter(
-              (grupo) => grupo.rascunhos.length + grupo.tarefas.length > 0,
+              (grupo) =>
+                grupo.rascunhos.length +
+                  grupo.tarefas.length +
+                  grupo.doGrupo.length >
+                0,
             )
+          // Grupos sem matéria ligada: uma fileira para cada grupo
+          const soltas = [
+            ...new Set(
+              doGrupoAqui
+                .filter((item) => !ligadaA(item))
+                .map((item) => item.codigo),
+            ),
+          ].map((codigo) => ({
+            codigo,
+            itens: doGrupoAqui.filter(
+              (item) => item.codigo === codigo && !ligadaA(item),
+            ),
+          }))
 
           return (
             <section
@@ -431,7 +566,8 @@ export default function PostItPage() {
               onDrop={(evento) => soltar(evento, area.chave)}
             >
               <h2 id={`postit-area-${area.chave}`}>
-                {area.titulo} <span>({daArea.length})</span>
+                {area.titulo}{' '}
+                <span>({daArea.length + doGrupoAqui.length})</span>
               </h2>
 
               {vazia ? (
@@ -443,7 +579,12 @@ export default function PostItPage() {
               ) : (
                 <div className="postit-grupos">
                   {grupos.map(
-                    ({ materia, rascunhos: brancos, tarefas: dela }) => (
+                    ({
+                      materia,
+                      rascunhos: brancos,
+                      tarefas: dela,
+                      doGrupo: delaNoGrupo,
+                    }) => (
                       <div
                         key={materia.id}
                         className={`postit-grupo materia-cor-${materia.cor}`}
@@ -452,7 +593,7 @@ export default function PostItPage() {
                           <span className="postit-grupo-ponto" />
                           {materia.nome}
                           <span className="postit-grupo-conta">
-                            {dela.length}
+                            {dela.length + delaNoGrupo.length}
                           </span>
                         </p>
                         <ul
@@ -489,10 +630,47 @@ export default function PostItPage() {
                               }}
                             />
                           ))}
+                          {delaNoGrupo.map((item) => (
+                            <PostItDoGrupo
+                              key={item.chave}
+                              item={item}
+                              cor={materia.cor}
+                              area={area.chave}
+                              aoMover={(destino) => moverDoGrupo(item, destino)}
+                            />
+                          ))}
                         </ul>
                       </div>
                     ),
                   )}
+                  {soltas.map(({ codigo, itens }) => (
+                    <div
+                      key={codigo}
+                      className="postit-grupo materia-cor-cinza"
+                    >
+                      <p className="postit-grupo-nome" aria-hidden="true">
+                        <span className="postit-grupo-ponto" />
+                        👥 {itens[0].grupoNome}
+                        <span className="postit-grupo-conta">
+                          {itens.length}
+                        </span>
+                      </p>
+                      <ul
+                        className="postit-lista"
+                        aria-label={`${area.titulo}: grupo ${itens[0].grupoNome}`}
+                      >
+                        {itens.map((item) => (
+                          <PostItDoGrupo
+                            key={item.chave}
+                            item={item}
+                            cor="cinza"
+                            area={area.chave}
+                            aoMover={(destino) => moverDoGrupo(item, destino)}
+                          />
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
               )}
             </section>

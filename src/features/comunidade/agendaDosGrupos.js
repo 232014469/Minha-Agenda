@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { useDados } from '../../dados/useDados'
 import { chaveDoDia } from '../agenda/agendaUtils'
-import { vivos } from './grupo'
-import { useMeusGrupos } from './meusGrupos'
+import { guardarItem, vivos } from './grupo'
+import { alterarGrupo, useMeusGrupos } from './meusGrupos'
 
 /**
  * O que dos grupos vai para a Agenda: as tarefas do quadro com prazo que são
@@ -58,4 +58,41 @@ export function useCompromissosDosGrupos() {
     () => compromissosDosGrupos(grupos, todos.materias),
     [grupos, todos.materias],
   )
+}
+
+/**
+ * As tarefas dos grupos que são minhas, para o meu mural de Post it:
+ * `[{ chave, codigo, grupoNome, materiaId, cartao }]` (`materiaId`: a matéria
+ * ligada ao grupo, em texto, ou null). Entram também as feitas (vão para
+ * Concluídas) e as subtarefas.
+ */
+export function minhasTarefasDosGrupos(grupos) {
+  return grupos.flatMap(({ codigo, membroId, grupo, materiaId }) =>
+    vivos(grupo.cartoes)
+      .filter((cartao) => cartao.responsaveis.includes(membroId))
+      .map((cartao) => ({
+        chave: `${codigo}:${cartao.id}`,
+        codigo,
+        grupoNome: grupo.nome,
+        materiaId: materiaId ?? null,
+        cartao,
+      })),
+  )
+}
+
+/**
+ * Concluir (ou voltar a fazer) pelo mural pessoal muda a tarefa no grupo:
+ * vai para o Feito do quadro (ou volta para o A fazer).
+ */
+export function concluirNoGrupo(codigo, cartaoId, feita) {
+  alterarGrupo(codigo, (atual) => {
+    const cartao = vivos(atual.cartoes).find((item) => item.id === cartaoId)
+
+    if (!cartao || (cartao.coluna === 'feito') === feita) return atual
+
+    return guardarItem(atual, 'cartoes', {
+      ...cartao,
+      coluna: feita ? 'feito' : 'afazer',
+    })
+  })
 }
