@@ -215,7 +215,6 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     return faixas.map((faixa, indice) => ({
       tipo: 'faixa',
       id: `faixa-${principal.cartao.id}-${indice}`,
-      principal: principal.cartao.id,
       tarefas: faixa.map((sub) => subArrastada(sub, principal)),
     }))
   }
@@ -630,15 +629,6 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
               )
               .join(',')}`}
             setas={setasDoGantt(linhas.flatMap(tarefasDaLinha))}
-            // Cada subtarefa presa à principal por uma linha reta
-            ligacoes={linhas
-              .filter((linha) => linha.tipo === 'faixa')
-              .flatMap((linha) =>
-                linha.tarefas.map((tarefa) => ({
-                  de: linha.principal,
-                  para: tarefa.cartao.id,
-                })),
-              )}
           />
           {/* Fundo: fins de semana, divisa dos meses e hoje */}
           {dias.map((data, indice) =>
@@ -1006,6 +996,7 @@ function VerNoGantt({ tipo, item, membroDe, todas, aoFechar }) {
         ],
         ['Quem faz', quem.length ? quem.join(', ') : 'Ninguém ainda'],
         ...(depende.length ? [['Depende de', depende.join(', ')]] : []),
+        ...(item.descricao ? [['Descrição', item.descricao]] : []),
       ]
 
   return (
@@ -1424,11 +1415,9 @@ function caixaDaBarra(quadro, id) {
  * entram no começo dela. Se não há espaço entre as duas, a seta contorna
  * pelo vão entre as linhas.
  */
-function SetasDeDependencia({ quadro, setas, ligacoes = [], posicoes }) {
+function SetasDeDependencia({ quadro, setas, posicoes }) {
   const camada = useRef(null)
-  const camadaDasLigacoes = useRef(null)
   const chave = JSON.stringify(setas)
-  const chaveDasLigacoes = JSON.stringify(ligacoes)
 
   // Desenha direto no SVG (as posições só existem depois do layout) e
   // redesenha quando o quadro muda de tamanho ou uma barra muda de lugar
@@ -1498,33 +1487,6 @@ function SetasDeDependencia({ quadro, setas, ligacoes = [], posicoes }) {
       })
 
       grupoDasSetas.replaceChildren(...caminhos)
-
-      // Ligações principal → subtarefa: uma reta descendo da barra da
-      // principal até o começo da subtarefa (atrás das barras)
-      const retas = JSON.parse(chaveDasLigacoes).flatMap(({ de, para }) => {
-        const principal = caixaDaBarra(elemento, de)
-        const sub = caixaDaBarra(elemento, para)
-
-        if (!principal || !sub) return []
-
-        const x = Math.min(
-          Math.max(sub.left + 4, principal.left + 4),
-          principal.right - 4,
-        )
-        const reta = document.createElementNS(
-          'http://www.w3.org/2000/svg',
-          'path',
-        )
-
-        reta.setAttribute(
-          'd',
-          `M${x},${principal.top + principal.height} V${sub.top + sub.height / 2} H${Math.max(x, sub.left)}`,
-        )
-
-        return [reta]
-      })
-
-      camadaDasLigacoes.current?.replaceChildren(...retas)
     }
 
     desenhar()
@@ -1535,13 +1497,10 @@ function SetasDeDependencia({ quadro, setas, ligacoes = [], posicoes }) {
     observador.observe(elemento)
 
     return () => observador.disconnect()
-  }, [chave, chaveDasLigacoes, posicoes, quadro])
+  }, [chave, posicoes, quadro])
 
   return (
     <>
-      <svg className="gantt-ligacoes" aria-hidden="true">
-        <g ref={camadaDasLigacoes} />
-      </svg>
       <svg className="gantt-setas" aria-hidden="true">
         <defs>
           <marker

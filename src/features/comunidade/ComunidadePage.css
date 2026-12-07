@@ -2000,3 +2000,18 @@
   font-weight: 800;
   line-height: 16px;
 }
+
+/* Post-it com descrição: um ≡ discreto no canto */
+.comu-mini-abrir {
+  position: relative;
+}
+
+.comu-tem-descricao {
+  position: absolute;
+  top: -6px;
+  right: -2px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0.55;
+}

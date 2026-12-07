@@ -1247,6 +1247,15 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                         <span className="comu-mini-titulo">
                           {cartao.titulo}
                         </span>
+                        {cartao.descricao && (
+                          <span
+                            className="comu-tem-descricao"
+                            title={cartao.descricao}
+                            aria-hidden="true"
+                          >
+                            ≡
+                          </span>
+                        )}
                       </button>
                       {subs && (
                         <ul
@@ -1391,6 +1400,7 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
               membros={membros}
               principais={principaisPossiveis(janela.cartao, cartoes)}
               prazoObrigatorio={false}
+              comDependencias={false}
               outras={cartoes.filter(
                 (outra) =>
                   outra.id !== janela.cartao.id &&
