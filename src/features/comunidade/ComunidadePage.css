@@ -1617,3 +1617,26 @@
 .comu-ocultar .comu-link {
   font-size: 0.74rem;
 }
+
+/* Novidades nas suas atividades (bolinha vermelha com o número) */
+.comu-cartao-grupo {
+  position: relative;
+}
+
+.comu-novidades {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--cor-papel);
+  border-radius: 999px;
+  background: var(--cor-alerta);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgb(var(--sombra) / 0.3);
+}

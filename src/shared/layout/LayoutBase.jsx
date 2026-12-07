@@ -10,7 +10,10 @@ import { APP } from '../../config/app'
 import { nomeDoSemestre } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
 import { useLembretes } from '../lembretes/useLembretes'
-import { useGruposEmSegundoPlano } from '../../features/comunidade/meusGrupos'
+import {
+  useGruposEmSegundoPlano,
+  useNovidadesDaComunidade,
+} from '../../features/comunidade/meusGrupos'
 import { useBichinho } from '../gatinhos/useBichinho'
 import ConfiguracoesPage from '../../features/configuracoes/ConfiguracoesPage'
 import { usePreferencias } from '../preferencias'
@@ -69,6 +72,7 @@ export default function LayoutBase() {
   useLembretes()
   // Grupos da Comunidade andam com o servidor de tempos em tempos
   useGruposEmSegundoPlano()
+  const novidades = useNovidadesDaComunidade()
 
   // Tamanho do texto: o CSS (index.css) olha para data-fonte e muda a letra
   // da página; o que é medido em rem cresce junto
@@ -192,6 +196,14 @@ export default function LayoutBase() {
                   </>
                 ) : (
                   <span>{item.rotulo}</span>
+                )}
+                {item.para === '/comunidade' && novidades > 0 && (
+                  <span
+                    className="layout-novidades"
+                    aria-label={`${novidades} ${novidades === 1 ? 'novidade' : 'novidades'}`}
+                  >
+                    {novidades}
+                  </span>
                 )}
               </NavLink>
             </li>

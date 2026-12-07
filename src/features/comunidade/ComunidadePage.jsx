@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useDados } from '../../dados/useDados'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
@@ -20,6 +20,7 @@ import {
   criarNovoGrupo,
   entrarComCodigo,
   ligarMateria,
+  marcarVisto,
   sairDoGrupo,
   souDono,
   useGrupoAoVivo,
@@ -163,7 +164,7 @@ export default function ComunidadePage() {
       <h1 className="titulo-pagina">Comunidade</h1>
       <p className="subtitulo-pagina">
         Grupos para os trabalhos em grupo: divida as tarefas, combine os prazos
-        e converse com a turma.
+        e deixe recados para a turma.
       </p>
 
       {!sincronizacaoLigada ? (
@@ -233,6 +234,14 @@ export default function ComunidadePage() {
                         to={`/comunidade/${item.codigo}`}
                         className={`comu-cartao-grupo${materia ? ` comu-cartao-ligado materia-cor-${materia.cor}` : ''}`}
                       >
+                        {item.novidades > 0 && (
+                          <span
+                            className="comu-novidades"
+                            title={`${item.novidades} ${item.novidades === 1 ? 'novidade' : 'novidades'} nas suas atividades`}
+                          >
+                            {item.novidades}
+                          </span>
+                        )}
                         {materia && (
                           <span className="comu-cartao-materia">
                             {materia.nome}
@@ -623,6 +632,13 @@ function Grupo({ item }) {
   const navegar = useNavigate()
 
   useGrupoAoVivo(codigo)
+
+  // Com o grupo aberto, o que chega já conta como visto
+  const { novidades } = item
+
+  useEffect(() => {
+    marcarVisto(codigo)
+  }, [codigo, novidades])
 
   async function copiar() {
     try {

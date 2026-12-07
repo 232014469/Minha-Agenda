@@ -7,6 +7,8 @@ import {
   marcarExtra,
 } from '../../sync/extras'
 import {
+  carimbarAutor,
+  novidadesPara,
   criarGrupo,
   entrarNoGrupo,
   formatarCodigo,
@@ -27,13 +29,44 @@ import { sincronizarGrupo } from './servidor'
  */
 const CHAVE_LISTA = ITENS_EXTRAS.grupos
 const chaveDaCopia = (codigo) => `${APP.chaveDosDados}.grupo.${codigo}`
+// Quando abri o grupo pela última vez neste aparelho (para as novidades)
+const chaveDoVisto = (codigo) => `${chaveDaCopia(codigo)}.visto`
+
+function lerVisto(codigo) {
+  try {
+    const salvo = Number(localStorage.getItem(chaveDoVisto(codigo)))
+
+    if (salvo) return salvo
+    // Grupo que já estava aqui: começa a contar de agora
+    localStorage.setItem(chaveDoVisto(codigo), String(Date.now()))
+  } catch {
+    // Sem armazenamento: conta a partir de agora
+  }
+
+  return Date.now()
+}
 
 const ouvintes = new Set()
-let estado = { lista: lerLista(), copias: {}, situacao: {} }
+let estado = { lista: lerLista(), copias: {}, situacao: {}, vistos: {} }
 
 estado.copias = Object.fromEntries(
   estado.lista.map((item) => [item.codigo, lerCopia(item.codigo)]),
 )
+estado.vistos = Object.fromEntries(
+  estado.lista.map((item) => [item.codigo, lerVisto(item.codigo)]),
+)
+
+/** Marca o grupo como visto agora (zera as novidades dele). */
+export function marcarVisto(codigo) {
+  const agora = Date.now()
+
+  try {
+    localStorage.setItem(chaveDoVisto(codigo), String(agora))
+  } catch {
+    // tanto faz
+  }
+  mudar({ vistos: { ...estado.vistos, [codigo]: agora } })
+}
 
 function lerLista() {
   try {
@@ -105,6 +138,14 @@ if (typeof window !== 'undefined') {
     const lista = lerLista()
 
     mudar({
+      vistos: Object.fromEntries(
+        lista.map((item) => [
+          item.codigo,
+          estado.vistos[item.codigo] ?? lerVisto(item.codigo),
+        ]),
+      ),
+    })
+    mudar({
       lista,
       copias: Object.fromEntries(
         lista.map((item) => [
@@ -158,7 +199,10 @@ export function alterarGrupo(codigo, mudanca) {
   const atual = estado.copias[codigo]
 
   if (!atual) return
-  guardarCopia(codigo, mudanca(atual))
+
+  const eu = estado.lista.find((item) => item.codigo === codigo)?.membroId
+
+  guardarCopia(codigo, carimbarAutor(atual, mudanca(atual), eu))
   sincronizar(codigo)
 }
 
@@ -171,6 +215,7 @@ export async function criarNovoGrupo(nomeDoGrupo, meuNome, materiaId = null) {
     nome: meuNome,
   })
 
+  marcarVisto(codigo)
   guardarCopia(codigo, grupo)
   guardarLista([
     ...estado.lista,
@@ -200,6 +245,7 @@ export async function entrarComCodigo(texto, meuNome, materiaId = null) {
 
   const membroId = novoId()
 
+  marcarVisto(codigo)
   guardarCopia(codigo, entrarNoGrupo(grupo, { id: membroId, nome: meuNome }))
   guardarLista([
     ...estado.lista,
@@ -270,6 +316,11 @@ export function useMeusGrupos() {
     codigoFormatado: formatarCodigo(item.codigo),
     grupo: atual.copias[item.codigo] ?? validarGrupo(null),
     situacao: atual.situacao[item.codigo] ?? {},
+    novidades: novidadesPara(
+      atual.copias[item.codigo] ?? validarGrupo(null),
+      item.membroId,
+      atual.vistos[item.codigo] ?? Infinity,
+    ),
   }))
 }
 
@@ -302,4 +353,9 @@ export function useGruposEmSegundoPlano() {
 
     return () => clearInterval(relogio)
   }, [])
+}
+
+/** Quantas novidades há em todos os grupos (para o menu). */
+export function useNovidadesDaComunidade() {
+  return useMeusGrupos().reduce((soma, item) => soma + item.novidades, 0)
 }

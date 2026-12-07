@@ -246,6 +246,9 @@ export function validarGrupo(bruto) {
         prazo: typeof cartao.prazo === 'string' ? cartao.prazo : '',
         autor: texto(cartao.autor, 40),
         alteradoEm: numero(cartao.alteradoEm),
+        ...(typeof cartao.alteradoPor === 'string' && {
+          alteradoPor: cartao.alteradoPor,
+        }),
         ...(cartao.apagado && { apagado: true }),
       })),
     prazos: lista(bruto.prazos)
@@ -266,6 +269,9 @@ export function validarGrupo(bruto) {
         autor: texto(recado.autor, 40),
         fixado: Boolean(recado.fixado),
         alteradoEm: numero(recado.alteradoEm),
+        ...(typeof recado.alteradoPor === 'string' && {
+          alteradoPor: recado.alteradoPor,
+        }),
         ...(recado.apagado && { apagado: true }),
       })),
     mensagens: lista(bruto.mensagens)
@@ -320,6 +326,9 @@ export function validarGrupo(bruto) {
         texto: texto(resposta.texto, 500),
         autor: texto(resposta.autor, 40),
         alteradoEm: numero(resposta.alteradoEm),
+        ...(typeof resposta.alteradoPor === 'string' && {
+          alteradoPor: resposta.alteradoPor,
+        }),
         ...(resposta.apagado && { apagado: true }),
       }))
       .filter((resposta) => resposta.recado && resposta.texto),
@@ -471,4 +480,55 @@ export function lideresDo(grupo) {
   const maisAntigo = [...ativos].sort((a, b) => a.em - b.em)[0]
 
   return maisAntigo ? [maisAntigo.id] : []
+}
+
+/**
+ * Carimba quem mexeu (`alteradoPor`) em tudo o que mudou entre `antes` e
+ * `depois` (para os outros saberem que foi outra pessoa).
+ */
+export function carimbarAutor(antes, depois, membroId) {
+  const carimbado = { ...depois }
+
+  for (const lista of ['cartoes', 'recados', 'respostas']) {
+    const anteriores = new Map(
+      (antes[lista] ?? []).map((item) => [item.id, item.alteradoEm]),
+    )
+
+    carimbado[lista] = (depois[lista] ?? []).map((item) =>
+      anteriores.get(item.id) === item.alteradoEm
+        ? item
+        : { ...item, alteradoPor: membroId },
+    )
+  }
+
+  return carimbado
+}
+
+/**
+ * As novidades para mim desde `desde`: tarefas minhas que outra pessoa criou
+ * ou mudou, e respostas de outros aos meus recados.
+ */
+export function novidadesPara(grupo, membroId, desde) {
+  const deOutro = (item) =>
+    item.alteradoEm > desde && item.alteradoPor && item.alteradoPor !== membroId
+  const meusRecados = new Set(
+    (grupo.recados ?? [])
+      .filter((recado) => recado.autor === membroId)
+      .map((recado) => recado.id),
+  )
+
+  return (
+    (grupo.cartoes ?? []).filter(
+      (cartao) =>
+        !cartao.apagado &&
+        cartao.responsaveis.includes(membroId) &&
+        deOutro(cartao),
+    ).length +
+    (grupo.respostas ?? []).filter(
+      (resposta) =>
+        !resposta.apagado &&
+        meusRecados.has(resposta.recado) &&
+        deOutro(resposta),
+    ).length
+  )
 }

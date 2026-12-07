@@ -784,3 +784,32 @@
     animation: none;
   }
 }
+
+/* Bolinha vermelha com as novidades da Comunidade, no menu */
+.layout-novidades {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--cor-alerta);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  animation: layout-novidades-entra 0.3s ease-out;
+}
+
+@keyframes layout-novidades-entra {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layout-novidades {
+    animation: none;
+  }
+}
