@@ -1576,18 +1576,21 @@ function Recados({ grupo, membroDe, eu, mudar }) {
                       >
                         📌
                       </button>
-                      <button
-                        type="button"
-                        aria-label="Apagar recado"
-                        title="Apagar"
-                        onClick={() =>
-                          mudar((atual) =>
-                            apagarItem(atual, 'recados', recado.id),
-                          )
-                        }
-                      >
-                        ×
-                      </button>
+                      {/* Enquete: só quem criou apaga */}
+                      {(!recado.enquete || recado.autor === eu) && (
+                        <button
+                          type="button"
+                          aria-label="Apagar recado"
+                          title="Apagar"
+                          onClick={() =>
+                            mudar((atual) =>
+                              apagarItem(atual, 'recados', recado.id),
+                            )
+                          }
+                        >
+                          ×
+                        </button>
+                      )}
                     </span>
                   </li>
                 )
@@ -1610,39 +1613,63 @@ function Recados({ grupo, membroDe, eu, mudar }) {
           </button>
           {((fechar) => (
             <>
-              <EditarRecado
-                recado={janela.recado}
-                horarios={opcoesDeHorario(grupo)}
-                autor={
-                  janela.recado
-                    ? `${membroDe(janela.recado.autor)?.nome ?? 'Alguém'} · ${dataCurta(janela.recado.alteradoEm)} às ${hora(janela.recado.alteradoEm)}`
-                    : null
-                }
-                aoCancelar={() => fechar()}
-                aoApagar={
-                  janela.recado
-                    ? () =>
-                        fechar(() =>
-                          mudar((atual) =>
-                            apagarItem(atual, 'recados', janela.recado.id),
-                          ),
-                        )
-                    : null
-                }
-                aoPregar={(texto, fixado, enquete) =>
-                  fechar(() =>
-                    mudar((atual) =>
-                      guardarItem(
-                        atual,
-                        'recados',
-                        janela.recado
-                          ? { ...janela.recado, texto, fixado, enquete }
-                          : { id: novoId(), texto, autor: eu, fixado, enquete },
+              {/* Enquete de outra pessoa: só ler, votar e responder (quem
+                  criou é quem muda as opções) */}
+              {janela.recado?.enquete && janela.recado.autor !== eu ? (
+                <div className="comu-form">
+                  <h2>Recado</h2>
+                  <small className="comu-nota">
+                    {membroDe(janela.recado.autor)?.nome ?? 'Alguém'} ·{' '}
+                    {dataCurta(janela.recado.alteradoEm)} às{' '}
+                    {hora(janela.recado.alteradoEm)}
+                  </small>
+                  <p className="comu-recado-texto">{janela.recado.texto}</p>
+                  <p className="comu-nota">
+                    Só {membroDe(janela.recado.autor)?.nome ?? 'quem criou'}{' '}
+                    muda esta enquete. Você pode votar e responder.
+                  </p>
+                </div>
+              ) : (
+                <EditarRecado
+                  recado={janela.recado}
+                  horarios={opcoesDeHorario(grupo)}
+                  autor={
+                    janela.recado
+                      ? `${membroDe(janela.recado.autor)?.nome ?? 'Alguém'} · ${dataCurta(janela.recado.alteradoEm)} às ${hora(janela.recado.alteradoEm)}`
+                      : null
+                  }
+                  aoCancelar={() => fechar()}
+                  aoApagar={
+                    janela.recado
+                      ? () =>
+                          fechar(() =>
+                            mudar((atual) =>
+                              apagarItem(atual, 'recados', janela.recado.id),
+                            ),
+                          )
+                      : null
+                  }
+                  aoPregar={(texto, fixado, enquete) =>
+                    fechar(() =>
+                      mudar((atual) =>
+                        guardarItem(
+                          atual,
+                          'recados',
+                          janela.recado
+                            ? { ...janela.recado, texto, fixado, enquete }
+                            : {
+                                id: novoId(),
+                                texto,
+                                autor: eu,
+                                fixado,
+                                enquete,
+                              },
+                        ),
                       ),
-                    ),
-                  )
-                }
-              />
+                    )
+                  }
+                />
+              )}
               {janela.recado?.enquete && (
                 <VotarNaEnquete
                   // O recado atualizado (os votos chegam enquanto está aberto)
