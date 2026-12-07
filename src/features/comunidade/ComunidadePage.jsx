@@ -1707,9 +1707,11 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
               .join(', ')} (líder${lideres.length > 1 ? 'es' : ''}).`}
       </p>
 
-      <Organograma grupo={grupo} eu={eu} mudar={mudar} />
-
-      <DisponibilidadeDoGrupo grupo={grupo} />
+      {/* Lado a lado quando cabe; se o organograma for largo, o mapa desce */}
+      <div className="comu-backlog-topo">
+        <Organograma grupo={grupo} eu={eu} mudar={mudar} />
+        <DisponibilidadeDoGrupo grupo={grupo} />
+      </div>
 
       {secoes.map((secao) =>
         editando === secao.id ? (

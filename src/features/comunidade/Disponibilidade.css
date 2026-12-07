@@ -308,3 +308,14 @@ button.disp-celula:hover {
   gap: 14px;
   padding: 10px 12px;
 }
+
+/* O mapa se arruma pela largura que tem: estreito, as sugestões descem */
+.disp-grupo {
+  container-type: inline-size;
+}
+
+@container (max-width: 640px) {
+  .disp-grupo-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

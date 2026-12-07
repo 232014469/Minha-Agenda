@@ -1640,3 +1640,29 @@
   font-weight: 800;
   box-shadow: 0 2px 6px rgb(var(--sombra) / 0.3);
 }
+
+/* Organograma e disponibilidade do grupo: lado a lado quando cabem. O
+   organograma ocupa a largura dele; se não sobrar espaço para o mapa, o
+   mapa desce e o organograma fica sozinho, centralizado */
+.comu-backlog-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px 22px;
+}
+
+.comu-backlog-topo > .org {
+  flex: 1 1 max-content;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.comu-backlog-topo > .disp-grupo {
+  flex: 1 1 440px;
+  min-width: 0;
+}
+
+/* O texto do topo do organograma não decide a largura dele: só a árvore */
+.comu-backlog-topo > .org .org-topo {
+  contain: inline-size;
+}
