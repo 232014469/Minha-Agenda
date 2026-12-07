@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
-import { guardarItem, novoId, PRIORIDADES, TAMANHOS, vivos } from './grupo'
+import {
+  guardarItem,
+  novoId,
+  PRIORIDADES,
+  secoesDoBacklog,
+  TAMANHOS,
+  vivos,
+} from './grupo'
 import {
   itensEmOrdem,
   moverNaFila,
@@ -8,6 +15,7 @@ import {
   resumoDoProjeto,
   situacaoDoItem,
   tarefaDoItem,
+  visaoComObjetivo,
 } from './itensDoBacklog'
 import { EscolherQuemFaz } from './EscolherQuemFaz'
 import { sprintsEmOrdem } from './sprintsDoQuadro'
@@ -22,21 +30,100 @@ const curta = (texto) =>
 const emQuanto = (dias) =>
   dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : `em ${dias} dias`
 
-/** O projeto num olhar: objetivo, próxima entrega, sprint atual e backlog. */
-export function ResumoDoProjeto({ grupo }) {
+/**
+ * O projeto num olhar: objetivo, próxima entrega, sprint atual e backlog.
+ * Os líderes mudam o objetivo ali mesmo (ele fica guardado na Visão do
+ * projeto).
+ */
+export function ResumoDoProjeto({ grupo, podeEditar = false, eu, mudar }) {
   const resumo = resumoDoProjeto(grupo)
+  const [editando, setEditando] = useState(false)
+  const [objetivo, setObjetivo] = useState('')
+
+  function salvarObjetivo() {
+    const texto = objetivo.trim()
+
+    setEditando(false)
+    if (!texto || texto === resumo.objetivo) return
+    mudar((atual) => {
+      const visao = secoesDoBacklog(atual.secoes).secoes.find(
+        (secao) => secao.id === 'padrao-visao',
+      )
+      const base = visao ?? {
+        id: 'padrao-visao',
+        titulo: 'Visão do projeto',
+        texto: '',
+        ordem: 1,
+      }
+
+      return guardarItem(atual, 'secoes', {
+        id: base.id,
+        titulo: base.titulo,
+        ordem: base.ordem,
+        texto: visaoComObjetivo(base.texto, texto),
+        autor: eu,
+      })
+    })
+  }
   const { itens } = resumo
   const totalDeItens = itens.backlog + itens.andamento + itens.feito
 
   return (
     <section className="resumo-projeto" aria-label="O projeto num olhar">
       <div className="resumo-bloco resumo-objetivo">
-        <span className="resumo-rotulo">Objetivo</span>
-        {resumo.objetivo ? (
+        <span className="resumo-rotulo">
+          Objetivo
+          {podeEditar && !editando && (
+            <button
+              type="button"
+              className="comu-link resumo-editar"
+              onClick={() => {
+                setObjetivo(resumo.objetivo ?? '')
+                setEditando(true)
+              }}
+            >
+              {resumo.objetivo ? 'Editar' : 'Escrever'}
+            </button>
+          )}
+        </span>
+        {editando ? (
+          <form
+            className="resumo-objetivo-form"
+            onSubmit={(evento) => {
+              evento.preventDefault()
+              salvarObjetivo()
+            }}
+          >
+            <input
+              type="text"
+              value={objetivo}
+              maxLength={200}
+              autoFocus
+              aria-label="Objetivo do projeto"
+              placeholder="Ex.: app para a turma organizar os estudos"
+              onChange={(evento) => setObjetivo(evento.target.value)}
+              onKeyDown={(evento) => {
+                if (evento.key === 'Escape') setEditando(false)
+              }}
+            />
+            <button type="submit" className="comu-botao comu-botao-forte">
+              Salvar
+            </button>
+            <button
+              type="button"
+              className="comu-botao"
+              onClick={() => setEditando(false)}
+            >
+              Cancelar
+            </button>
+          </form>
+        ) : resumo.objetivo ? (
           <strong>{resumo.objetivo}</strong>
         ) : (
           <span className="comu-nota">
-            Escreva o “Objetivo:” na Visão do projeto, aqui embaixo.
+            {podeEditar
+              ? 'Em uma frase: o que o projeto vai entregar. Toque em “Escrever”.'
+              : 'Os líderes ainda não escreveram o objetivo.'}
           </span>
         )}
       </div>

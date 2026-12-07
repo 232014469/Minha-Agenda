@@ -7,6 +7,7 @@ import {
   resumoDoProjeto,
   situacaoDoItem,
   tarefaDoItem,
+  visaoComObjetivo,
 } from './itensDoBacklog'
 
 const hoje = new Date(2026, 11, 7)
@@ -158,5 +159,14 @@ describe('o projeto num olhar', () => {
 
   it('o objetivo do modelo ("…") ainda não conta', () => {
     expect(resumoDoProjeto({ secoes: [] }, hoje).objetivo).toBeNull()
+  })
+
+  it('muda o objetivo na Visão (ou põe no começo)', () => {
+    expect(visaoComObjetivo('Objetivo: …\nPara quem: turma', 'app')).toBe(
+      'Objetivo: app\nPara quem: turma',
+    )
+    expect(visaoComObjetivo('Para quem: turma', ' app ')).toBe(
+      'Objetivo: app\nPara quem: turma',
+    )
   })
 })

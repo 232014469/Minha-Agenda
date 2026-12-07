@@ -1886,7 +1886,12 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
               .join(', ')} (líder${lideres.length > 1 ? 'es' : ''}).`}
       </p>
 
-      <ResumoDoProjeto grupo={grupo} />
+      <ResumoDoProjeto
+        grupo={grupo}
+        podeEditar={podeEditar}
+        eu={eu}
+        mudar={mudar}
+      />
       <FilaDoBacklog
         grupo={grupo}
         eu={eu}

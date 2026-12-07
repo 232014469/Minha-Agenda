@@ -175,3 +175,18 @@ export function resumoDoProjeto(grupo, hoje = new Date()) {
     itens: contagem,
   }
 }
+
+/**
+ * O texto da Visão do projeto com o objetivo novo: troca a linha
+ * "Objetivo: …" (ou põe uma no começo, se não tem).
+ */
+export function visaoComObjetivo(texto, objetivo) {
+  const linhas = String(texto ?? '').split('\n')
+  const indice = linhas.findIndex((linha) => /^\s*objetivo\s*:/i.test(linha))
+  const nova = `Objetivo: ${objetivo.trim()}`
+
+  if (indice >= 0) linhas[indice] = nova
+  else linhas.unshift(nova)
+
+  return linhas.join('\n').trim()
+}
