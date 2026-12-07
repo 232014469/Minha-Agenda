@@ -193,6 +193,32 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     tarefa: principal ? subArrastada(tarefa, principal) : arrastada(tarefa),
     sub: Boolean(principal),
   })
+  /**
+   * As subtarefas da principal arrumadas em faixas: as que não se cruzam no
+   * tempo dividem a mesma linha; a que não cabe desce para a próxima. As
+   * faixas são montadas com as datas salvas (não as do arrasto), para nada
+   * pular de linha enquanto arrasta.
+   */
+  function faixasDasSubtarefas(principal) {
+    const subs = (subsNoGantt.get(principal.cartao.id) ?? []).sort(
+      (a, b) => a.de - b.de || a.ate - b.ate,
+    )
+    const faixas = []
+
+    for (const sub of subs) {
+      const faixa = faixas.find((atual) => atual.at(-1).ate < sub.de)
+
+      if (faixa) faixa.push(sub)
+      else faixas.push([sub])
+    }
+
+    return faixas.map((faixa, indice) => ({
+      tipo: 'faixa',
+      id: `faixa-${principal.cartao.id}-${indice}`,
+      tarefas: faixa.map((sub) => subArrastada(sub, principal)),
+    }))
+  }
+
   const linhas = gantt.grupos.flatMap((bloco) => {
     const id = bloco.sprint?.id ?? 'sem-sprint'
 
@@ -204,13 +230,17 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             .filter((tarefa) => !principalNoGantt(tarefa))
             .flatMap((tarefa) => [
               linhaDaTarefa(tarefa),
-              ...(subsNoGantt.get(tarefa.cartao.id) ?? [])
-                .sort((a, b) => a.de - b.de || a.ate - b.ate)
-                .map((sub) => linhaDaTarefa(sub, tarefa)),
+              ...faixasDasSubtarefas(tarefa),
             ])),
     ]
   })
   const fimDasLinhas = 3 + Math.max(linhas.length, 1)
+  const tarefasDaLinha = (linha) =>
+    linha.tipo === 'tarefa'
+      ? [linha.tarefa]
+      : linha.tipo === 'faixa'
+        ? linha.tarefas
+        : []
   const novaTarefa = (extra) => ({
     id: null,
     titulo: '',
@@ -324,6 +354,147 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     return () => caixa.removeEventListener('wheel', roda)
   }, [vista])
   const todas = vivos(grupo.cartoes)
+
+  /** O nome (na coluna da esquerda) e a barra de uma tarefa. */
+  function pecasDaTarefa(tarefa, gridRow, sub) {
+    const { cartao } = tarefa
+    const subsDela = subtarefasDe.get(cartao.id)
+    const progressoDela = subsDela ? progressoDas(subsDela) : null
+    const arrastando = arrasto?.id === cartao.id
+    const quem = quemFaz(cartao, grupo.membros)
+    const pintura = pinturaDaBarra(quem, cartao.coluna === 'fazendo')
+    const nomes = nomesDeQuemFaz(quem)
+    const descricao = `${cartao.titulo} · ${
+      tarefa.marco
+        ? `entrega ${curta(cartao.prazo)}`
+        : `${curta(textoDoDia(somarDias(gantt.inicio, tarefa.de)))} a ${curta(cartao.prazo)}`
+    }${nomes ? ` · ${nomes}` : ''}${cartao.coluna === 'feito' ? ' · feita' : ''}`
+
+    return [
+      <button
+        key={`nome-${cartao.id}`}
+        type="button"
+        className={`gantt-nome gantt-nome-tarefa${sub ? ' gantt-nome-sub' : ''}`}
+        style={{ gridRow }}
+        title={descricao}
+        onClick={abrir('tarefa', cartao)}
+      >
+        {sub && <span className="gantt-sub-marca" aria-hidden="true" />}
+        <QuemFaz quem={quem} />
+        <span className="gantt-nome-texto">{cartao.titulo}</span>
+        {progressoDela && (
+          <span
+            className="gantt-sub-progresso"
+            title={`${progressoDela.feitas} de ${progressoDela.total} subtarefas feitas`}
+          >
+            {progressoDela.feitas}/{progressoDela.total}
+          </span>
+        )}
+      </button>,
+      <button
+        key={`barra-${cartao.id}`}
+        data-barra={cartao.id}
+        type="button"
+        className={`gantt-tarefa ${pintura.className}${
+          tarefa.marco ? ' marco' : ''
+        }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${soLeitura ? ' so-leitura' : ''}${sub ? ' sub' : ''}`}
+        style={{
+          ...pintura.style,
+          gridRow,
+          gridColumn: `${coluna(tarefa.de)} / ${coluna(tarefa.ate) + 1}`,
+        }}
+        title={
+          arrastando || soLeitura
+            ? undefined
+            : `${descricao} (arraste para mudar as datas)`
+        }
+        aria-label={soLeitura ? descricao : `${descricao}. Mudar as datas`}
+        onPointerDown={(evento) => {
+          if (soLeitura || evento.button !== 0) return
+
+          const caixa = evento.currentTarget.getBoundingClientRect()
+          const x = evento.clientX - caixa.left
+          const borda = Math.min(8, caixa.width / 4)
+
+          evento.currentTarget.setPointerCapture?.(evento.pointerId)
+          setArrasto({
+            id: cartao.id,
+            modo: tarefa.marco
+              ? 'mover'
+              : x < borda
+                ? 'inicio'
+                : x > caixa.width - borda
+                  ? 'fim'
+                  : 'mover',
+            x0: evento.clientX,
+            largura: larguraDoDia(),
+            delta: 0,
+            movido: false,
+          })
+        }}
+        onPointerMove={(evento) => {
+          if (soLeitura) return
+          if (!arrastando) {
+            // Nas pontas, o cursor mostra que dá para esticar
+            const caixa = evento.currentTarget.getBoundingClientRect()
+            const x = evento.clientX - caixa.left
+            const borda = Math.min(8, caixa.width / 4)
+
+            evento.currentTarget.style.cursor =
+              !tarefa.marco && (x < borda || x > caixa.width - borda)
+                ? 'ew-resize'
+                : 'grab'
+
+            return
+          }
+
+          const andou = evento.clientX - arrasto.x0
+          const delta = Math.round(andou / arrasto.largura)
+
+          if (
+            delta !== arrasto.delta ||
+            (!arrasto.movido && Math.abs(andou) > 3)
+          ) {
+            setArrasto({
+              ...arrasto,
+              delta,
+              movido: arrasto.movido || Math.abs(andou) > 3,
+            })
+          }
+        }}
+        onPointerUp={(evento) => {
+          if (!arrastando) return
+
+          const { movido, delta } = arrasto
+
+          setArrasto(null)
+          if (!movido) abrir('tarefa', cartao)(evento)
+          else if (delta) salvarDatas(tarefa)
+        }}
+        onPointerCancel={() => setArrasto(null)}
+        onClick={(evento) => {
+          // Pelo teclado (Enter/Espaço) ou, no celular, pelo toque
+          if (soLeitura || evento.detail === 0) {
+            abrir('tarefa', cartao)(evento)
+          }
+        }}
+      >
+        {!tarefa.marco &&
+          (cartao.coluna === 'feito'
+            ? '✓'
+            : quem.tipo === 'grupo' && tarefa.ate > tarefa.de
+              ? '👥'
+              : null)}
+        {arrastando && arrasto.movido && (
+          <span className="gantt-arrasto-rotulo">
+            {tarefa.marco
+              ? curta(textoDoDia(somarDias(gantt.inicio, tarefa.ate)))
+              : `${curta(textoDoDia(somarDias(gantt.inicio, tarefa.de)))} – ${curta(textoDoDia(somarDias(gantt.inicio, tarefa.ate)))}`}
+          </span>
+        )}
+      </button>,
+    ]
+  }
 
   const trocaDeVista = (
     <div className="gantt-vistas" role="tablist" aria-label="Gantt">
@@ -447,16 +618,17 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             // as setas acompanham a barra enquanto ela anda
             posicoes={`${zoom}|${linhas
               .map((linha) =>
-                linha.tipo === 'tarefa'
-                  ? `${linha.id}:${linha.tarefa.de}-${linha.tarefa.ate}`
-                  : linha.id,
+                linha.tipo === 'sprint'
+                  ? linha.id
+                  : tarefasDaLinha(linha)
+                      .map(
+                        (tarefa) =>
+                          `${tarefa.cartao.id}:${tarefa.de}-${tarefa.ate}`,
+                      )
+                      .join('+'),
               )
               .join(',')}`}
-            setas={setasDoGantt(
-              linhas
-                .filter((linha) => linha.tipo === 'tarefa')
-                .map((linha) => linha.tarefa),
-            )}
+            setas={setasDoGantt(linhas.flatMap(tarefasDaLinha))}
           />
           {/* Fundo: fins de semana, divisa dos meses e hoje */}
           {dias.map((data, indice) =>
@@ -610,148 +782,39 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
               ]
             }
 
-            const { tarefa } = linha
-            const { cartao } = tarefa
-            const subsDela = subtarefasDe.get(cartao.id)
-            const progressoDela = subsDela ? progressoDas(subsDela) : null
-            const arrastando = arrasto?.id === cartao.id
-            const quem = quemFaz(cartao, grupo.membros)
-            const pintura = pinturaDaBarra(quem, cartao.coluna === 'fazendo')
-            const nomes = nomesDeQuemFaz(quem)
-            const descricao = `${cartao.titulo} · ${
-              tarefa.marco
-                ? `entrega ${curta(cartao.prazo)}`
-                : `${curta(textoDoDia(somarDias(gantt.inicio, tarefa.de)))} a ${curta(cartao.prazo)}`
-            }${nomes ? ` · ${nomes}` : ''}${cartao.coluna === 'feito' ? ' · feita' : ''}`
+            if (linha.tipo === 'faixa') {
+              const pecas = linha.tarefas.map((tarefa) =>
+                pecasDaTarefa(tarefa, gridRow, true),
+              )
 
-            return [
-              <button
-                key={`nome-${cartao.id}`}
-                type="button"
-                className={`gantt-nome gantt-nome-tarefa${linha.sub ? ' gantt-nome-sub' : ''}`}
-                style={{ gridRow }}
-                title={descricao}
-                onClick={abrir('tarefa', cartao)}
-              >
-                {linha.sub && (
+              if (pecas.length === 1) return pecas[0]
+
+              // Várias subtarefas na mesma linha: os nomes lado a lado
+              return [
+                <div
+                  key={`nome-${linha.id}`}
+                  className="gantt-nome gantt-nome-tarefa gantt-nome-sub gantt-nome-faixa"
+                  style={{ gridRow }}
+                >
                   <span className="gantt-sub-marca" aria-hidden="true" />
-                )}
-                <QuemFaz quem={quem} />
-                <span className="gantt-nome-texto">{cartao.titulo}</span>
-                {progressoDela && (
-                  <span
-                    className="gantt-sub-progresso"
-                    title={`${progressoDela.feitas} de ${progressoDela.total} subtarefas feitas`}
-                  >
-                    {progressoDela.feitas}/{progressoDela.total}
-                  </span>
-                )}
-              </button>,
-              <button
-                key={`barra-${cartao.id}`}
-                data-barra={cartao.id}
-                type="button"
-                className={`gantt-tarefa ${pintura.className}${
-                  tarefa.marco ? ' marco' : ''
-                }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${soLeitura ? ' so-leitura' : ''}${linha.sub ? ' sub' : ''}`}
-                style={{
-                  ...pintura.style,
-                  gridRow,
-                  gridColumn: `${coluna(tarefa.de)} / ${coluna(tarefa.ate) + 1}`,
-                }}
-                title={
-                  arrastando || soLeitura
-                    ? undefined
-                    : `${descricao} (arraste para mudar as datas)`
-                }
-                aria-label={
-                  soLeitura ? descricao : `${descricao}. Mudar as datas`
-                }
-                onPointerDown={(evento) => {
-                  if (soLeitura || evento.button !== 0) return
+                  {linha.tarefas.map(({ cartao }) => (
+                    <button
+                      key={cartao.id}
+                      type="button"
+                      className="gantt-faixa-item"
+                      title={cartao.titulo}
+                      onClick={abrir('tarefa', cartao)}
+                    >
+                      <QuemFaz quem={quemFaz(cartao, grupo.membros)} />
+                      <span className="gantt-nome-texto">{cartao.titulo}</span>
+                    </button>
+                  ))}
+                </div>,
+                ...pecas.map((peca) => peca[1]),
+              ]
+            }
 
-                  const caixa = evento.currentTarget.getBoundingClientRect()
-                  const x = evento.clientX - caixa.left
-                  const borda = Math.min(8, caixa.width / 4)
-
-                  evento.currentTarget.setPointerCapture?.(evento.pointerId)
-                  setArrasto({
-                    id: cartao.id,
-                    modo: tarefa.marco
-                      ? 'mover'
-                      : x < borda
-                        ? 'inicio'
-                        : x > caixa.width - borda
-                          ? 'fim'
-                          : 'mover',
-                    x0: evento.clientX,
-                    largura: larguraDoDia(),
-                    delta: 0,
-                    movido: false,
-                  })
-                }}
-                onPointerMove={(evento) => {
-                  if (soLeitura) return
-                  if (!arrastando) {
-                    // Nas pontas, o cursor mostra que dá para esticar
-                    const caixa = evento.currentTarget.getBoundingClientRect()
-                    const x = evento.clientX - caixa.left
-                    const borda = Math.min(8, caixa.width / 4)
-
-                    evento.currentTarget.style.cursor =
-                      !tarefa.marco && (x < borda || x > caixa.width - borda)
-                        ? 'ew-resize'
-                        : 'grab'
-
-                    return
-                  }
-
-                  const andou = evento.clientX - arrasto.x0
-                  const delta = Math.round(andou / arrasto.largura)
-
-                  if (
-                    delta !== arrasto.delta ||
-                    (!arrasto.movido && Math.abs(andou) > 3)
-                  ) {
-                    setArrasto({
-                      ...arrasto,
-                      delta,
-                      movido: arrasto.movido || Math.abs(andou) > 3,
-                    })
-                  }
-                }}
-                onPointerUp={(evento) => {
-                  if (!arrastando) return
-
-                  const { movido, delta } = arrasto
-
-                  setArrasto(null)
-                  if (!movido) abrir('tarefa', cartao)(evento)
-                  else if (delta) salvarDatas(tarefa)
-                }}
-                onPointerCancel={() => setArrasto(null)}
-                onClick={(evento) => {
-                  // Pelo teclado (Enter/Espaço) ou, no celular, pelo toque
-                  if (soLeitura || evento.detail === 0) {
-                    abrir('tarefa', cartao)(evento)
-                  }
-                }}
-              >
-                {!tarefa.marco &&
-                  (cartao.coluna === 'feito'
-                    ? '✓'
-                    : quem.tipo === 'grupo' && tarefa.ate > tarefa.de
-                      ? '👥'
-                      : null)}
-                {arrastando && arrasto.movido && (
-                  <span className="gantt-arrasto-rotulo">
-                    {tarefa.marco
-                      ? curta(textoDoDia(somarDias(gantt.inicio, tarefa.ate)))
-                      : `${curta(textoDoDia(somarDias(gantt.inicio, tarefa.de)))} – ${curta(textoDoDia(somarDias(gantt.inicio, tarefa.ate)))}`}
-                  </span>
-                )}
-              </button>,
-            ]
+            return pecasDaTarefa(linha.tarefa, gridRow, false)
           })}
 
           {soLeitura ? (

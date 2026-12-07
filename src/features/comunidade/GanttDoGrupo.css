@@ -896,3 +896,32 @@ button.gantt-nome-texto:hover {
     width: 6px;
   }
 }
+
+/* Várias subtarefas na mesma linha: os nomes lado a lado, cada um encolhe */
+.gantt-nome-faixa {
+  gap: 8px;
+}
+
+.gantt-faixa-item {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gantt-faixa-item:hover .gantt-nome-texto {
+  text-decoration: underline;
+}
+
+.gantt-faixa-item + .gantt-faixa-item::before {
+  flex: none;
+  color: var(--cor-texto-suave);
+  content: '·';
+}
