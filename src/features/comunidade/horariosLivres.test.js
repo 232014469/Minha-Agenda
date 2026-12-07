@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapaDoGrupo, melhoresHorarios } from './horariosLivres'
+import { faixasDoDia, mapaDoGrupo, melhoresHorarios } from './horariosLivres'
 
 const membros = [
   { id: 'ana' },
@@ -38,5 +38,12 @@ describe('disponibilidade do grupo', () => {
         item.pessoas.length,
       ]),
     ).toEqual([['quarta, 16h–18h', 3]])
+  })
+
+  it('junta as horas livres de um dia em faixas', () => {
+    expect(faixasDoDia(new Set(['1-11', '1-12', '1-16', '2-9']), 1)).toEqual([
+      { de: 11, ate: 13 },
+      { de: 16, ate: 17 },
+    ])
   })
 })

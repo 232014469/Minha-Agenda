@@ -115,3 +115,19 @@ export function melhoresHorarios(
     texto: `${DIAS_POR_EXTENSO[item.dia]}, ${faixa(item.inicio, item.horas)}`,
   }))
 }
+
+/** As horas livres de um dia em faixas seguidas: `[{ de: 11, ate: 13 }]`. */
+export function faixasDoDia(horas, dia) {
+  const faixas = []
+
+  for (const hora of HORAS) {
+    if (!horas.has(chaveDaHora(dia, hora))) continue
+
+    const ultima = faixas.at(-1)
+
+    if (ultima && ultima.ate === hora) ultima.ate = hora + 1
+    else faixas.push({ de: hora, ate: hora + 1 })
+  }
+
+  return faixas
+}

@@ -67,7 +67,7 @@ export default function Organograma({ grupo, eu, mudar }) {
       {janela && (
         <JanelaNaPagina
           origem={janela.origem}
-          largura={520}
+          largura={440}
           rotulo={janela.no.membro.nome}
           className="comu-janela"
           aoFechar={() => setJanela(null)}
@@ -141,17 +141,17 @@ export default function Organograma({ grupo, eu, mudar }) {
               ) : (
                 <div className="org-perfil">
                   <p>
-                    <strong>Cargo:</strong> {janela.no.cargo || 'sem cargo'}
+                    <strong>{janela.no.cargo || 'Sem cargo'}</strong>
+                    {janela.no.chefe &&
+                      ` · responde a ${nomeDe(janela.no.chefe)}`}
                   </p>
                   {janela.no.funcoes.length > 0 && (
-                    <p>
-                      <strong>Funções:</strong> {janela.no.funcoes.join(' · ')}
-                    </p>
+                    <ul className="org-perfil-funcoes">
+                      {janela.no.funcoes.map((funcao) => (
+                        <li key={funcao}>{funcao}</li>
+                      ))}
+                    </ul>
                   )}
-                  <p>
-                    <strong>Responde a:</strong>{' '}
-                    {janela.no.chefe ? nomeDe(janela.no.chefe) : 'ninguém'}
-                  </p>
                   <div className="comu-form-botoes">
                     <button
                       type="button"
@@ -350,41 +350,32 @@ function EngajamentoDoIntegrante({ grupo, membro }) {
       aria-label={`Engajamento de ${membro.nome}`}
     >
       <h3>Engajamento</h3>
-      <div className="org-numeros">
+      <p className="org-numeros">
         <span>
           <strong>
-            {dados.feitas}
-            <small>/{dados.tarefas}</small>
-          </strong>
-          tarefas feitas
+            {dados.feitas}/{dados.tarefas}
+          </strong>{' '}
+          feitas
         </span>
         <span>
-          <strong>{parte(dados.noPrazo, dados.feitasComPrazo)}</strong>
-          no prazo ({dados.noPrazo} de {dados.feitasComPrazo})
+          <strong>{parte(dados.noPrazo, dados.feitasComPrazo)}</strong> no prazo
         </span>
         <span className={dados.atrasadas ? 'alerta' : ''}>
-          <strong>{dados.atrasadas}</strong>
+          <strong>{dados.atrasadas}</strong>{' '}
           {dados.atrasadas === 1 ? 'atrasada' : 'atrasadas'}
         </span>
         <span>
-          <strong>{dados.fazendo}</strong>
-          em andamento
+          <strong>{dados.fazendo}</strong> fazendo
         </span>
         <span>
-          <strong>{dados.recados + dados.respostas}</strong>
-          recados e respostas
+          <strong>{dados.recados + dados.respostas}</strong> recados
         </span>
-        <span>
-          <strong>{dados.horasLivres} h</strong>
-          livres na semana
-        </span>
-      </div>
-      <p className="comu-nota">
-        Criou {dados.criadas} {dados.criadas === 1 ? 'tarefa' : 'tarefas'} ·{' '}
+      </p>
+      <p className="comu-nota org-engajamento-pe">
         {dados.ultimaContribuicao
-          ? `última contribuição em ${new Date(dados.ultimaContribuicao).toLocaleDateString('pt-BR')}`
-          : 'nenhuma contribuição registrada ainda'}
-        . Só os líderes veem isto.
+          ? `Última contribuição em ${new Date(dados.ultimaContribuicao).toLocaleDateString('pt-BR')}`
+          : 'Nenhuma contribuição registrada ainda'}{' '}
+        · só os líderes veem isto.
       </p>
     </section>
   )

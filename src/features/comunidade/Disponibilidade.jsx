@@ -4,6 +4,7 @@ import {
   DIAS,
   HORAS,
   chaveDaHora,
+  faixasDoDia,
   mapaDoGrupo,
   melhoresHorarios,
 } from './horariosLivres'
@@ -197,32 +198,68 @@ export function MinhaDisponibilidade({ grupo, eu, mudar, aoFechar }) {
   )
 }
 
-/** A disponibilidade de uma pessoa (no organograma), na cor dela. */
+/**
+ * A disponibilidade de uma pessoa (no organograma), resumida: uma linha
+ * por dia, com as faixas livres na cor dela e o horário escrito.
+ */
 export function DisponibilidadeIndividual({ grupo, membro }) {
   const horas = new Set(
     (grupo.disponibilidade ?? []).find((item) => item.id === membro.id)
       ?.horas ?? [],
   )
+  const inicio = HORAS[0]
+  const total = HORAS.length
+  const pos = (hora) => `${((hora - inicio) / total) * 100}%`
 
   return (
     <section className={`disp disp-individual materia-cor-${membro.cor}`}>
-      <h3>Disponibilidade</h3>
+      <h3>
+        Disponibilidade
+        {horas.size > 0 && <small> · {horas.size} h livres na semana</small>}
+      </h3>
       {horas.size ? (
-        <Grade
-          rotulo={`Disponibilidade de ${membro.nome}`}
-          celula={(dia, hora) => {
-            const livre = horas.has(chaveDaHora(dia, hora))
+        <ul className="disp-semana">
+          {DIAS.map((dia, indice) => {
+            const faixas = faixasDoDia(horas, indice)
 
-            return {
-              classe: livre ? 'livre' : '',
-              titulo: `${DIAS[dia]} ${hora}h: ${livre ? 'livre' : 'ocupado'}`,
-            }
-          }}
-        />
+            return (
+              <li key={dia}>
+                <span className="disp-semana-dia">{dia}</span>
+                <span className="disp-semana-trilho" aria-hidden="true">
+                  {faixas.map((faixa) => (
+                    <span
+                      key={faixa.de}
+                      style={{
+                        left: pos(faixa.de),
+                        width: pos(inicio + faixa.ate - faixa.de),
+                      }}
+                    />
+                  ))}
+                </span>
+                <span className="disp-semana-texto">
+                  {faixas.length
+                    ? faixas
+                        .map((faixa) => `${faixa.de}–${faixa.ate}h`)
+                        .join(', ')
+                    : '—'}
+                </span>
+              </li>
+            )
+          })}
+          <li className="disp-semana-eixo" aria-hidden="true">
+            <span />
+            <span>
+              <span style={{ left: 0 }}>7h</span>
+              <span style={{ left: pos(12) }}>12h</span>
+              <span style={{ left: pos(18) }}>18h</span>
+              <span style={{ left: '100%' }}>23h</span>
+            </span>
+            <span />
+          </li>
+        </ul>
       ) : (
         <p className="comu-nota">
-          {membro.nome} ainda não preencheu a disponibilidade (fica no ícone 🗓️
-          ao lado dos recados).
+          Ainda não preencheu (fica no ícone 🗓️ ao lado dos recados).
         </p>
       )}
     </section>
