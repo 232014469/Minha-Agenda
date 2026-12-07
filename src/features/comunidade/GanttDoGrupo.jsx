@@ -373,6 +373,15 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         >
           <SetasDeDependencia
             quadro={quadro}
+            // Muda a cada dia arrastado, zoom ou sprint aberta/fechada:
+            // as setas acompanham a barra enquanto ela anda
+            posicoes={`${zoom}|${linhas
+              .map((linha) =>
+                linha.tipo === 'tarefa'
+                  ? `${linha.id}:${linha.tarefa.de}-${linha.tarefa.ate}`
+                  : linha.id,
+              )
+              .join(',')}`}
             setas={setasDoGantt(
               linhas
                 .filter((linha) => linha.tipo === 'tarefa')
@@ -1105,12 +1114,71 @@ export function TarefaDoGantt({
  * tarefa que vem antes e entram no começo da que depende dela (vermelhas
  * quando ela começa antes da outra acabar).
  */
-function SetasDeDependencia({ quadro, setas }) {
+/** Um caminho que passa pelos pontos, com as curvas arredondadas. */
+function caminhoArredondado(pontos, raio = 5) {
+  let d = `M${pontos[0][0]},${pontos[0][1]}`
+
+  for (let indice = 1; indice < pontos.length - 1; indice += 1) {
+    const [x0, y0] = pontos[indice - 1]
+    const [x1, y1] = pontos[indice]
+    const [x2, y2] = pontos[indice + 1]
+    const antes = Math.hypot(x1 - x0, y1 - y0)
+    const depois = Math.hypot(x2 - x1, y2 - y1)
+    const r = Math.min(raio, antes / 2, depois / 2)
+
+    if (!r) {
+      d += ` L${x1},${y1}`
+      continue
+    }
+
+    const entra = [x1 - ((x1 - x0) / antes) * r, y1 - ((y1 - y0) / antes) * r]
+    const sai = [x1 + ((x2 - x1) / depois) * r, y1 + ((y2 - y1) / depois) * r]
+
+    d += ` L${entra[0]},${entra[1]} Q${x1},${y1} ${sai[0]},${sai[1]}`
+  }
+
+  const [xf, yf] = pontos.at(-1)
+
+  return `${d} L${xf},${yf}`
+}
+
+/**
+ * O caixa da barra dentro do quadro, sem contar transformações (o "pulinho"
+ * do hover, o losango girado do marco): as setas não tremem.
+ */
+function caixaDaBarra(quadro, id) {
+  let elemento = quadro.querySelector(`[data-barra="${CSS.escape(id)}"]`)
+
+  if (!elemento) return null
+
+  const caixa = {
+    left: 0,
+    top: 0,
+    width: elemento.offsetWidth,
+    height: elemento.offsetHeight,
+  }
+
+  while (elemento && elemento !== quadro) {
+    caixa.left += elemento.offsetLeft
+    caixa.top += elemento.offsetTop
+    elemento = elemento.offsetParent
+  }
+  if (elemento !== quadro) return null
+
+  return { ...caixa, right: caixa.left + caixa.width }
+}
+
+/**
+ * Setas de dependência: saem do fim da tarefa de que a outra depende e
+ * entram no começo dela. Se não há espaço entre as duas, a seta contorna
+ * pelo vão entre as linhas.
+ */
+function SetasDeDependencia({ quadro, setas, posicoes }) {
   const camada = useRef(null)
   const chave = JSON.stringify(setas)
 
   // Desenha direto no SVG (as posições só existem depois do layout) e
-  // redesenha quando o quadro muda de tamanho
+  // redesenha quando o quadro muda de tamanho ou uma barra muda de lugar
   useLayoutEffect(() => {
     const elemento = quadro.current
     const grupoDasSetas = camada.current
@@ -1118,33 +1186,51 @@ function SetasDeDependencia({ quadro, setas }) {
     if (!elemento || !grupoDasSetas) return undefined
 
     function desenhar() {
-      const base = elemento.getBoundingClientRect()
-      const caixa = (id) =>
-        elemento
-          .querySelector(`[data-barra="${CSS.escape(id)}"]`)
-          ?.getBoundingClientRect()
+      // As setas não entram na coluna dos nomes
+      const primeiroDia = elemento.querySelector('.gantt-dia')
+      const limite =
+        primeiroDia?.offsetParent === elemento ? primeiroDia.offsetLeft + 3 : 0
       const caminhos = JSON.parse(chave).flatMap((seta) => {
-        const de = caixa(seta.de)
-        const para = caixa(seta.para)
+        const de = caixaDaBarra(elemento, seta.de)
+        const para = caixaDaBarra(elemento, seta.para)
 
         if (!de || !para) return []
 
-        const x1 = de.right - base.left
-        const y1 = de.top + de.height / 2 - base.top
-        const x2 = para.left - base.left - 2
-        const y2 = para.top + para.height / 2 - base.top
-        const desce = y2 > y1 ? 1 : -1
-        // Com espaço: sai, desce e entra; sem espaço: contorna por fora
-        const d =
-          x2 - x1 >= 16
-            ? `M${x1},${y1} H${x1 + 8} V${y2} H${x2}`
-            : `M${x1},${y1} H${x1 + 8} V${y2 - desce * 12} H${x2 - 10} V${y2} H${x2}`
+        const x1 = de.right
+        const y1 = de.top + de.height / 2
+        const x2 = para.left - 1
+        const y2 = para.top + para.height / 2
+        const desce = y2 >= y1 ? 1 : -1
+        const pontos =
+          x2 - x1 >= 18
+            ? // Com espaço: sai, desce (ou sobe) e entra
+              [
+                [x1, y1],
+                [x1 + 9, y1],
+                [x1 + 9, y2],
+                [x2, y2],
+              ]
+            : // Sem espaço: sai, vai até o vão antes da linha de destino,
+              // volta para antes do começo dela e entra
+              (() => {
+                const vao = y2 - desce * (para.height / 2 + 5)
+                const volta = Math.max(x2 - 10, limite)
+
+                return [
+                  [x1, y1],
+                  [x1 + 9, y1],
+                  [x1 + 9, vao],
+                  [volta, vao],
+                  [volta, y2],
+                  [x2, y2],
+                ]
+              })()
         const caminho = document.createElementNS(
           'http://www.w3.org/2000/svg',
           'path',
         )
 
-        caminho.setAttribute('d', d)
+        caminho.setAttribute('d', caminhoArredondado(pontos))
         caminho.setAttribute(
           'marker-end',
           `url(#gantt-ponta${seta.conflito ? '-alerta' : ''})`,
@@ -1165,7 +1251,7 @@ function SetasDeDependencia({ quadro, setas }) {
     observador.observe(elemento)
 
     return () => observador.disconnect()
-  }, [chave, quadro])
+  }, [chave, posicoes, quadro])
 
   return (
     <svg className="gantt-setas" aria-hidden="true">
