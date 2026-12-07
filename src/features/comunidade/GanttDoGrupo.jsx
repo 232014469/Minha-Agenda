@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import {
   dependentesDe,
@@ -16,6 +16,11 @@ import RelatorioDoGantt from './RelatorioDoGantt'
 import './GanttDoGrupo.css'
 
 const LETRAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+
+// Zoom do cronograma: largura de cada dia, em pixels
+const ZOOM_MINIMO = 4
+const ZOOM_MAXIMO = 120
+const NIVEIS_DE_ZOOM = [6, 10, 16, 26, 38, 56, 80, 120]
 
 const nomeDoMes = (data) => {
   const mes = data.toLocaleDateString('pt-BR', { month: 'long' })
@@ -139,6 +144,92 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     ...extra,
   })
   const quadro = useRef(null)
+  const rolagem = useRef(null)
+  // null: encaixa na tela (cada dia com pelo menos 26 px); número: px por dia
+  const [zoom, setZoom] = useState(null)
+  // O dia que estava sob o mouse (ou no meio) fica no mesmo lugar ao dar zoom
+  const ancora = useRef(null)
+  const zoomPelaRoda = useRef(null)
+
+  function larguraDaColunaDeNomes() {
+    return quadro.current?.querySelector('.gantt-canto')?.offsetWidth ?? 200
+  }
+
+  function aplicarZoom(novo, xNaTela) {
+    const caixa = rolagem.current
+
+    if (!caixa) return
+
+    const nomes = larguraDaColunaDeNomes()
+    const x = xNaTela ?? (caixa.clientWidth + nomes) / 2
+
+    ancora.current = {
+      dia: (caixa.scrollLeft + x - nomes) / larguraDoDia(),
+      x,
+      nomes,
+    }
+    setZoom(Math.min(ZOOM_MAXIMO, Math.max(ZOOM_MINIMO, novo)))
+  }
+
+  function passoDeZoom(direcao) {
+    const atual = larguraDoDia()
+    const proximo =
+      direcao > 0
+        ? (NIVEIS_DE_ZOOM.find((nivel) => nivel > atual + 0.5) ?? ZOOM_MAXIMO)
+        : ([...NIVEIS_DE_ZOOM].reverse().find((nivel) => nivel < atual - 0.5) ??
+          ZOOM_MINIMO)
+
+    aplicarZoom(proximo)
+  }
+
+  function ajustarATela() {
+    const caixa = rolagem.current
+
+    if (!caixa) return
+
+    const nomes = larguraDaColunaDeNomes()
+
+    ancora.current = { dia: 0, x: nomes, nomes }
+    setZoom(Math.max(ZOOM_MINIMO, (caixa.clientWidth - nomes - 2) / gantt.dias))
+  }
+
+  // Depois do zoom, rola para o dia da âncora voltar ao mesmo lugar
+  useLayoutEffect(() => {
+    const caixa = rolagem.current
+    const ponto = ancora.current
+
+    if (!caixa || !ponto) return
+    ancora.current = null
+    caixa.scrollLeft = ponto.nomes + ponto.dia * larguraDoDia() - ponto.x
+  })
+
+  // Ctrl (ou Cmd) + roda do mouse, ou pinça no trackpad: zoom contínuo
+  useEffect(() => {
+    zoomPelaRoda.current = (evento) => {
+      const caixa = rolagem.current
+
+      aplicarZoom(
+        larguraDoDia() * Math.exp(-evento.deltaY * 0.0025),
+        evento.clientX - caixa.getBoundingClientRect().left,
+      )
+    }
+  })
+
+  useEffect(() => {
+    const caixa = rolagem.current
+
+    if (!caixa) return undefined
+
+    function roda(evento) {
+      if (!evento.ctrlKey && !evento.metaKey) return
+      evento.preventDefault()
+      zoomPelaRoda.current?.(evento)
+    }
+
+    caixa.addEventListener('wheel', roda, { passive: false })
+
+    return () => caixa.removeEventListener('wheel', roda)
+  }, [vista])
   const todas = vivos(grupo.cartoes)
 
   const trocaDeVista = (
@@ -194,10 +285,56 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             </button>
           ))}
         </div>
+        <div className="gantt-zoom" role="group" aria-label="Zoom">
+          <button
+            type="button"
+            aria-label="Diminuir o zoom"
+            title="Diminuir (ou Ctrl/Cmd + roda do mouse)"
+            onClick={() => passoDeZoom(-1)}
+          >
+            −
+          </button>
+          <span aria-live="polite">
+            {zoom ? `${Math.round((zoom / 26) * 100)}%` : 'auto'}
+          </span>
+          <button
+            type="button"
+            aria-label="Aumentar o zoom"
+            title="Aumentar (ou Ctrl/Cmd + roda do mouse)"
+            onClick={() => passoDeZoom(1)}
+          >
+            ＋
+          </button>
+          <button
+            type="button"
+            className="gantt-zoom-texto"
+            title="O projeto inteiro na largura da tela"
+            onClick={ajustarATela}
+          >
+            Ver tudo
+          </button>
+          {zoom !== null && (
+            <button
+              type="button"
+              className="gantt-zoom-texto"
+              title="Voltar ao tamanho normal"
+              onClick={() => setZoom(null)}
+            >
+              Normal
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="gantt-rolagem">
-        <div className="gantt" style={{ '--dias': gantt.dias }} ref={quadro}>
+      <div className="gantt-rolagem" ref={rolagem}>
+        <div
+          className={`gantt${zoom !== null && zoom < 16 ? ' gantt-compacto' : ''}`}
+          style={{
+            '--dias': gantt.dias,
+            ...(zoom !== null && { '--dia': `${zoom}px` }),
+          }}
+          ref={quadro}
+        >
           <SetasDeDependencia
             quadro={quadro}
             setas={setasDoGantt(
@@ -268,7 +405,14 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
               className={`gantt-dia${indice === gantt.hoje ? ' hoje' : ''}`}
               style={{ gridRow: 2, gridColumn: coluna(indice) }}
             >
-              <span className="gantt-dia-numero">{data.getDate()}</span>
+              {/* Bem afastado: só o número nas segundas e no dia 1 */}
+              {(zoom === null ||
+                zoom >= 16 ||
+                indice === gantt.hoje ||
+                (data.getDay() === 1 && data.getDate() !== 2) ||
+                (data.getDate() === 1 && ![0, 2].includes(data.getDay()))) && (
+                <span className="gantt-dia-numero">{data.getDate()}</span>
+              )}
               <small>{LETRAS[data.getDay()]}</small>
             </div>
           ))}

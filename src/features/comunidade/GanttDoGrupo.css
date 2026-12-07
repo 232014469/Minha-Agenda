@@ -59,12 +59,12 @@
   display: grid;
   grid-template-columns: minmax(170px, 230px) repeat(
       var(--dias),
-      minmax(26px, 1fr)
+      var(--dia, minmax(26px, 1fr))
     );
   grid-template-rows: 30px 40px;
   grid-auto-rows: 32px;
   align-content: start;
-  min-width: calc(230px + var(--dias) * 26px);
+  min-width: calc(230px + var(--dias) * var(--dia, 26px));
   padding-bottom: 6px;
   font-size: 0.72rem;
 }
@@ -110,7 +110,7 @@
   display: flex;
   align-items: center;
   padding-left: 8px;
-  overflow: hidden;
+  overflow: clip;
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
@@ -594,4 +594,68 @@ button.gantt-nome-texto:hover {
 .gantt-vistas button[aria-selected='true'] {
   background: var(--cor-texto);
   color: var(--cor-papel);
+}
+
+/* Zoom do cronograma */
+.gantt-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-papel);
+  font-size: 0.72rem;
+}
+
+.gantt-zoom button {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cor-menu);
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gantt-zoom button:hover,
+.gantt-zoom button:focus-visible {
+  background: color-mix(in srgb, var(--tema) 30%, var(--cor-papel));
+}
+
+.gantt-zoom > span {
+  min-width: 3.2em;
+  color: var(--cor-texto-suave);
+  font-weight: 700;
+  text-align: center;
+}
+
+.gantt-zoom .gantt-zoom-texto {
+  background: none;
+}
+
+/* Bem afastado: sem as letras dos dias, linhas mais finas */
+.gantt-compacto .gantt-dia small {
+  display: none;
+}
+
+.gantt-compacto .gantt-dia {
+  margin: 2px 0;
+  overflow: visible;
+  font-size: 0.6rem;
+}
+
+.gantt-compacto .gantt-tarefa {
+  margin: 0;
+  padding: 0;
+}
+
+.gantt-compacto .gantt-tarefa:not(.marco)::before,
+.gantt-compacto .gantt-tarefa:not(.marco)::after {
+  display: none;
 }
