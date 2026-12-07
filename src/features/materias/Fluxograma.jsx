@@ -155,9 +155,10 @@ function ImportarHistorico({ aoFechar }) {
           {resultado.doCurso &&
             resultado.fora.length > 0 &&
             ` Fora do fluxograma (optativas e eletivas): ${resultado.fora.join(', ')}.`}
-          {resultado.ira !== null &&
-            (resultado.doCurso || resultado.geral) &&
-            ` IRA calculado: ${formatarIRA(resultado.ira)}.`}
+          {(resultado.doCurso || resultado.geral) &&
+            (resultado.ira !== null
+              ? ` IRA calculado: ${formatarIRA(resultado.ira)}.`
+              : ' Não deu para ler as menções para o IRA: abra o PDF no navegador (Chrome, Safari...), copie tudo e cole de novo.')}
         </p>
       )}
     </form>

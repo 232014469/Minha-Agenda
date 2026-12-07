@@ -36,7 +36,7 @@ export function limparTexto(texto) {
 }
 
 /** A tabela de disciplinas cursadas, sem o resto do histórico. */
-function tabelaDeCursadas(texto) {
+export function tabelaDeCursadas(texto) {
   const inicio = texto.indexOf('Cursados/Cursando')
   const fim = texto.indexOf('Legenda', inicio)
 

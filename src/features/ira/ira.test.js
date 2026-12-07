@@ -23,6 +23,29 @@ Ano/Período Componente Curricular CH Turma Freq % Nota Situação
 Legenda
 `
 
+// Como o PDF costuma sair copiado: nome, professores e situação em linhas
+const QUEBRADO = `
+Componentes Curriculares Cursados/Cursando
+Ano/Período
+Letivo Componente Curricular CH Turma Freq % Nota
+Situação
+2022.2 CCA0015 CONTABILIDADE GERAL 1
+Dr. PROFESSOR UM (60h) 60 01 98,0 MM
+APR
+2022.2 * MAT0025 CÁLCULO 1
+Dra. PROFESSORA DOIS (60h), Dra. PROFESSORA TRÊS (30h) 90 23 97,0 SS
+APR
+2023.1 CCA0077 CONTABILIDADE GERAL 2
+Dr. PROFESSOR QUATRO (60h) 60 02 100,0 MI
+REP
+2023.1 EST0023 PROBABILIDADE E ESTATÍSTICA
+-- 60 03 -- -
+TRANC
+SIGLA SIGNIFICADO SITUAÇÃO
+APR Aprovado(a) por média
+Legenda
+`
+
 describe('IRA', () => {
   const disciplinas = lerMencoesDoHistorico(HISTORICO)
 
@@ -42,6 +65,23 @@ describe('IRA', () => {
       ['ADM0192', 60, 'SS', 'APR'],
       ['MAT0026', 90, null, 'TRANC'],
       ['FGA0003', 60, null, 'MATR'],
+    ])
+  })
+
+  it('lê também com nome, professores e situação em linhas separadas', () => {
+    expect(
+      lerMencoesDoHistorico(QUEBRADO).map((item) => [
+        item.periodo,
+        item.codigo,
+        item.ch,
+        item.mencao,
+        item.situacao,
+      ]),
+    ).toEqual([
+      ['2022.2', 'CCA0015', 60, 'MM', 'APR'],
+      ['2022.2', 'MAT0025', 90, 'SS', 'APR'],
+      ['2023.1', 'CCA0077', 60, 'MI', 'REP'],
+      ['2023.1', 'EST0023', 60, null, 'TRANC'],
     ])
   })
 
