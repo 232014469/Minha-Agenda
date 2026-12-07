@@ -601,12 +601,12 @@ function Grupo({ item }) {
   const { todos } = useDados()
   const materia = materiaDoGrupo(item, todos.materias)
   const [aba, setAba] = useState('backlog')
-  // Código e membros à mostra ou recolhidos (lembra neste aparelho)
+  // Painel de membros, código e matéria: começa fechado (lembra a escolha)
   const [detalhes, setDetalhes] = useState(() => {
     try {
-      return localStorage.getItem(CHAVE_DETALHES) !== 'fechado'
+      return localStorage.getItem(CHAVE_DETALHES) === 'aberto'
     } catch {
-      return true
+      return false
     }
   })
   const alternarDetalhes = (abertos) => {
@@ -655,146 +655,162 @@ function Grupo({ item }) {
       className={`secao-caixa comu-caixa comu-grupo${materia ? ` comu-grupo-ligado materia-cor-${materia.cor}` : ''}`}
       aria-labelledby="comu-grupo-titulo"
     >
-      <header className="comu-grupo-topo">
-        <div>
+      {/* Barra do grupo, numa linha: quem é o grupo à esquerda; as abas e
+          os ícones à direita. Código, membros e matéria ficam no painel
+          que abre pelo botão dos membros. */}
+      <header className="comu-barra">
+        <div className="comu-barra-grupo">
           <h1 id="comu-grupo-titulo" className="titulo-pagina">
             {grupo.nome || 'Grupo'}
           </h1>
-          {!detalhes ? (
-            <button
-              type="button"
-              className="comu-detalhes-fechados"
-              aria-expanded="false"
-              title="Mostrar o código e os membros"
-              onClick={() => alternarDetalhes(true)}
-            >
-              <span className="comu-avatares" aria-hidden="true">
-                {membros.slice(0, 6).map((membro) => (
-                  <span
-                    key={membro.id}
-                    className={`comu-avatar materia-cor-${membro.cor}`}
-                  >
-                    {iniciais(membro.nome)}
-                  </span>
-                ))}
-              </span>
-              {membros.length} {membros.length === 1 ? 'membro' : 'membros'}
-              {souDono(item) && ' · código'} ▾
-            </button>
-          ) : souDono(item) ? (
-            <p className="comu-codigo">
-              Código de entrada: <code>{codigoFormatado}</code>
-              <button type="button" className="comu-link" onClick={copiar}>
-                {copiado ? 'Copiado!' : 'Copiar'}
-              </button>
-            </p>
-          ) : (
-            <p className="comu-codigo">
-              Para chamar mais alguém, peça o código a quem criou o grupo.
-            </p>
-          )}
-        </div>
-        <div className="comu-grupo-lado">
-          <label className="comu-grupo-materia">
-            Matéria
-            <EscolherMateria
-              materias={materiasParaLigar(todos.materias, item.materiaId)}
-              valor={item.materiaId}
-              aoMudar={(id) => ligarMateria(codigo, id)}
-            />
-          </label>
-          <p className="comu-situacao" role="status">
-            {situacao.erro
-              ? `⚠ ${situacao.erro}`
-              : situacao.ocupado
-                ? 'Atualizando…'
+          <span
+            className={`comu-ponto-situacao${
+              situacao.erro ? ' erro' : situacao.ocupado ? ' ocupado' : ''
+            }`}
+            role="status"
+            title={
+              situacao.erro
+                ? `⚠ ${situacao.erro}`
+                : situacao.ocupado
+                  ? 'Atualizando…'
+                  : situacao.em
+                    ? `Atualizado às ${hora(situacao.em)}`
+                    : 'Conectando…'
+            }
+          >
+            <span className="so-leitor">
+              {situacao.erro
+                ? situacao.erro
                 : situacao.em
                   ? `Atualizado às ${hora(situacao.em)}`
                   : ''}
-          </p>
+            </span>
+          </span>
+          <button
+            type="button"
+            className="comu-detalhes-fechados"
+            aria-expanded={detalhes}
+            aria-controls="comu-detalhes"
+            title={detalhes ? 'Recolher' : 'Membros, código e matéria'}
+            onClick={() => alternarDetalhes(!detalhes)}
+          >
+            <span className="comu-avatares" aria-hidden="true">
+              {membros.slice(0, 5).map((membro) => (
+                <span
+                  key={membro.id}
+                  className={`comu-avatar materia-cor-${membro.cor}`}
+                >
+                  {iniciais(membro.nome)}
+                </span>
+              ))}
+            </span>
+            {membros.length}
+            <span aria-hidden="true">{detalhes ? '▴' : '▾'}</span>
+          </button>
+          {materia && (
+            <span className="comu-barra-materia" title="Matéria do grupo">
+              {materia.nome}
+            </span>
+          )}
+        </div>
+
+        <div className="comu-barra-acoes">
+          <div className="comu-abas" role="tablist">
+            {ABAS.map((opcao) => (
+              <button
+                key={opcao.id}
+                type="button"
+                role="tab"
+                aria-selected={aba === opcao.id}
+                onClick={() => setAba(opcao.id)}
+              >
+                {opcao.nome}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="comu-recados-icone"
+            aria-label={`Recados (${quantosRecados})`}
+            title="Recados"
+            onClick={(evento) =>
+              setRecados(evento.currentTarget.getBoundingClientRect())
+            }
+          >
+            <span aria-hidden="true">📌</span>
+            {quantosRecados > 0 && (
+              <span className="comu-recados-conta" aria-hidden="true">
+                {quantosRecados}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            className="comu-recados-icone"
+            aria-label="Minha disponibilidade"
+            title={
+              preenchi
+                ? 'Minha disponibilidade'
+                : 'Preencha sua disponibilidade'
+            }
+            onClick={(evento) =>
+              setDisponivel(evento.currentTarget.getBoundingClientRect())
+            }
+          >
+            <span aria-hidden="true">🗓️</span>
+            {!preenchi && (
+              <span
+                className="comu-recados-conta comu-aviso-pendente"
+                aria-hidden="true"
+              >
+                !
+              </span>
+            )}
+          </button>
         </div>
       </header>
 
       {detalhes && (
-        <ul className="comu-membros" aria-label="Membros">
-          {membros.map((membro) => (
-            <li
-              key={membro.id}
-              className={`materia-cor-${membro.cor}`}
-              title={membro.nome}
-            >
-              <span className="comu-avatar" aria-hidden="true">
-                {iniciais(membro.nome)}
-              </span>
-              {membro.nome}
-              {membro.id === membroId && <small> (você)</small>}
-            </li>
-          ))}
-          <li className="comu-ocultar">
-            <button
-              type="button"
-              className="comu-link"
-              aria-expanded="true"
-              onClick={() => alternarDetalhes(false)}
-            >
-              ▴ Ocultar
-            </button>
-          </li>
-        </ul>
-      )}
-
-      <div className="comu-abas-linha">
-        <div className="comu-abas" role="tablist">
-          {ABAS.map((opcao) => (
-            <button
-              key={opcao.id}
-              type="button"
-              role="tab"
-              aria-selected={aba === opcao.id}
-              onClick={() => setAba(opcao.id)}
-            >
-              {opcao.nome}
-            </button>
-          ))}
+        <div id="comu-detalhes" className="comu-detalhes">
+          <ul className="comu-membros" aria-label="Membros">
+            {membros.map((membro) => (
+              <li
+                key={membro.id}
+                className={`materia-cor-${membro.cor}`}
+                title={membro.nome}
+              >
+                <span className="comu-avatar" aria-hidden="true">
+                  {iniciais(membro.nome)}
+                </span>
+                {membro.nome}
+                {membro.id === membroId && <small> (você)</small>}
+              </li>
+            ))}
+          </ul>
+          <div className="comu-detalhes-linha">
+            {souDono(item) ? (
+              <p className="comu-codigo">
+                Código: <code>{codigoFormatado}</code>
+                <button type="button" className="comu-link" onClick={copiar}>
+                  {copiado ? 'Copiado!' : 'Copiar'}
+                </button>
+              </p>
+            ) : (
+              <p className="comu-codigo">
+                Para chamar mais alguém, peça o código a quem criou o grupo.
+              </p>
+            )}
+            <label className="comu-grupo-materia">
+              Matéria
+              <EscolherMateria
+                materias={materiasParaLigar(todos.materias, item.materiaId)}
+                valor={item.materiaId}
+                aoMudar={(id) => ligarMateria(codigo, id)}
+              />
+            </label>
+          </div>
         </div>
-        <button
-          type="button"
-          className="comu-recados-icone"
-          aria-label={`Recados (${quantosRecados})`}
-          title="Recados"
-          onClick={(evento) =>
-            setRecados(evento.currentTarget.getBoundingClientRect())
-          }
-        >
-          <span aria-hidden="true">📌</span>
-          {quantosRecados > 0 && (
-            <span className="comu-recados-conta" aria-hidden="true">
-              {quantosRecados}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          className="comu-recados-icone"
-          aria-label="Minha disponibilidade"
-          title={
-            preenchi ? 'Minha disponibilidade' : 'Preencha sua disponibilidade'
-          }
-          onClick={(evento) =>
-            setDisponivel(evento.currentTarget.getBoundingClientRect())
-          }
-        >
-          <span aria-hidden="true">🗓️</span>
-          {!preenchi && (
-            <span
-              className="comu-recados-conta comu-aviso-pendente"
-              aria-hidden="true"
-            >
-              !
-            </span>
-          )}
-        </button>
-      </div>
+      )}
 
       {disponivel && (
         <JanelaNaPagina
