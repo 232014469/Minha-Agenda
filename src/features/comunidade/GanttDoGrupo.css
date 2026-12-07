@@ -721,3 +721,76 @@ button.gantt-nome-texto:hover {
     animation: none;
   }
 }
+
+/* ===== Celular ===== */
+@media (max-width: 700px) {
+  /* Filtro de pessoas numa linha que rola de lado */
+  .gantt-filtro {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .gantt-filtro button {
+    flex: none;
+  }
+
+  .gantt-zoom {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Coluna dos nomes estreita, para sobrar linha do tempo */
+  .gantt {
+    grid-template-columns: 7.5rem repeat(
+        var(--dias),
+        var(--dia, minmax(30px, 1fr))
+      );
+    grid-auto-rows: 36px;
+    min-width: calc(7.5rem + var(--dias) * var(--dia, 30px));
+    font-size: 0.72rem;
+  }
+
+  .gantt-canto {
+    padding: 0 8px 8px;
+    font-size: 0.66rem;
+  }
+
+  .gantt-nome {
+    padding: 0 6px;
+  }
+
+  .gantt-nome-tarefa {
+    padding-left: 14px;
+  }
+
+  .gantt-adicionar {
+    gap: 3px;
+    padding: 4px;
+  }
+
+  .gantt-adicionar-texto {
+    display: none;
+  }
+
+  .gantt-adicionar button {
+    padding: 5px 2px;
+  }
+
+  .gantt-mes span {
+    left: 8rem;
+  }
+
+  .gantt-area.gantt-tela-cheia {
+    inset: 0;
+    padding: 10px;
+    border-radius: 0;
+  }
+}
+
+/* Nada aqui dentro pode alargar a página (o cronograma rola por dentro) */
+.gantt-area,
+.gantt-area > * {
+  min-width: 0;
+}

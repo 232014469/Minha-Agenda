@@ -1771,3 +1771,99 @@
     animation: none;
   }
 }
+
+/* ===== Celular ===== */
+@media (max-width: 700px) {
+  .comu-pagina > .secao-caixa {
+    margin-top: 8px;
+  }
+
+  .comu-grupo.secao-caixa {
+    margin-inline: -6px;
+    padding: 12px 10px;
+  }
+
+  /* Barra: nome e membros numa linha; abas + ícones na outra, de ponta a ponta */
+  .comu-barra {
+    gap: 8px;
+  }
+
+  .comu-barra-grupo h1.titulo-pagina {
+    font-size: 1.3rem;
+  }
+
+  .comu-barra-materia {
+    max-width: 9rem;
+  }
+
+  .comu-barra-acoes {
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .comu-barra-acoes .comu-abas {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .comu-barra-acoes .comu-abas button {
+    flex: 1;
+    padding: 6px 4px;
+    font-size: 0.78rem;
+  }
+
+  .comu-barra .comu-recados-icone {
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+
+  .comu-icone-acao {
+    flex: none;
+  }
+
+  /* Quadro: colunas empilhadas sem espaço sobrando */
+  .comu-coluna {
+    min-height: 0;
+    padding: 8px;
+  }
+
+  .comu-coluna > .comu-nota {
+    margin: 0;
+    font-size: 0.72rem;
+  }
+
+  .comu-coluna .comu-mini-lista:has(.comu-mini-grande) {
+    grid-template-columns: repeat(auto-fill, 5.6rem);
+  }
+
+  .comu-mini-grande {
+    width: 5.6rem;
+    min-height: 5.6rem;
+  }
+
+  .comu-sprint-topo {
+    padding: 8px;
+  }
+
+  .comu-historico ul {
+    right: auto;
+    left: 0;
+    width: min(280px, 80vw);
+  }
+
+  .comu-detalhes {
+    padding: 8px;
+  }
+
+  .comu-backlog-topo {
+    gap: 14px;
+  }
+}
+
+.comu-conteudo,
+.comu-conteudo > * {
+  min-width: 0;
+}

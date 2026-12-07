@@ -147,6 +147,10 @@
 /* No topo, sem linhas */
 .org-raiz {
   gap: 18px;
+  /* Mais larga que a tela: começa da esquerda e rola (centralizar cortaria
+     o começo) */
+  width: max-content;
+  min-width: 100%;
   padding-top: 0;
 }
 
@@ -419,4 +423,47 @@
   border-radius: 999px;
   background: var(--cor-menu);
   font-size: 0.7rem;
+}
+
+/* ===== Celular: pessoas menores, a árvore cabe melhor (e rola se precisar) */
+@media (max-width: 700px) {
+  .org-palco {
+    padding: 18px 6px 16px;
+  }
+
+  .org-pessoa {
+    width: 6.4rem;
+  }
+
+  .org-hexagono {
+    width: 56px;
+    height: 64px;
+  }
+
+  .org-pessoa.lider .org-hexagono {
+    width: 68px;
+    height: 78px;
+  }
+
+  .org-nome {
+    font-size: 0.7rem;
+  }
+
+  .org-cargo {
+    padding: 1px 6px;
+    font-size: 0.6rem;
+  }
+
+  .org-funcao {
+    padding: 3px 5px 4px;
+    font-size: 0.56rem;
+  }
+
+  .org-arvore li {
+    padding-inline: 3px;
+  }
+
+  .org-estrelas {
+    right: 10px;
+  }
 }

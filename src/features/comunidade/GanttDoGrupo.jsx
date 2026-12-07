@@ -660,18 +660,20 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             <button
               type="button"
               title="Nova tarefa (vai para o A fazer do Quadro)"
+              aria-label="Nova tarefa"
               onClick={abrir('tarefa', novaTarefa())}
             >
               <span className="gantt-icone-tarefa" aria-hidden="true" />
-              Tarefa
+              <span className="gantt-adicionar-texto">Tarefa</span>
             </button>
             <button
               type="button"
               title="Novo marco: só a data de entrega"
+              aria-label="Novo marco"
               onClick={abrir('tarefa', novaTarefa({ marco: true }))}
             >
               <span className="gantt-icone-marco" aria-hidden="true" />
-              Marco
+              <span className="gantt-adicionar-texto">Marco</span>
             </button>
             <button
               type="button"
@@ -682,7 +684,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
               })}
             >
               <span className="gantt-icone-sprint" aria-hidden="true" />
-              Sprint
+              <span className="gantt-adicionar-texto">Sprint</span>
             </button>
           </div>
 
