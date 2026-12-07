@@ -1500,35 +1500,33 @@ function SetasDeDependencia({ quadro, setas, posicoes }) {
   }, [chave, posicoes, quadro])
 
   return (
-    <>
-      <svg className="gantt-setas" aria-hidden="true">
-        <defs>
-          <marker
-            id="gantt-ponta"
-            viewBox="0 0 8 8"
-            refX="7"
-            refY="4"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto"
-          >
-            <path d="M0,0 L8,4 L0,8 z" />
-          </marker>
-          <marker
-            id="gantt-ponta-alerta"
-            className="alerta"
-            viewBox="0 0 8 8"
-            refX="7"
-            refY="4"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto"
-          >
-            <path d="M0,0 L8,4 L0,8 z" />
-          </marker>
-        </defs>
-        <g ref={camada} />
-      </svg>
-    </>
+    <svg className="gantt-setas" aria-hidden="true">
+      <defs>
+        <marker
+          id="gantt-ponta"
+          viewBox="0 0 8 8"
+          refX="7"
+          refY="4"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L8,4 L0,8 z" />
+        </marker>
+        <marker
+          id="gantt-ponta-alerta"
+          className="alerta"
+          viewBox="0 0 8 8"
+          refX="7"
+          refY="4"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0,0 L8,4 L0,8 z" />
+        </marker>
+      </defs>
+      <g ref={camada} />
+    </svg>
   )
 }
