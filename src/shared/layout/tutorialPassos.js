@@ -5,7 +5,7 @@ export const CHAVE_TUTORIAL = 'wolf-study.tutorial-visto'
  * Versão do tour. Quando ele muda bastante, subir o número faz quem já tinha
  * visto a versão antiga ver a nova uma vez.
  */
-export const VERSAO_DO_TUTORIAL = '3'
+export const VERSAO_DO_TUTORIAL = '4'
 
 /** Abre o tutorial de novo (pelas Configurações). */
 export const EVENTO_TUTORIAL = 'wolf-study:tutorial'
@@ -90,7 +90,13 @@ export function passosDoTutorial(cantinho = 'gatinho') {
       alvo: '.layout-links a[href$="comunidade"]',
       titulo: 'Comunidade',
       texto:
-        'Para trabalhos em grupo: crie um grupo e mande o código para a turma. Lá tem um quadro de post-its com quem faz o quê (suas tarefas com prazo entram na Agenda) um mural de recados, o Gantt das sprints (com relatório) e o Backlog, com o organograma, a disponibilidade de cada um (para achar o melhor horário de reunião), o que é o projeto e as regras.',
+        'Para trabalhos em grupo: crie um grupo e mande o código para a turma. A bolinha vermelha aqui avisa quando alguém mexeu nas suas tarefas ou respondeu um recado seu.',
+    },
+    {
+      alvo: '.layout-links a[href$="comunidade"]',
+      titulo: 'Dentro do grupo',
+      texto:
+        'Backlog com o projeto, as regras e o organograma; Quadro de post-its por sprint (suas tarefas com prazo entram na Agenda); e o Gantt, com relatório. No topo ficam os 📌 recados e a 🗓️ sua disponibilidade, que acha o melhor horário de reunião. Os líderes editam o Backlog, e o Gantt só se edita pelo computador.',
     },
     {
       alvo: '.semana',
