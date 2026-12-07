@@ -128,7 +128,6 @@ describe('grupos da Comunidade', () => {
     expect(titulos([])).toEqual([
       'Visão do projeto',
       'Escopo',
-      'Itens do backlog (por prioridade)',
       'Como nos organizamos',
       'Definição de pronto',
       'Regras do grupo',
@@ -145,7 +144,6 @@ describe('grupos da Comunidade', () => {
     ).toEqual([
       ['O que é o projeto', false],
       ['Escopo', false],
-      ['Itens do backlog (por prioridade)', true],
       ['Como nos organizamos', true],
       ['Regras do grupo', true],
     ])

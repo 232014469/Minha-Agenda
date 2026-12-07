@@ -33,6 +33,7 @@ import {
   sprintsEmOrdem,
   tarefasDoQuadro,
 } from './sprintsDoQuadro'
+import { FilaDoBacklog, ResumoDoProjeto } from './FilaDoBacklog'
 import GanttDoGrupo, { TarefaDoGantt } from './GanttDoGrupo'
 import {
   acompanharPrincipal,
@@ -1831,6 +1832,13 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
               .join(', ')} (líder${lideres.length > 1 ? 'es' : ''}).`}
       </p>
 
+      <ResumoDoProjeto grupo={grupo} />
+      <FilaDoBacklog
+        grupo={grupo}
+        eu={eu}
+        mudar={mudar}
+        podeEditar={podeEditar}
+      />
       {/* Lado a lado quando cabe; se o organograma for largo, o mapa desce */}
       <div className="comu-backlog-topo">
         <Organograma grupo={grupo} eu={eu} mudar={mudar} />

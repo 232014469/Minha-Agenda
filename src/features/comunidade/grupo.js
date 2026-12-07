@@ -14,7 +14,11 @@ import { ALFABETO } from '../../sync/cripto'
  *   apagado? }`
  *   (`inicio`: "AAAA-MM-DD"; `depende`: ids das tarefas que precisam vir
  *   antes; os dois para o Gantt; `pai`: a tarefa principal de uma
- *   subtarefa; `descricao`: o que é para fazer, em texto livre);
+ *   subtarefa; `descricao`: o que é para fazer, em texto livre; `item`: o
+ *   item do Backlog de onde a tarefa saiu);
+ * - itens (Backlog: o que o projeto precisa entregar, por prioridade):
+ *   `{ id, titulo, descricao?, prioridade ('alta' | 'media' | 'baixa'),
+ *   tamanho? ('P' | 'M' | 'G'), ordem, autor, alteradoEm, apagado? }`;
  * - prazos: `{ id, titulo, data, autor, alteradoEm, apagado? }`;
  * - recados: `{ id, texto, autor, fixado, alteradoEm, apagado? }`;
  * - mensagens (chat): `{ id, texto, autor, em }`;
@@ -69,7 +73,15 @@ const LIMITES = {
   cargos: 40,
   respostas: 300,
   disponibilidade: 40,
+  itens: 150,
 }
+
+export const PRIORIDADES = [
+  { id: 'alta', nome: 'Alta' },
+  { id: 'media', nome: 'Média' },
+  { id: 'baixa', nome: 'Baixa' },
+]
+export const TAMANHOS = ['P', 'M', 'G']
 
 /**
  * O Backlog já vem com este modelo (enxuto, no padrão de um projeto em
@@ -92,13 +104,6 @@ export const SECOES_PADRAO = [
     titulo: 'Escopo',
     antigos: [],
     texto: 'Entra:\n- …\n\nNão entra:\n- …',
-  },
-  {
-    id: 'padrao-itens',
-    ordem: 3,
-    titulo: 'Itens do backlog (por prioridade)',
-    antigos: [],
-    texto: '1. … (alta)\n2. … (média)\n3. … (baixa)',
   },
   {
     id: 'padrao-organizacao',
@@ -203,6 +208,7 @@ export const GRUPO_VAZIO = {
   cargos: [],
   respostas: [],
   disponibilidade: [],
+  itens: [],
 }
 
 const texto = (valor, maximo) =>
@@ -249,6 +255,8 @@ export function validarGrupo(bruto) {
         ...(typeof cartao.pai === 'string' &&
           cartao.pai &&
           cartao.pai !== cartao.id && { pai: cartao.pai }),
+        ...(typeof cartao.item === 'string' &&
+          cartao.item && { item: cartao.item }),
         ...(texto(cartao.descricao, 2000) && {
           descricao: texto(cartao.descricao, 2000),
         }),
@@ -302,6 +310,24 @@ export function validarGrupo(bruto) {
         alteradoEm: numero(secao.alteradoEm),
         ...(secao.apagado && { apagado: true }),
       })),
+    itens: lista(bruto.itens)
+      .filter(comId)
+      .map((item) => ({
+        id: item.id,
+        titulo: texto(item.titulo, 120),
+        ...(texto(item.descricao, 2000) && {
+          descricao: texto(item.descricao, 2000),
+        }),
+        prioridade: PRIORIDADES.some(({ id }) => id === item.prioridade)
+          ? item.prioridade
+          : 'media',
+        ...(TAMANHOS.includes(item.tamanho) && { tamanho: item.tamanho }),
+        ordem: numero(item.ordem),
+        autor: texto(item.autor, 40),
+        alteradoEm: numero(item.alteradoEm),
+        ...(item.apagado && { apagado: true }),
+      }))
+      .filter((item) => item.apagado || item.titulo),
     sprints: lista(bruto.sprints)
       .filter(comId)
       .map((sprint) => ({
@@ -407,6 +433,7 @@ export function mesclarGrupos(daqui, deLa) {
       juntar(a.disponibilidade, b.disponibilidade),
       LIMITES.disponibilidade,
     ),
+    itens: maisNovos(juntar(a.itens, b.itens), LIMITES.itens),
   }
 }
 
