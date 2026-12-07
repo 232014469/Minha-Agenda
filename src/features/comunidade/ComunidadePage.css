@@ -1553,3 +1553,34 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Código e membros recolhidos: uma linha só, com as bolinhas */
+.comu-detalhes-fechados {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 3px 10px 3px 4px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  background: var(--cor-papel);
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.comu-detalhes-fechados:hover,
+.comu-detalhes-fechados:focus-visible {
+  border-color: var(--tema-escuro);
+  color: var(--cor-texto);
+}
+
+.comu-membros .comu-ocultar {
+  padding: 0 4px;
+  background: none;
+}
+
+.comu-ocultar .comu-link {
+  font-size: 0.74rem;
+}

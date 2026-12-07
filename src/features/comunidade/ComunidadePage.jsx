@@ -36,6 +36,8 @@ import Organograma from './Organograma'
 import { DisponibilidadeDoGrupo, MinhaDisponibilidade } from './Disponibilidade'
 import './ComunidadePage.css'
 
+const CHAVE_DETALHES = 'my-study.comunidade.detalhes'
+
 const ABAS = [
   { id: 'backlog', nome: 'Backlog' },
   { id: 'quadro', nome: 'Quadro' },
@@ -589,6 +591,22 @@ function Grupo({ item }) {
   const { todos } = useDados()
   const materia = materiaDoGrupo(item, todos.materias)
   const [aba, setAba] = useState('backlog')
+  // Código e membros à mostra ou recolhidos (lembra neste aparelho)
+  const [detalhes, setDetalhes] = useState(() => {
+    try {
+      return localStorage.getItem(CHAVE_DETALHES) !== 'fechado'
+    } catch {
+      return true
+    }
+  })
+  const alternarDetalhes = (abertos) => {
+    setDetalhes(abertos)
+    try {
+      localStorage.setItem(CHAVE_DETALHES, abertos ? 'aberto' : 'fechado')
+    } catch {
+      // tanto faz
+    }
+  }
   // A janela do mural de recados (sai do ícone)
   const [recados, setRecados] = useState(null)
   const [disponivel, setDisponivel] = useState(null)
@@ -625,7 +643,28 @@ function Grupo({ item }) {
           <h1 id="comu-grupo-titulo" className="titulo-pagina">
             {grupo.nome || 'Grupo'}
           </h1>
-          {souDono(item) ? (
+          {!detalhes ? (
+            <button
+              type="button"
+              className="comu-detalhes-fechados"
+              aria-expanded="false"
+              title="Mostrar o código e os membros"
+              onClick={() => alternarDetalhes(true)}
+            >
+              <span className="comu-avatares" aria-hidden="true">
+                {membros.slice(0, 6).map((membro) => (
+                  <span
+                    key={membro.id}
+                    className={`comu-avatar materia-cor-${membro.cor}`}
+                  >
+                    {iniciais(membro.nome)}
+                  </span>
+                ))}
+              </span>
+              {membros.length} {membros.length === 1 ? 'membro' : 'membros'}
+              {souDono(item) && ' · código'} ▾
+            </button>
+          ) : souDono(item) ? (
             <p className="comu-codigo">
               Código de entrada: <code>{codigoFormatado}</code>
               <button type="button" className="comu-link" onClick={copiar}>
@@ -659,21 +698,33 @@ function Grupo({ item }) {
         </div>
       </header>
 
-      <ul className="comu-membros" aria-label="Membros">
-        {membros.map((membro) => (
-          <li
-            key={membro.id}
-            className={`materia-cor-${membro.cor}`}
-            title={membro.nome}
-          >
-            <span className="comu-avatar" aria-hidden="true">
-              {iniciais(membro.nome)}
-            </span>
-            {membro.nome}
-            {membro.id === membroId && <small> (você)</small>}
+      {detalhes && (
+        <ul className="comu-membros" aria-label="Membros">
+          {membros.map((membro) => (
+            <li
+              key={membro.id}
+              className={`materia-cor-${membro.cor}`}
+              title={membro.nome}
+            >
+              <span className="comu-avatar" aria-hidden="true">
+                {iniciais(membro.nome)}
+              </span>
+              {membro.nome}
+              {membro.id === membroId && <small> (você)</small>}
+            </li>
+          ))}
+          <li className="comu-ocultar">
+            <button
+              type="button"
+              className="comu-link"
+              aria-expanded="true"
+              onClick={() => alternarDetalhes(false)}
+            >
+              ▴ Ocultar
+            </button>
           </li>
-        ))}
-      </ul>
+        </ul>
+      )}
 
       <div className="comu-abas-linha">
         <div className="comu-abas" role="tablist">
