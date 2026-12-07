@@ -35,6 +35,7 @@ import {
 } from './sprintsDoQuadro'
 import GanttDoGrupo, { TarefaDoGantt } from './GanttDoGrupo'
 import {
+  acompanharPrincipal,
   apagarComSubtarefas,
   organizarSubtarefas,
   principaisPossiveis,
@@ -1409,20 +1410,23 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
               }
               aoSalvar={(dados) =>
                 fechar(() =>
-                  mudar((atual) =>
-                    guardarItem(
-                      atual,
-                      'cartoes',
-                      janela.cartao.id
-                        ? { ...janela.cartao, ...dados }
-                        : {
-                            id: novoId(),
-                            coluna: 'afazer',
-                            autor: eu,
-                            ...dados,
-                          },
-                    ),
-                  ),
+                  mudar((atual) => {
+                    const depois = janela.cartao.id
+                      ? { ...janela.cartao, ...dados }
+                      : {
+                          id: novoId(),
+                          coluna: 'afazer',
+                          autor: eu,
+                          ...dados,
+                        }
+
+                    // Mudou as datas da principal: as subtarefas acompanham
+                    return acompanharPrincipal(
+                      guardarItem(atual, 'cartoes', depois),
+                      janela.cartao,
+                      depois,
+                    )
+                  }),
                 )
               }
             />

@@ -15,8 +15,11 @@ import { LegendaDeQuemFaz, QuemFaz } from './MarcasDeQuemFaz'
 import { nomesDeQuemFaz, pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import RelatorioDoGantt from './RelatorioDoGantt'
 import {
+  acompanharPrincipal,
+  encaixarNoPeriodo,
   organizarSubtarefas,
   paiDe,
+  periodoDaPrincipal,
   principaisPossiveis,
   progressoDas,
 } from './subtarefas'
@@ -123,12 +126,19 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   function salvarDatas(tarefa) {
     const dia = (coluna) => textoDoDia(somarDias(gantt.inicio, coluna))
 
+    const depois = {
+      ...tarefa.cartao,
+      ...(tarefa.marco ? {} : { inicio: dia(tarefa.de) }),
+      prazo: `${dia(tarefa.ate)}T${tarefa.cartao.prazo.slice(11) || '23:59:00'}`,
+    }
+
+    // Se é uma principal, as subtarefas andam junto (e cabem no período)
     mudar((atual) =>
-      guardarItem(atual, 'cartoes', {
-        ...tarefa.cartao,
-        ...(tarefa.marco ? {} : { inicio: dia(tarefa.de) }),
-        prazo: `${dia(tarefa.ate)}T${tarefa.cartao.prazo.slice(11) || '23:59:00'}`,
-      }),
+      acompanharPrincipal(
+        guardarItem(atual, 'cartoes', depois),
+        tarefa.cartao,
+        depois,
+      ),
     )
   }
 
@@ -154,11 +164,34 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     subsNoGantt.get(pai).push(tarefa)
   }
 
-  const linhaDaTarefa = (tarefa, sub = false) => ({
+  // A subtarefa como fica com o arrasto: anda junto quando a principal anda
+  // inteira e nunca sai do período dela
+  function subArrastada(sub, principal) {
+    const pai = arrastada(principal)
+    let { de, ate } = arrastada(sub)
+
+    if (arrasto?.id === principal.cartao.id && arrasto.modo === 'mover') {
+      de += arrasto.delta
+      ate += arrasto.delta
+    }
+
+    const duracao = ate - de
+
+    if (ate > pai.ate) {
+      ate = pai.ate
+      de = ate - duracao
+    }
+    if (de < pai.de) de = pai.de
+    if (ate < de) ate = Math.min(de + duracao, pai.ate)
+
+    return { ...sub, de, ate }
+  }
+
+  const linhaDaTarefa = (tarefa, principal = null) => ({
     tipo: 'tarefa',
     id: tarefa.cartao.id,
-    tarefa: arrastada(tarefa),
-    sub,
+    tarefa: principal ? subArrastada(tarefa, principal) : arrastada(tarefa),
+    sub: Boolean(principal),
   })
   const linhas = gantt.grupos.flatMap((bloco) => {
     const id = bloco.sprint?.id ?? 'sem-sprint'
@@ -173,7 +206,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
               linhaDaTarefa(tarefa),
               ...(subsNoGantt.get(tarefa.cartao.id) ?? [])
                 .sort((a, b) => a.de - b.de || a.ate - b.ate)
-                .map((sub) => linhaDaTarefa(sub, true)),
+                .map((sub) => linhaDaTarefa(sub, tarefa)),
             ])),
     ]
   })
@@ -849,20 +882,22 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                 aoCancelar={() => fechar()}
                 aoSalvar={(dados) =>
                   fechar(() =>
-                    mudar((atual) =>
-                      guardarItem(
-                        atual,
-                        'cartoes',
-                        janela.item.id
-                          ? { ...janela.item, ...dados }
-                          : {
-                              id: novoId(),
-                              coluna: 'afazer',
-                              autor: eu,
-                              ...dados,
-                            },
-                      ),
-                    ),
+                    mudar((atual) => {
+                      const depois = janela.item.id
+                        ? { ...janela.item, ...dados }
+                        : {
+                            id: novoId(),
+                            coluna: 'afazer',
+                            autor: eu,
+                            ...dados,
+                          }
+
+                      return acompanharPrincipal(
+                        guardarItem(atual, 'cartoes', depois),
+                        janela.item,
+                        depois,
+                      )
+                    }),
                   )
                 }
               />
@@ -1034,8 +1069,20 @@ export function TarefaDoGantt({
   )
   const nova = !cartao.id
   const invalida = !marco && inicio && prazo && inicio > prazo
+  // Subtarefa: as datas ficam dentro do período da principal
+  const periodo = pai
+    ? periodoDaPrincipal(principais.find((outra) => outra.id === pai))
+    : null
+  const foraDoPeriodo = Boolean(
+    periodo &&
+    ((prazo && (prazo > periodo.ate || prazo < periodo.de)) ||
+      (!marco && inicio && inicio < periodo.de)),
+  )
   const podeSalvar =
-    titulo.trim() && (prazo || (!prazoObrigatorio && !marco)) && !invalida
+    titulo.trim() &&
+    (prazo || (!prazoObrigatorio && !marco)) &&
+    !invalida &&
+    !foraDoPeriodo
   const alternar = (lista, id) =>
     lista.includes(id) ? lista.filter((outro) => outro !== id) : [...lista, id]
 
@@ -1099,7 +1146,8 @@ export function TarefaDoGantt({
             <input
               type="date"
               value={inicio}
-              max={prazo || undefined}
+              min={periodo?.de}
+              max={prazo || periodo?.ate || undefined}
               onChange={(evento) => setInicio(evento.target.value)}
             />
           </label>
@@ -1109,10 +1157,43 @@ export function TarefaDoGantt({
           <input
             type="date"
             value={prazo}
+            min={periodo?.de}
+            max={periodo?.ate}
             onChange={(evento) => setPrazo(evento.target.value)}
           />
         </label>
       </div>
+      {periodo && (
+        <p className={`comu-nota${foraDoPeriodo ? ' comu-erro' : ''}`}>
+          {foraDoPeriodo
+            ? 'Fora do período da tarefa principal: '
+            : 'Dentro do período da tarefa principal: '}
+          {curta(periodo.de)} a {curta(periodo.ate)}.
+          {foraDoPeriodo && (
+            <>
+              {' '}
+              <button
+                type="button"
+                className="comu-link"
+                onClick={() => {
+                  const ajustada = encaixarNoPeriodo(
+                    {
+                      inicio: marco ? '' : inicio,
+                      prazo: `${prazo || periodo.ate}T23:59:00`,
+                    },
+                    periodo,
+                  )
+
+                  setInicio(marco ? '' : ajustada.inicio)
+                  setPrazo(ajustada.prazo.slice(0, 10))
+                }}
+              >
+                Encaixar
+              </button>
+            </>
+          )}
+        </p>
+      )}
       {invalida && (
         <p className="comu-nota comu-erro" role="alert">
           O começo tem que ser antes do prazo.
