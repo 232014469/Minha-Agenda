@@ -1,4 +1,4 @@
-import { nomesDeQuemFaz, pinturaDaBarra } from './pinturaDeQuemFaz'
+import { iniciaisDe, nomesDeQuemFaz } from './pinturaDeQuemFaz'
 import './quemFaz.css'
 
 /** Ao lado do nome da tarefa: bolinhas de quem faz (ou 👥 / tracejado). */
@@ -23,38 +23,66 @@ export function QuemFaz({ quem }) {
   )
 }
 
-/** Legenda das cores das barras. */
-export function LegendaDeQuemFaz({ membros }) {
-  const exemplo = membros.filter((membro) => !membro.saiu).slice(0, 2)
-  const varios =
-    exemplo.length === 2
-      ? pinturaDaBarra({ tipo: 'varios', membros: exemplo })
-      : null
+/**
+ * No fim da barra: as iniciais de quem faz, cada uma na cor da pessoa (até
+ * `maximo` e "+N"); o grupo todo, 👥.
+ */
+export function IniciaisDeQuemFaz({ quem, maximo = 2, className = '', style }) {
+  if (quem.tipo === 'ninguem') return null
 
+  return (
+    <span
+      className={`quem-iniciais ${className}`}
+      style={style}
+      title={nomesDeQuemFaz(quem)}
+      aria-hidden="true"
+    >
+      {quem.tipo === 'grupo' ? (
+        <span className="quem-inicial quem-inicial-grupo">👥</span>
+      ) : (
+        <>
+          {quem.membros.slice(0, maximo).map((membro) => (
+            <span
+              key={membro.id}
+              className={`quem-inicial materia-cor-${membro.cor}`}
+            >
+              {iniciaisDe(membro.nome)}
+            </span>
+          ))}
+          {quem.membros.length > maximo && (
+            <span className="quem-inicial quem-inicial-mais">
+              +{quem.membros.length - maximo}
+            </span>
+          )}
+        </>
+      )}
+    </span>
+  )
+}
+
+/** Legenda das barras. */
+export function LegendaDeQuemFaz() {
   return (
     <p className="quem-faz-legenda comu-nota">
       <span>
-        <span className="quem-faz-amostra materia-cor-lilas" /> uma pessoa: a
-        cor dela
-      </span>
-      {varios && (
-        <span>
-          <span
-            className={`quem-faz-amostra ${varios.className}`}
-            style={varios.style}
-          />{' '}
-          mais de uma: faixas com as cores
+        <span className="quem-iniciais">
+          <span className="quem-inicial materia-cor-lilas">AB</span>
         </span>
-      )}
-      <span>
-        <span className="quem-faz-amostra pintura-grupo" /> o grupo todo
+        quem faz (na cor da pessoa)
       </span>
       <span>
-        <span className="quem-faz-amostra pintura-ninguem" /> sem responsável
+        <span className="quem-iniciais">
+          <span className="quem-inicial quem-inicial-grupo">👥</span>
+        </span>
+        o grupo todo
       </span>
       <span>
-        <span className="quem-faz-amostra materia-cor-cinza pintura-fazendo" />{' '}
+        <span className="quem-faz-amostra pintura-neutra pintura-fazendo" />{' '}
         listrada: em andamento
+      </span>
+      <span>
+        <span className="quem-faz-amostra pintura-ninguem" /> tracejada: sem
+        responsável
       </span>
     </p>
   )

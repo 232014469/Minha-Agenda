@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { diaDe, montarGantt } from './gantt'
-import { LegendaDeQuemFaz } from './MarcasDeQuemFaz'
+import { IniciaisDeQuemFaz, LegendaDeQuemFaz } from './MarcasDeQuemFaz'
 import { pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import { vivos } from './grupo'
 import { SITUACAO, gerarRelatorio, textoDoRelatorio } from './relatorio'
@@ -490,6 +490,9 @@ function CronogramaDoProjeto({ grupo, membros, hoje }) {
                         left: `${pos(bloco.de)}%`,
                         width: `${tamanho(bloco.de, bloco.ate)}%`,
                         '--feito': `${porcento}%`,
+                        ...(bloco.sprint.cor && {
+                          '--cor-sprint': `var(--forte-${bloco.sprint.cor})`,
+                        }),
                       }}
                     />
                   )}
@@ -497,9 +500,11 @@ function CronogramaDoProjeto({ grupo, membros, hoje }) {
               </div>
               {bloco.tarefas.map((tarefa) => {
                 const { cartao } = tarefa
+                const quem = quemFaz(cartao, grupo.membros)
                 const pintura = pinturaDaBarra(
-                  quemFaz(cartao, grupo.membros),
+                  quem,
                   cartao.coluna === 'fazendo',
+                  bloco.sprint?.cor,
                 )
 
                 return (
@@ -523,6 +528,13 @@ function CronogramaDoProjeto({ grupo, membros, hoje }) {
                         }}
                         title={`${cartao.titulo}: ${curta(cartao.inicio || cartao.prazo)} a ${curta(cartao.prazo)}`}
                       />
+                      <IniciaisDeQuemFaz
+                        quem={quem}
+                        className="relg-quem"
+                        style={{
+                          left: `calc(${pos(tarefa.ate + (tarefa.marco ? 0.5 : 1))}% + ${tarefa.marco ? 8 : 3}px)`,
+                        }}
+                      />
                     </span>
                   </div>
                 )
@@ -531,7 +543,7 @@ function CronogramaDoProjeto({ grupo, membros, hoje }) {
           )
         })}
       </div>
-      <LegendaDeQuemFaz membros={grupo.membros} />
+      <LegendaDeQuemFaz />
       <p className="comu-nota rel-legenda">
         {presentes.map((membro) => (
           <span

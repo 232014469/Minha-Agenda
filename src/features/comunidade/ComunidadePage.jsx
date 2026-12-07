@@ -1064,6 +1064,15 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
           </button>
           <div className="comu-sprint-info">
             <span className="comu-sprint-linha">
+              {sprint?.sprint.cor && (
+                <span
+                  className="gantt-cor-sprint"
+                  style={{
+                    '--cor-sprint': `var(--forte-${sprint.sprint.cor})`,
+                  }}
+                  aria-hidden="true"
+                />
+              )}
               <strong>
                 {sprint ? sprint.sprint.nome : 'Sem sprint ativa'}
               </strong>

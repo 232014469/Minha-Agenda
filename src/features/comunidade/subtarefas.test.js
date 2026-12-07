@@ -160,4 +160,31 @@ describe('subtarefas', () => {
       perfil: '2026-12-09→12-13',
     })
   })
+
+  it('a sprint guarda a cor escolhida (só as da paleta)', () => {
+    const grupo = validarGrupo({
+      ...GRUPO_VAZIO,
+      sprints: [
+        {
+          id: 's1',
+          nome: 'S1',
+          inicio: '2026-12-01',
+          fim: '2026-12-07',
+          cor: 'azul',
+        },
+        {
+          id: 's2',
+          nome: 'S2',
+          inicio: '2026-12-08',
+          fim: '2026-12-14',
+          cor: 'roxo-neon',
+        },
+      ],
+    })
+
+    expect(grupo.sprints.map((sprint) => sprint.cor)).toEqual([
+      'azul',
+      undefined,
+    ])
+  })
 })

@@ -1,7 +1,7 @@
 /**
- * Quem faz uma tarefa, para pintar as barras: 'um' (a cor da pessoa),
- * 'varios' (faixas com a cor de cada um), 'grupo' (todos os membros: a cor
- * do tema) ou 'ninguem'.
+ * Quem faz uma tarefa: 'um', 'varios', 'grupo' (todos os membros) ou
+ * 'ninguem'. No Gantt, quem faz aparece nas bolinhas com as iniciais no fim
+ * da barra (a barra em si tem uma cor só).
  */
 export function quemFaz(cartao, membros) {
   const ativos = membros.filter((membro) => !membro.saiu)
@@ -16,27 +16,31 @@ export function quemFaz(cartao, membros) {
   return { tipo: 'varios', membros: deles }
 }
 
-/** A classe e o estilo da barra (com listras se estiver em andamento). */
-export function pinturaDaBarra(quem, emAndamento = false) {
-  const classes = [emAndamento ? 'pintura-fazendo' : '']
-  const style = {}
+/**
+ * A classe e o estilo da barra: a cor da sprint (ou a do tema, fora das
+ * sprints; as cores das pessoas ficam nas iniciais), listrada se estiver em
+ * andamento e tracejada se não tem responsável.
+ */
+export function pinturaDaBarra(quem, emAndamento = false, corDaSprint = null) {
+  const classes = [
+    emAndamento ? 'pintura-fazendo' : '',
+    quem.tipo === 'ninguem' ? 'pintura-ninguem' : 'pintura-neutra',
+  ]
 
-  if (quem.tipo === 'um') classes.push(`materia-cor-${quem.membros[0].cor}`)
-  else if (quem.tipo === 'grupo') classes.push('pintura-grupo')
-  else if (quem.tipo === 'ninguem') classes.push('pintura-ninguem')
-  else {
-    const parte = 100 / quem.membros.length
-    const faixas = quem.membros.map(
-      (membro, indice) =>
-        `var(--forte-${membro.cor}) ${(indice * parte).toFixed(2)}% ${((indice + 1) * parte).toFixed(2)}%`,
-    )
-
-    classes.push('pintura-varios')
-    style['--fundo-barra'] = `linear-gradient(to bottom, ${faixas.join(', ')})`
+  return {
+    className: classes.filter(Boolean).join(' '),
+    style: corDaSprint ? { '--barra-cor': `var(--forte-${corDaSprint})` } : {},
   }
-
-  return { className: classes.filter(Boolean).join(' '), style }
 }
+
+/** "Maria Clara Souza" → "MC". */
+export const iniciaisDe = (nome) =>
+  String(nome ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0].toUpperCase())
+    .join('')
 
 export const nomesDeQuemFaz = (quem) =>
   quem.tipo === 'grupo'

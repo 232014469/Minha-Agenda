@@ -10,8 +10,14 @@ import {
   somarDias,
   textoDoDia,
 } from './gantt'
-import { apagarItem, guardarItem, novoId, vivos } from './grupo'
-import { LegendaDeQuemFaz, QuemFaz } from './MarcasDeQuemFaz'
+import {
+  apagarItem,
+  CORES_DOS_MEMBROS,
+  guardarItem,
+  novoId,
+  vivos,
+} from './grupo'
+import { IniciaisDeQuemFaz, LegendaDeQuemFaz, QuemFaz } from './MarcasDeQuemFaz'
 import { nomesDeQuemFaz, pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import RelatorioDoGantt from './RelatorioDoGantt'
 import {
@@ -60,6 +66,12 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   // No celular o cronograma é só para ver: mudar, só pelo computador
   const soLeitura = useNoCelular()
   const sprints = vivos(grupo.sprints)
+  // Cada sprint pode ter a sua cor: as barras das tarefas dela usam essa cor
+  const corDaSprint = new Map(
+    sprints
+      .filter((sprint) => sprint.cor)
+      .map((sprint) => [sprint.id, sprint.cor]),
+  )
   const gantt = montarGantt({
     sprints,
     cartoes: vivos(grupo.cartoes),
@@ -215,7 +227,11 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     return faixas.map((faixa, indice) => ({
       tipo: 'faixa',
       id: `faixa-${principal.cartao.id}-${indice}`,
-      tarefas: faixa.map((sub) => subArrastada(sub, principal)),
+      // As subtarefas ficam com a cor da sprint da principal
+      tarefas: faixa.map((sub) => ({
+        ...subArrastada(sub, principal),
+        sprintId: principal.sprintId,
+      })),
     }))
   }
 
@@ -356,13 +372,17 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   const todas = vivos(grupo.cartoes)
 
   /** O nome (na coluna da esquerda) e a barra de uma tarefa. */
-  function pecasDaTarefa(tarefa, gridRow, sub) {
+  function pecasDaTarefa(tarefa, gridRow, sub, iniciaisDentro = false) {
     const { cartao } = tarefa
     const subsDela = subtarefasDe.get(cartao.id)
     const progressoDela = subsDela ? progressoDas(subsDela) : null
     const arrastando = arrasto?.id === cartao.id
     const quem = quemFaz(cartao, grupo.membros)
-    const pintura = pinturaDaBarra(quem, cartao.coluna === 'fazendo')
+    const pintura = pinturaDaBarra(
+      quem,
+      cartao.coluna === 'fazendo',
+      corDaSprint.get(tarefa.sprintId),
+    )
     const nomes = nomesDeQuemFaz(quem)
     const descricao = `${cartao.titulo} · ${
       tarefa.marco
@@ -479,12 +499,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           }
         }}
       >
-        {!tarefa.marco &&
-          (cartao.coluna === 'feito'
-            ? '✓'
-            : quem.tipo === 'grupo' && tarefa.ate > tarefa.de
-              ? '👥'
-              : null)}
+        {!tarefa.marco && cartao.coluna === 'feito' && '✓'}
         {arrastando && arrasto.movido && (
           <span className="gantt-arrasto-rotulo">
             {tarefa.marco
@@ -493,6 +508,16 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           </span>
         )}
       </button>,
+      // Quem faz: as iniciais logo depois do fim da barra
+      <IniciaisDeQuemFaz
+        key={`quem-${cartao.id}`}
+        quem={quem}
+        className={`gantt-quem${sub ? ' sub' : ''}${tarefa.marco ? ' marco' : ''}${iniciaisDentro ? ' dentro' : ''}`}
+        style={{
+          gridRow,
+          gridColumn: `${coluna(tarefa.ate)} / ${coluna(tarefa.ate) + 1}`,
+        }}
+      />,
     ]
   }
 
@@ -732,6 +757,15 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                   >
                     {aberto ? '▾' : '▸'}
                   </button>
+                  {bloco.sprint?.cor && (
+                    <span
+                      className="gantt-cor-sprint"
+                      style={{
+                        '--cor-sprint': `var(--forte-${bloco.sprint.cor})`,
+                      }}
+                      aria-hidden="true"
+                    />
+                  )}
                   {bloco.sprint ? (
                     <button
                       type="button"
@@ -771,6 +805,9 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                       gridRow,
                       gridColumn: `${coluna(bloco.de)} / ${coluna(bloco.ate) + 1}`,
                       '--feito': `${porcento}%`,
+                      ...(bloco.sprint.cor && {
+                        '--cor-sprint': `var(--forte-${bloco.sprint.cor})`,
+                      }),
                     }}
                     title={`${nome}: ${curta(bloco.sprint.inicio)} a ${curta(bloco.sprint.fim)} · ${bloco.feitas} de ${bloco.total} feitas`}
                     aria-label={`${nome}, ${porcento}% feito. Mudar a sprint`}
@@ -783,8 +820,15 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             }
 
             if (linha.tipo === 'faixa') {
-              const pecas = linha.tarefas.map((tarefa) =>
-                pecasDaTarefa(tarefa, gridRow, true),
+              // Se a próxima da faixa começa logo depois, as iniciais vão
+              // para dentro do fim da barra (senão ficariam em cima dela)
+              const pecas = linha.tarefas.map((tarefa, posicao) =>
+                pecasDaTarefa(
+                  tarefa,
+                  gridRow,
+                  true,
+                  linha.tarefas[posicao + 1]?.de <= tarefa.ate + 1,
+                ),
               )
 
               if (pecas.length === 1) return pecas[0]
@@ -810,7 +854,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                     </button>
                   ))}
                 </div>,
-                ...pecas.map((peca) => peca[1]),
+                ...pecas.flatMap((peca) => peca.slice(1)),
               ]
             }
 
@@ -856,6 +900,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                 onClick={abrir('sprint', {
                   id: null,
                   ...proximaSprint(sprints),
+                  cor: corDaProximaSprint(sprints),
                 })}
               >
                 <span className="gantt-icone-sprint" aria-hidden="true" />
@@ -877,7 +922,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         </div>
       </div>
 
-      <LegendaDeQuemFaz membros={grupo.membros} />
+      <LegendaDeQuemFaz />
 
       <p className="comu-nota">
         Cada tarefa vai do início dela até o prazo; sem início, começa junto com
@@ -1020,8 +1065,17 @@ function VerNoGantt({ tipo, item, membroDe, todas, aoFechar }) {
   )
 }
 
+/** A cor sugerida para a sprint nova: a próxima da lista que não é a da última. */
+function corDaProximaSprint(sprints) {
+  const usadas = sprints.map((sprint) => sprint.cor).filter(Boolean)
+  const livre = CORES_DOS_MEMBROS.find((cor) => !usadas.includes(cor))
+
+  return livre ?? CORES_DOS_MEMBROS[sprints.length % CORES_DOS_MEMBROS.length]
+}
+
 function EditarSprint({ sprint, aoSalvar, aoCancelar, aoApagar }) {
   const [nome, setNome] = useState(sprint.nome)
+  const [cor, setCor] = useState(sprint.cor ?? '')
   const [inicio, setInicio] = useState(sprint.inicio)
   const [fim, setFim] = useState(sprint.fim)
   const valida = nome.trim() && inicio && fim && fim >= inicio
@@ -1037,7 +1091,13 @@ function EditarSprint({ sprint, aoSalvar, aoCancelar, aoApagar }) {
       onSubmit={(evento) => {
         evento.preventDefault()
         if (!valida) return
-        aoSalvar({ id: sprint.id, nome: nome.trim(), inicio, fim })
+        aoSalvar({
+          id: sprint.id,
+          nome: nome.trim(),
+          inicio,
+          fim,
+          cor: cor || undefined,
+        })
       }}
     >
       <h2>{sprint.id ? 'Mudar sprint' : 'Nova sprint'}</h2>
@@ -1077,6 +1137,25 @@ function EditarSprint({ sprint, aoSalvar, aoCancelar, aoApagar }) {
           </button>
         ))}
       </div>
+      <fieldset className="gantt-cores-sprint">
+        <legend>Cor das tarefas desta sprint</legend>
+        {CORES_DOS_MEMBROS.map((opcao) => (
+          <label
+            key={opcao}
+            style={{ '--cor-amostra': `var(--forte-${opcao})` }}
+            title={opcao}
+          >
+            <input
+              type="radio"
+              name="cor-da-sprint"
+              value={opcao}
+              checked={cor === opcao}
+              onChange={() => setCor(opcao)}
+              aria-label={opcao}
+            />
+          </label>
+        ))}
+      </fieldset>
       {inicio && fim && fim < inicio && (
         <p className="comu-nota comu-erro" role="alert">
           O fim tem que ser depois do começo.

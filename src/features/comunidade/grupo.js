@@ -20,7 +20,7 @@ import { ALFABETO } from '../../sync/cripto'
  * - mensagens (chat): `{ id, texto, autor, em }`;
  * - secoes (Backlog: o que é o projeto, organização, regras):
  *   `{ id, titulo, texto, ordem, autor, alteradoEm, apagado? }`;
- * - sprints (Gantt): `{ id, nome, inicio, fim, alteradoEm, apagado? }`, com
+ * - sprints (Gantt): `{ id, nome, inicio, fim, cor?, alteradoEm, apagado? }`, com
  *   as datas em "AAAA-MM-DD" (cada sprint do tamanho que o grupo quiser);
  * - cargos (organograma do Backlog): `{ id (do membro), cargo, funcoes,
  *   chefe (id de quem a pessoa responde, ou ''), lider?, alteradoEm }`;
@@ -309,6 +309,7 @@ export function validarGrupo(bruto) {
         nome: texto(sprint.nome, 40),
         inicio: dia(sprint.inicio),
         fim: dia(sprint.fim),
+        ...(CORES_DOS_MEMBROS.includes(sprint.cor) && { cor: sprint.cor }),
         alteradoEm: numero(sprint.alteradoEm),
         ...(sprint.apagado && { apagado: true }),
       }))

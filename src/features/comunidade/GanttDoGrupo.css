@@ -233,7 +233,8 @@ button.gantt-nome-texto:hover {
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--tema) 70%, var(--cor-papel)) var(--feito),
+      color-mix(in srgb, var(--cor-sprint, var(--tema)) 70%, var(--cor-papel))
+        var(--feito),
       transparent var(--feito)
     ),
     color-mix(in srgb, var(--cor-texto) 10%, var(--cor-papel));
@@ -938,4 +939,95 @@ button.gantt-nome-texto:hover {
 .gantt-ver dd {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Quem faz: as iniciais logo depois do fim da barra (na última coluna dela,
+   empurradas para fora) */
+.gantt-quem {
+  z-index: 2;
+  align-self: center;
+  justify-self: end;
+  translate: calc(100% + 3px) 0;
+  pointer-events: none;
+}
+
+.gantt-quem.marco {
+  translate: calc(100% - 4px) 0;
+}
+
+.gantt-quem.sub .quem-inicial {
+  min-width: 15px;
+  height: 15px;
+  font-size: 0.46rem;
+}
+
+.gantt-compacto .gantt-quem .quem-inicial + .quem-inicial {
+  display: none;
+}
+
+.gantt-tarefa.sub.pintura-neutra {
+  --barra-neutra: color-mix(
+    in srgb,
+    var(
+        --barra-cor,
+        color-mix(in srgb, var(--tema-escuro) 42%, var(--cor-papel))
+      )
+      62%,
+    var(--cor-papel)
+  );
+}
+
+.gantt-quem.dentro {
+  translate: -4px 0;
+}
+
+/* Cor da sprint: bolinha ao lado do nome e no resumo */
+.gantt-cor-sprint {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--cor-sprint, var(--tema));
+}
+
+.gantt-cores-sprint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gantt-cores-sprint legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.gantt-cores-sprint label {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--cor-amostra);
+  cursor: pointer;
+}
+
+.gantt-cores-sprint input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gantt-cores-sprint label:has(input:checked) {
+  outline: 2.5px solid var(--cor-texto);
+  outline-offset: 2px;
+}
+
+.gantt-cores-sprint label:has(input:focus-visible) {
+  outline: 2.5px solid var(--tema-escuro);
+  outline-offset: 2px;
 }

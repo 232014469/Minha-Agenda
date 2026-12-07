@@ -1,7 +1,7 @@
-/* Quem faz a tarefa, nas barras do Gantt e do relatório:
-   uma pessoa = a cor dela; duas ou mais = faixas com as cores de cada uma;
-   o grupo todo = a cor do tema, com 👥; ninguém = só o contorno tracejado.
-   As cores fortes de cada membro, para montar as faixas: */
+/* Quem faz a tarefa, no Gantt e no relatório: a barra tem uma cor só e
+   quem faz aparece nas iniciais (na cor da pessoa) no fim dela; o grupo
+   todo, 👥; ninguém = barra só com o contorno tracejado.
+   As cores fortes de cada membro: */
 :root {
   --forte-lilas: #b49be0;
   --forte-amarelo: #f4c84a;
@@ -32,10 +32,12 @@
   --forte-cinza: #6a6f80;
 }
 
-.pintura-grupo {
-  --fundo-barra: linear-gradient(var(--tema-escuro), var(--tema-escuro));
-
-  color: var(--tema-texto, #fff);
+.pintura-neutra {
+  --barra-neutra: var(
+    --barra-cor,
+    color-mix(in srgb, var(--tema-escuro) 42%, var(--cor-papel))
+  );
+  --fundo-barra: linear-gradient(var(--barra-neutra), var(--barra-neutra));
 }
 
 .pintura-ninguem {
@@ -116,4 +118,42 @@
       --fundo-barra,
       linear-gradient(var(--painel-forte), var(--painel-forte))
     );
+}
+
+/* Iniciais de quem faz (no fim da barra e na legenda) */
+.quem-iniciais {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.quem-inicial {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 2px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--painel-forte);
+  box-shadow: 0 0 0 1.5px var(--cor-papel);
+  color: var(--painel-destaque);
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.quem-inicial + .quem-inicial {
+  margin-left: -4px;
+}
+
+.quem-inicial-grupo {
+  background: var(--cor-menu);
+  font-size: 0.58rem;
+}
+
+.quem-inicial-mais {
+  background: var(--cor-menu);
+  color: var(--cor-texto);
 }

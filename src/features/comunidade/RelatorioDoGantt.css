@@ -475,7 +475,8 @@
   background:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--tema) 70%, var(--cor-papel)) var(--feito),
+      color-mix(in srgb, var(--cor-sprint, var(--tema)) 70%, var(--cor-papel))
+        var(--feito),
       transparent var(--feito)
     ),
     color-mix(in srgb, var(--cor-texto) 12%, var(--cor-papel));
@@ -564,4 +565,17 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+}
+
+/* Quem faz: as iniciais logo depois da barra */
+.relg-quem {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.relg-quem .quem-inicial {
+  min-width: 14px;
+  height: 14px;
+  font-size: 0.44rem;
 }

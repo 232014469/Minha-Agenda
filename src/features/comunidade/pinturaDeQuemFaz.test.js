@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
+import { iniciaisDe, pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 
 const membros = [
   { id: 'ana', nome: 'Ana', cor: 'lilas' },
@@ -9,7 +9,7 @@ const membros = [
 ]
 const tipo = (responsaveis) => quemFaz({ responsaveis }, membros).tipo
 
-describe('quem faz a tarefa (cor das barras)', () => {
+describe('quem faz a tarefa (barras do Gantt)', () => {
   it('separa uma pessoa, algumas, o grupo todo e ninguém', () => {
     expect(tipo(['ana'])).toBe('um')
     expect(tipo(['ana', 'bia'])).toBe('varios')
@@ -18,15 +18,18 @@ describe('quem faz a tarefa (cor das barras)', () => {
     expect(tipo(['duda'])).toBe('ninguem')
   })
 
-  it('pinta faixas com a cor de cada um', () => {
-    const pintura = pinturaDaBarra(
-      quemFaz({ responsaveis: ['ana', 'bia'] }, membros),
-      true,
-    )
+  it('a barra tem uma cor só: listrada em andamento, tracejada sem ninguém', () => {
+    expect(
+      pinturaDaBarra(quemFaz({ responsaveis: ['ana', 'bia'] }, membros), true)
+        .className,
+    ).toBe('pintura-fazendo pintura-neutra')
+    expect(
+      pinturaDaBarra(quemFaz({ responsaveis: [] }, membros)).className,
+    ).toBe('pintura-ninguem')
+  })
 
-    expect(pintura.className).toBe('pintura-fazendo pintura-varios')
-    expect(pintura.style['--fundo-barra']).toBe(
-      'linear-gradient(to bottom, var(--forte-lilas) 0.00% 50.00%, var(--forte-azul) 50.00% 100.00%)',
-    )
+  it('as iniciais de quem faz', () => {
+    expect(iniciaisDe('Maria Clara Souza')).toBe('MC')
+    expect(iniciaisDe('  bia ')).toBe('B')
   })
 })
