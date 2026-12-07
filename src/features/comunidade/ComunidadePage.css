@@ -1867,3 +1867,136 @@
 .comu-conteudo > * {
   min-width: 0;
 }
+
+/* Tarefa principal com subtarefas: o post-it ocupa a linha (até 15rem) e
+   lista as subtarefas, cada uma com quem faz e o ✓ */
+.comu-mini-grande.com-sub {
+  grid-column: 1 / -1;
+  width: auto;
+  max-width: 15rem;
+  grid-template-rows: auto 1fr auto;
+}
+
+.comu-mini-grande.com-sub .comu-mini-titulo {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-height: calc(1.15em * 2);
+}
+
+/* (mais específico que o gap das listas do quadro) */
+.comu-mini .comu-sub-lista {
+  display: grid;
+  align-content: start;
+  align-self: start;
+  gap: 3px;
+  margin: 2px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.comu-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 3px;
+  border-radius: 5px;
+  background: rgb(var(--vidro) / 0.45);
+  font-size: 0.64rem;
+  cursor: default;
+}
+
+.comu-sub.minha {
+  box-shadow: inset 2px 0 0 var(--painel-destaque);
+}
+
+.comu-sub-marcar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.comu-sub-marcar:hover {
+  opacity: 1;
+}
+
+.comu-sub.feita .comu-sub-marcar {
+  border-color: transparent;
+  background: var(--painel-destaque);
+  color: var(--cor-papel);
+  opacity: 1;
+}
+
+.comu-sub-titulo {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.comu-sub-titulo:hover {
+  text-decoration: underline;
+}
+
+.comu-sub.feita .comu-sub-titulo {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.comu-sub.alerta-atrasada .comu-sub-titulo,
+.comu-sub.alerta-hoje .comu-sub-titulo {
+  color: var(--cor-alerta);
+}
+
+.comu-sub .comu-quem-mini {
+  flex: none;
+}
+
+.comu-sub .comu-avatar {
+  width: 14px;
+  height: 14px;
+  border-width: 1px;
+  font-size: 0.44rem;
+}
+
+.comu-sub .comu-avatares .comu-avatar + .comu-avatar {
+  margin-left: -5px;
+}
+
+.comu-sub .comu-todos,
+.comu-sub .comu-mais {
+  font-size: 0.5rem;
+  line-height: 14px;
+}
+
+.comu-sub-progresso {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgb(var(--vidro) / 0.6);
+  font-size: 0.56rem;
+  font-weight: 800;
+  line-height: 16px;
+}

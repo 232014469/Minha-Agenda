@@ -34,6 +34,12 @@ import {
   tarefasDoQuadro,
 } from './sprintsDoQuadro'
 import GanttDoGrupo, { TarefaDoGantt } from './GanttDoGrupo'
+import {
+  apagarComSubtarefas,
+  organizarSubtarefas,
+  principaisPossiveis,
+  progressoDas,
+} from './subtarefas'
 import Organograma from './Organograma'
 import { DisponibilidadeDoGrupo, MinhaDisponibilidade } from './Disponibilidade'
 import './ComunidadePage.css'
@@ -982,6 +988,8 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
   // Qual sprint está à mostra (undefined = segue a atual, que muda sozinha)
   const [vendo, setVendo] = useState(undefined)
   const cartoes = vivos(grupo.cartoes)
+  // No quadro vão as principais; as subtarefas ficam dentro delas
+  const { principais, filhas } = organizarSubtarefas(cartoes)
   const ordem = sprintsEmOrdem(vivos(grupo.sprints))
   const comSprints = ordem.lista.length > 0
   const posicoes = [
@@ -991,8 +999,8 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
   const sprintVista =
     vendo !== undefined && posicoes.includes(vendo) ? vendo : ordem.indiceAtual
   const itens = comSprints
-    ? tarefasDoQuadro(cartoes, ordem, sprintVista)
-    : cartoes.map((cartao) => ({ cartao }))
+    ? tarefasDoQuadro(principais, ordem, sprintVista)
+    : principais.map((cartao) => ({ cartao }))
   const veioDe = new Map(
     itens.map(({ cartao, veioDe: origem }) => [cartao.id, origem]),
   )
@@ -1003,9 +1011,28 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
     mudar((atual) => guardarItem(atual, 'cartoes', { ...cartao, coluna }))
   }
 
+  const abrir = (cartao) => (evento) =>
+    setJanela({
+      cartao,
+      origem: evento.currentTarget.getBoundingClientRect(),
+    })
+  // Subtarefa nova: já presa à principal, com as datas dela
+  const novaSubtarefa = (pai) =>
+    abrir({
+      id: null,
+      titulo: '',
+      responsaveis: [eu],
+      inicio: pai.inicio ?? '',
+      prazo: pai.prazo ?? '',
+      depende: [],
+      pai: pai.id,
+    })
+
   const posicao = posicoes.indexOf(sprintVista)
   const ir = (passo) => setVendo(posicoes[posicao + passo])
-  const resumo = comSprints ? resumoDaSprint(cartoes, ordem, sprintVista) : null
+  const resumo = comSprints
+    ? resumoDaSprint(principais, ordem, sprintVista)
+    : null
   const curtaDe = (texto) =>
     new Date(`${texto}T12:00:00`).toLocaleDateString('pt-BR', {
       day: '2-digit',
@@ -1099,7 +1126,7 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
               <summary>Histórico ({encerradas.length})</summary>
               <ul>
                 {encerradas.map(({ item, indice }) => {
-                  const dela = resumoDaSprint(cartoes, ordem, indice)
+                  const dela = resumoDaSprint(principais, ordem, indice)
 
                   return (
                     <li key={item.sprint.id}>
@@ -1194,13 +1221,15 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                 {daColuna.map((cartao) => {
                   const cor = membroDe(cartao.responsaveis[0])?.cor ?? 'amarelo'
                   const alerta = alertaDe(cartao)
+                  const subs = filhas.get(cartao.id)
+                  const progresso = progressoDas(subs)
 
                   return (
                     <li
                       key={cartao.id}
                       className={`comu-mini comu-mini-grande materia-cor-${cor}${
                         cartao.responsaveis.includes(eu) ? ' meu' : ''
-                      }${alerta ? ` alerta-${alerta}` : ''}`}
+                      }${alerta ? ` alerta-${alerta}` : ''}${subs ? ' com-sub' : ''}`}
                       title={cartao.titulo}
                       draggable
                       onDragStart={(evento) =>
@@ -1212,18 +1241,57 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                         type="button"
                         className="comu-mini-abrir"
                         title="Editar tarefa"
-                        onClick={(evento) =>
-                          setJanela({
-                            cartao,
-                            origem:
-                              evento.currentTarget.getBoundingClientRect(),
-                          })
-                        }
+                        onClick={abrir(cartao)}
                       >
                         <span className="comu-mini-titulo">
                           {cartao.titulo}
                         </span>
                       </button>
+                      {subs && (
+                        <ul
+                          className="comu-sub-lista"
+                          aria-label={`Subtarefas de ${cartao.titulo}`}
+                        >
+                          {subs.map((sub) => {
+                            const feita = sub.coluna === 'feito'
+                            const alertaDaSub = feita ? null : alertaDe(sub)
+
+                            return (
+                              <li
+                                key={sub.id}
+                                className={`comu-sub${feita ? ' feita' : ''}${
+                                  alertaDaSub ? ` alerta-${alertaDaSub}` : ''
+                                }${sub.responsaveis.includes(eu) ? ' minha' : ''}`}
+                              >
+                                <button
+                                  type="button"
+                                  className="comu-sub-marcar"
+                                  aria-pressed={feita}
+                                  aria-label={`${sub.titulo}: ${feita ? 'feita (desmarcar)' : 'marcar como feita'}`}
+                                  onClick={() =>
+                                    mover(sub, feita ? 'afazer' : 'feito')
+                                  }
+                                >
+                                  {feita ? '✓' : ''}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="comu-sub-titulo"
+                                  title={`${sub.titulo} (editar)`}
+                                  onClick={abrir(sub)}
+                                >
+                                  {sub.titulo}
+                                </button>
+                                <QuemNoPostIt
+                                  cartao={sub}
+                                  membros={membros}
+                                  membroDe={membroDe}
+                                />
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
                       {veioDe.get(cartao.id) && (
                         <span
                           className="comu-veio"
@@ -1238,6 +1306,14 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                           membros={membros}
                           membroDe={membroDe}
                         />
+                        {subs && (
+                          <span
+                            className="comu-sub-progresso"
+                            title={`${progresso.feitas} de ${progresso.total} subtarefas feitas`}
+                          >
+                            {progresso.feitas}/{progresso.total}
+                          </span>
+                        )}
                         {cartao.prazo && (
                           <span className="comu-mini-data">
                             {new Date(cartao.prazo).toLocaleDateString(
@@ -1272,10 +1348,18 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                         )}
                         <button
                           type="button"
+                          aria-label={`Nova subtarefa em ${cartao.titulo}`}
+                          title="Nova subtarefa"
+                          onClick={novaSubtarefa(cartao)}
+                        >
+                          ＋
+                        </button>
+                        <button
+                          type="button"
                           aria-label={`Apagar ${cartao.titulo}`}
                           onClick={() =>
                             mudar((atual) =>
-                              apagarItem(atual, 'cartoes', cartao.id),
+                              apagarComSubtarefas(atual, cartao.id),
                             )
                           }
                         >
@@ -1304,6 +1388,7 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
             <TarefaDoGantt
               cartao={janela.cartao}
               membros={membros}
+              principais={principaisPossiveis(janela.cartao, cartoes)}
               prazoObrigatorio={false}
               outras={cartoes.filter(
                 (outra) =>
@@ -1317,7 +1402,7 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                   ? () =>
                       fechar(() =>
                         mudar((atual) =>
-                          apagarItem(atual, 'cartoes', janela.cartao.id),
+                          apagarComSubtarefas(atual, janela.cartao.id),
                         ),
                       )
                   : null

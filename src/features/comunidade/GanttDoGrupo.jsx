@@ -14,6 +14,12 @@ import { apagarItem, guardarItem, novoId, vivos } from './grupo'
 import { LegendaDeQuemFaz, QuemFaz } from './MarcasDeQuemFaz'
 import { nomesDeQuemFaz, pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import RelatorioDoGantt from './RelatorioDoGantt'
+import {
+  organizarSubtarefas,
+  paiDe,
+  principaisPossiveis,
+  progressoDas,
+} from './subtarefas'
 import { useNoCelular } from './useNoCelular'
 import './GanttDoGrupo.css'
 
@@ -126,6 +132,34 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     )
   }
 
+  // Subtarefas: logo embaixo da principal (na sprint dela), recuadas
+  const cartoesVivos = vivos(grupo.cartoes)
+  const vivosPorId = new Map(cartoesVivos.map((cartao) => [cartao.id, cartao]))
+  const { filhas: subtarefasDe } = organizarSubtarefas(cartoesVivos)
+  const noGantt = new Map(
+    gantt.tarefas.map((tarefa) => [tarefa.cartao.id, tarefa]),
+  )
+  const principalNoGantt = (tarefa) => {
+    const pai = paiDe(tarefa.cartao, vivosPorId)
+
+    return pai && noGantt.has(pai) ? pai : null
+  }
+  const subsNoGantt = new Map()
+
+  for (const tarefa of gantt.tarefas) {
+    const pai = principalNoGantt(tarefa)
+
+    if (!pai) continue
+    if (!subsNoGantt.has(pai)) subsNoGantt.set(pai, [])
+    subsNoGantt.get(pai).push(tarefa)
+  }
+
+  const linhaDaTarefa = (tarefa, sub = false) => ({
+    tipo: 'tarefa',
+    id: tarefa.cartao.id,
+    tarefa: arrastada(tarefa),
+    sub,
+  })
   const linhas = gantt.grupos.flatMap((bloco) => {
     const id = bloco.sprint?.id ?? 'sem-sprint'
 
@@ -133,11 +167,14 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
       { tipo: 'sprint', id, bloco },
       ...(fechados.has(id)
         ? []
-        : bloco.tarefas.map((tarefa) => ({
-            tipo: 'tarefa',
-            id: tarefa.cartao.id,
-            tarefa: arrastada(tarefa),
-          }))),
+        : bloco.tarefas
+            .filter((tarefa) => !principalNoGantt(tarefa))
+            .flatMap((tarefa) => [
+              linhaDaTarefa(tarefa),
+              ...(subsNoGantt.get(tarefa.cartao.id) ?? [])
+                .sort((a, b) => a.de - b.de || a.ate - b.ate)
+                .map((sub) => linhaDaTarefa(sub, true)),
+            ])),
     ]
   })
   const fimDasLinhas = 3 + Math.max(linhas.length, 1)
@@ -542,6 +579,8 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
 
             const { tarefa } = linha
             const { cartao } = tarefa
+            const subsDela = subtarefasDe.get(cartao.id)
+            const progressoDela = subsDela ? progressoDas(subsDela) : null
             const arrastando = arrasto?.id === cartao.id
             const quem = quemFaz(cartao, grupo.membros)
             const pintura = pinturaDaBarra(quem, cartao.coluna === 'fazendo')
@@ -556,13 +595,24 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
               <button
                 key={`nome-${cartao.id}`}
                 type="button"
-                className="gantt-nome gantt-nome-tarefa"
+                className={`gantt-nome gantt-nome-tarefa${linha.sub ? ' gantt-nome-sub' : ''}`}
                 style={{ gridRow }}
                 title={descricao}
                 onClick={abrir('tarefa', cartao)}
               >
+                {linha.sub && (
+                  <span className="gantt-sub-marca" aria-hidden="true" />
+                )}
                 <QuemFaz quem={quem} />
                 <span className="gantt-nome-texto">{cartao.titulo}</span>
+                {progressoDela && (
+                  <span
+                    className="gantt-sub-progresso"
+                    title={`${progressoDela.feitas} de ${progressoDela.total} subtarefas feitas`}
+                  >
+                    {progressoDela.feitas}/{progressoDela.total}
+                  </span>
+                )}
               </button>,
               <button
                 key={`barra-${cartao.id}`}
@@ -570,7 +620,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
                 type="button"
                 className={`gantt-tarefa ${pintura.className}${
                   tarefa.marco ? ' marco' : ''
-                }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${soLeitura ? ' so-leitura' : ''}`}
+                }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${soLeitura ? ' so-leitura' : ''}${linha.sub ? ' sub' : ''}`}
                 style={{
                   ...pintura.style,
                   gridRow,
@@ -789,6 +839,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
               <TarefaDoGantt
                 cartao={janela.item}
                 membros={membros}
+                principais={principaisPossiveis(janela.item, todas)}
                 outras={todas.filter(
                   (outra) =>
                     outra.id !== janela.item.id &&
@@ -966,6 +1017,7 @@ export function TarefaDoGantt({
   cartao,
   membros,
   outras,
+  principais = [],
   prazoObrigatorio = true,
   aoSalvar,
   aoCancelar,
@@ -977,6 +1029,9 @@ export function TarefaDoGantt({
   const [inicio, setInicio] = useState(cartao.inicio ?? '')
   const [prazo, setPrazo] = useState((cartao.prazo ?? '').slice(0, 10))
   const [depende, setDepende] = useState(cartao.depende ?? [])
+  const [pai, setPai] = useState(
+    principais.some((outra) => outra.id === cartao.pai) ? cartao.pai : '',
+  )
   const nova = !cartao.id
   const invalida = !marco && inicio && prazo && inicio > prazo
   const podeSalvar =
@@ -1001,10 +1056,21 @@ export function TarefaDoGantt({
           depende: depende.filter((id) =>
             outras.some((outra) => outra.id === id),
           ),
+          pai: pai || undefined,
         })
       }}
     >
-      <h2>{nova ? (marco ? 'Novo marco' : 'Nova tarefa') : 'Tarefa'}</h2>
+      <h2>
+        {pai
+          ? nova
+            ? 'Nova subtarefa'
+            : 'Subtarefa'
+          : nova
+            ? marco
+              ? 'Novo marco'
+              : 'Nova tarefa'
+            : 'Tarefa'}
+      </h2>
       <label>
         {marco ? 'Marco' : 'Tarefa'}
         <input
@@ -1051,6 +1117,22 @@ export function TarefaDoGantt({
         <p className="comu-nota comu-erro" role="alert">
           O começo tem que ser antes do prazo.
         </p>
+      )}
+      {principais.length > 0 && (
+        <label>
+          Parte de
+          <select
+            value={pai}
+            onChange={(evento) => setPai(evento.target.value)}
+          >
+            <option value="">— nenhuma (é uma tarefa principal)</option>
+            {principais.map((outra) => (
+              <option key={outra.id} value={outra.id}>
+                {outra.titulo}
+              </option>
+            ))}
+          </select>
+        </label>
       )}
       <fieldset className="comu-quem">
         <legend>Quem faz</legend>
