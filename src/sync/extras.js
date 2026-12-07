@@ -22,6 +22,8 @@ export const ITENS_EXTRAS = {
   revisoes: `${APP.chaveDosDados}.revisoes`,
   // Os grupos da Comunidade em que a pessoa está (código e o nome dela)
   grupos: `${APP.chaveDosDados}.grupos`,
+  // As somas do IRA lidas do histórico (sem as menções de cada disciplina)
+  ira: `${APP.chaveDosDados}.ira`,
 }
 
 /** Mudou um extra neste aparelho (a sincronização envia logo depois). */

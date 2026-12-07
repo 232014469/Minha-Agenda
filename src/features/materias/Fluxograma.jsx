@@ -12,6 +12,12 @@ import {
   somarCreditos,
 } from './dadosFluxograma'
 import { lerHistorico, lerHistoricoGeral, nomeBonito } from './historico'
+import {
+  formatarIRA,
+  lerMencoesDoHistorico,
+  resumirHistorico,
+} from '../ira/ira'
+import { guardarResumoDoIRA } from '../ira/iraGuardado'
 import PrevisaoDoCurso from './PrevisaoDoCurso'
 import ProgressoNoCurso from './ProgressoNoCurso'
 import './Fluxograma.css'
@@ -94,7 +100,17 @@ function ImportarHistorico({ aoFechar }) {
     // fica com o progresso lido do histórico.
     if (lido.doCurso) aplicarHistorico(lido.cursadas)
     if (geral) guardarProgressoCurso(geral)
-    setResultado({ ...lido, geral, novas: novas.length })
+
+    // O IRA: só as somas ficam guardadas, não a menção de cada disciplina
+    const resumoDoIRA = resumirHistorico(lerMencoesDoHistorico(texto))
+
+    if (resumoDoIRA) guardarResumoDoIRA(resumoDoIRA)
+    setResultado({
+      ...lido,
+      geral,
+      novas: novas.length,
+      ira: resumoDoIRA ? resumoDoIRA.soma / resumoDoIRA.base : null,
+    })
     setTexto('')
   }
 
@@ -104,8 +120,8 @@ function ImportarHistorico({ aoFechar }) {
       <p className="fluxo-ajuda">
         No SIGAA, emita o histórico (Ensino → Emitir Histórico), abra o PDF,
         selecione tudo (Cmd+A), copie (Cmd+C) e cole aqui. Só o curso, as
-        disciplinas e as horas são guardados: nada de nome, matrícula, CPF ou
-        notas.
+        disciplinas, as horas e o total do IRA são guardados: nada de nome,
+        matrícula, CPF ou a menção de cada disciplina.
       </p>
       <textarea
         id="fluxo-historico"
@@ -139,6 +155,9 @@ function ImportarHistorico({ aoFechar }) {
           {resultado.doCurso &&
             resultado.fora.length > 0 &&
             ` Fora do fluxograma (optativas e eletivas): ${resultado.fora.join(', ')}.`}
+          {resultado.ira !== null &&
+            (resultado.doCurso || resultado.geral) &&
+            ` IRA calculado: ${formatarIRA(resultado.ira)}.`}
         </p>
       )}
     </form>
