@@ -1,0 +1,203 @@
+/* Disponibilidade: grade da semana e mapa de calor do grupo */
+.disp {
+  display: grid;
+  gap: 8px;
+}
+
+.disp h2,
+.disp h3,
+.disp h4 {
+  margin: 0;
+}
+
+.disp h3 {
+  font-size: 1rem;
+}
+
+.disp h4 {
+  font-size: 0.8rem;
+}
+
+.disp > p {
+  margin: 0;
+}
+
+.disp-grade {
+  display: grid;
+  grid-template-columns: 2.6rem repeat(7, minmax(30px, 1fr));
+  gap: 2px;
+  user-select: none;
+  touch-action: none;
+}
+
+.disp-canto {
+  min-height: 1px;
+}
+
+.disp-dia,
+.disp-hora {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.disp-dia {
+  padding-bottom: 2px;
+  text-align: center;
+}
+
+.disp-hora {
+  padding-right: 4px;
+  text-align: right;
+  line-height: 20px;
+}
+
+button.disp-dia,
+button.disp-hora {
+  cursor: pointer;
+}
+
+button.disp-dia:hover,
+button.disp-hora:hover {
+  color: var(--cor-texto);
+  text-decoration: underline;
+}
+
+.disp-celula {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cor-texto) 7%, var(--cor-papel));
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+button.disp-celula {
+  cursor: pointer;
+}
+
+button.disp-celula:hover {
+  outline: 2px solid var(--tema);
+  outline-offset: -2px;
+}
+
+/* Minha (e a individual): livre na cor do tema / da pessoa */
+.disp-celula.livre {
+  background: var(--tema-escuro);
+}
+
+.disp-individual .disp-celula.livre {
+  background: var(--painel-forte);
+}
+
+/* Do grupo: quanto mais gente livre, mais forte */
+.disp-celula.calor {
+  background: color-mix(
+    in srgb,
+    var(--tema-escuro) var(--nivel),
+    color-mix(in srgb, var(--cor-texto) 6%, var(--cor-papel))
+  );
+}
+
+.disp-celula.calor.forte {
+  color: var(--cor-papel);
+}
+
+.disp-celula.melhor {
+  outline: 2px solid #e8731c;
+  outline-offset: -1px;
+}
+
+.disp-grupo-corpo {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.3fr) minmax(220px, 1fr);
+  align-items: start;
+  gap: 18px;
+  padding: 14px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-papel);
+}
+
+.disp-melhores {
+  display: grid;
+  gap: 14px;
+}
+
+.disp-sugestoes {
+  display: grid;
+  gap: 6px;
+}
+
+.disp-sugestoes ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.disp-sugestoes li {
+  display: grid;
+  padding: 6px 10px;
+  border-left: 3px solid var(--tema-escuro);
+  border-radius: 4px 10px 10px 4px;
+  background: color-mix(in srgb, var(--tema) 12%, var(--cor-papel));
+}
+
+.disp-sugestoes li:first-child {
+  border-left-color: #e8731c;
+}
+
+.disp-sugestoes strong {
+  font-size: 0.8rem;
+}
+
+.disp-sugestoes small {
+  color: var(--cor-texto-suave);
+  font-size: 0.66rem;
+}
+
+.disp-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+}
+
+.disp-escala {
+  display: inline-block;
+  width: 60px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--cor-texto) 6%, var(--cor-papel)),
+    var(--tema-escuro)
+  );
+}
+
+.disp-chave-melhor {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  border-radius: 3px;
+  outline: 2px solid #e8731c;
+  outline-offset: -1px;
+}
+
+@media (max-width: 760px) {
+  .disp-grupo-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

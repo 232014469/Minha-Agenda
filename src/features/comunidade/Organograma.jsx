@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
+import { DisponibilidadeIndividual } from './Disponibilidade'
 import { guardarItem, vivos } from './grupo'
 import { montarOrganograma, subordinadosDe } from './arvoreDoOrganograma'
 import './Organograma.css'
@@ -58,32 +59,39 @@ export default function Organograma({ grupo, mudar }) {
       {janela && (
         <JanelaNaPagina
           origem={janela.origem}
-          largura={400}
-          rotulo={`Cargo de ${janela.no.membro.nome}`}
+          largura={520}
+          rotulo={janela.no.membro.nome}
           className="comu-janela"
           aoFechar={() => setJanela(null)}
         >
           {(fechar) => (
-            <EditarCargo
-              no={janela.no}
-              chefes={membros.filter(
-                (membro) =>
-                  !subordinadosDe(janela.no.membro.id, vivos(cargos)).has(
-                    membro.id,
-                  ),
-              )}
-              aoCancelar={() => fechar()}
-              aoSalvar={(dados) =>
-                fechar(() =>
-                  mudar((atual) =>
-                    guardarItem(atual, 'cargos', {
-                      id: janela.no.membro.id,
-                      ...dados,
-                    }),
-                  ),
-                )
-              }
-            />
+            <>
+              <h2 className="org-janela-nome">{janela.no.membro.nome}</h2>
+              <DisponibilidadeIndividual
+                grupo={grupo}
+                membro={janela.no.membro}
+              />
+              <EditarCargo
+                no={janela.no}
+                chefes={membros.filter(
+                  (membro) =>
+                    !subordinadosDe(janela.no.membro.id, vivos(cargos)).has(
+                      membro.id,
+                    ),
+                )}
+                aoCancelar={() => fechar()}
+                aoSalvar={(dados) =>
+                  fechar(() =>
+                    mudar((atual) =>
+                      guardarItem(atual, 'cargos', {
+                        id: janela.no.membro.id,
+                        ...dados,
+                      }),
+                    ),
+                  )
+                }
+              />
+            </>
           )}
         </JanelaNaPagina>
       )}
@@ -175,7 +183,6 @@ function EditarCargo({ no, chefes, aoSalvar, aoCancelar }) {
         })
       }}
     >
-      <h2>{no.membro.nome}</h2>
       <label>
         Cargo
         <input

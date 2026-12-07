@@ -1386,3 +1386,7 @@
     transition: none;
   }
 }
+
+.comu-aviso-pendente {
+  background: #e8731c;
+}

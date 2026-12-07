@@ -24,7 +24,10 @@ import { ALFABETO } from '../../sync/cripto'
  *   chefe (id de quem a pessoa responde, ou ''), alteradoEm }`;
  * - respostas (aos recados): `{ id, recado (id do recado), texto, autor,
  *   alteradoEm, apagado? }`, numa lista à parte para duas respostas ao
- *   mesmo tempo não se atropelarem.
+ *   mesmo tempo não se atropelarem;
+ * - disponibilidade: `{ id (do membro), horas: ["dia-hora"], alteradoEm }`,
+ *   cada um preenche a sua (dia 0 = segunda; hora 7 a 22, o bloco que começa
+ *   nela).
  * Itens apagados ficam marcados (`apagado`) para a exclusão chegar a todos.
  */
 
@@ -63,6 +66,7 @@ const LIMITES = {
   sprints: 50,
   cargos: 40,
   respostas: 300,
+  disponibilidade: 40,
 }
 
 /**
@@ -196,6 +200,7 @@ export const GRUPO_VAZIO = {
   sprints: [],
   cargos: [],
   respostas: [],
+  disponibilidade: [],
 }
 
 const texto = (valor, maximo) =>
@@ -317,6 +322,21 @@ export function validarGrupo(bruto) {
         ...(resposta.apagado && { apagado: true }),
       }))
       .filter((resposta) => resposta.recado && resposta.texto),
+    disponibilidade: lista(bruto.disponibilidade)
+      .filter(comId)
+      .map((item) => ({
+        id: item.id,
+        horas: [
+          ...new Set(
+            lista(item.horas).filter(
+              (hora) =>
+                typeof hora === 'string' &&
+                /^[0-6]-([7-9]|1\d|2[0-2])$/.test(hora),
+            ),
+          ),
+        ],
+        alteradoEm: numero(item.alteradoEm),
+      })),
   }
 }
 
@@ -364,6 +384,10 @@ export function mesclarGrupos(daqui, deLa) {
     sprints: maisNovos(juntar(a.sprints, b.sprints), LIMITES.sprints),
     cargos: maisNovos(juntar(a.cargos, b.cargos), LIMITES.cargos),
     respostas: maisNovos(juntar(a.respostas, b.respostas), LIMITES.respostas),
+    disponibilidade: maisNovos(
+      juntar(a.disponibilidade, b.disponibilidade),
+      LIMITES.disponibilidade,
+    ),
   }
 }
 

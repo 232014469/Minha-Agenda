@@ -325,3 +325,8 @@
     transition: none;
   }
 }
+
+.org-janela-nome {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+}

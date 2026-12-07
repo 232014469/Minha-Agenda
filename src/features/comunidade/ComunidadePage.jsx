@@ -27,6 +27,7 @@ import {
 import { dependentesDe } from './gantt'
 import GanttDoGrupo, { TarefaDoGantt } from './GanttDoGrupo'
 import Organograma from './Organograma'
+import { DisponibilidadeDoGrupo, MinhaDisponibilidade } from './Disponibilidade'
 import './ComunidadePage.css'
 
 const ABAS = [
@@ -584,6 +585,10 @@ function Grupo({ item }) {
   const [aba, setAba] = useState('backlog')
   // A janela do mural de recados (sai do ícone)
   const [recados, setRecados] = useState(null)
+  const [disponivel, setDisponivel] = useState(null)
+  const preenchi = (grupo.disponibilidade ?? []).some(
+    (item) => item.id === membroId && item.horas.length,
+  )
   const quantosRecados = vivos(grupo.recados).length
   const [copiado, setCopiado] = useState(false)
   const [saindo, setSaindo] = useState(false)
@@ -694,7 +699,47 @@ function Grupo({ item }) {
             </span>
           )}
         </button>
+        <button
+          type="button"
+          className="comu-recados-icone"
+          aria-label="Minha disponibilidade"
+          title={
+            preenchi ? 'Minha disponibilidade' : 'Preencha sua disponibilidade'
+          }
+          onClick={(evento) =>
+            setDisponivel(evento.currentTarget.getBoundingClientRect())
+          }
+        >
+          <span aria-hidden="true">🗓️</span>
+          {!preenchi && (
+            <span
+              className="comu-recados-conta comu-aviso-pendente"
+              aria-hidden="true"
+            >
+              !
+            </span>
+          )}
+        </button>
       </div>
+
+      {disponivel && (
+        <JanelaNaPagina
+          origem={disponivel}
+          largura={560}
+          rotulo="Minha disponibilidade"
+          className="comu-janela"
+          aoFechar={() => setDisponivel(null)}
+        >
+          {(fechar) => (
+            <MinhaDisponibilidade
+              grupo={grupo}
+              eu={membroId}
+              mudar={mudar}
+              aoFechar={fechar}
+            />
+          )}
+        </JanelaNaPagina>
+      )}
 
       {recados && (
         <JanelaNaPagina
@@ -1402,6 +1447,8 @@ function Backlog({ grupo, membroDe, eu, mudar }) {
       </p>
 
       <Organograma grupo={grupo} mudar={mudar} />
+
+      <DisponibilidadeDoGrupo grupo={grupo} />
 
       {secoes.map((secao) =>
         editando === secao.id ? (
