@@ -16,6 +16,7 @@ import {
   ehAtrasada,
   ehNaoRealizada,
   ehConcluida,
+  balancoDoDia,
   entregasAbertas,
   MUITAS_ENTREGAS,
   formatarHora,
@@ -39,6 +40,52 @@ const DIAS_DA_SEMANA = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM']
 const CHIPS_POR_DIA = 3
 
 /** O "!" do dia cheio de entregas (no calendário e na semana). */
+const BALANCO = {
+  tudo: {
+    simbolo: '✓',
+    texto: (total) =>
+      total === 1 ? 'Entregue!' : `Tudo entregue (${total} de ${total})!`,
+  },
+  faltou: {
+    simbolo: '🙁',
+    texto: (total, feitas) => `Faltou entregar ${total - feitas} de ${total}`,
+  },
+  bravo: {
+    simbolo: '😠',
+    texto: (total, feitas) =>
+      `Entregou só ${feitas} de ${total}: menos da metade`,
+  },
+}
+
+/**
+ * O sinal no canto do dia: como foi (✓, triste ou bravo) nos dias que já
+ * passaram; o "!" de muitas entregas nos que ainda vêm.
+ */
+function SinalDoDia({ itens, dosGrupos, chave, chaveDeHoje }) {
+  const balanco = balancoDoDia(itens, dosGrupos, chave, chaveDeHoje)
+
+  if (balanco) {
+    const total = itens.length + dosGrupos.length
+    const feitas = itens.filter((item) => ehConcluida(item.status)).length
+    const texto = BALANCO[balanco].texto(total, feitas)
+
+    return (
+      <span
+        className={`agenda-dia-balanco ${balanco}`}
+        role="img"
+        aria-label={texto}
+        title={texto}
+      >
+        {BALANCO[balanco].simbolo}
+      </span>
+    )
+  }
+
+  if (chave < chaveDeHoje) return null
+
+  return <AtencaoDoDia quantas={entregasAbertas(itens, dosGrupos)} />
+}
+
 function AtencaoDoDia({ quantas }) {
   if (quantas < MUITAS_ENTREGAS) return null
 
@@ -189,7 +236,9 @@ function Calendario({
               const entregas = entregasAbertas(itens, dosGrupos)
               const classes = ['agenda-dia']
 
-              if (entregas >= MUITAS_ENTREGAS) classes.push('agenda-dia-cheio')
+              if (entregas >= MUITAS_ENTREGAS && dia.chave >= chaveDeHoje) {
+                classes.push('agenda-dia-cheio')
+              }
 
               if (dia.foraDoMes) classes.push('agenda-dia-fora')
               if (dia.chave === chaveDeHoje) classes.push('agenda-dia-hoje')
@@ -226,7 +275,12 @@ function Calendario({
                       {String(dia.data.getDate()).padStart(2, '0')}
                     </button>
                   )}
-                  <AtencaoDoDia quantas={entregas} />
+                  <SinalDoDia
+                    itens={itens}
+                    dosGrupos={dosGrupos}
+                    chave={dia.chave}
+                    chaveDeHoje={chaveDeHoje}
+                  />
                   {total > 0 && (
                     <ul className="agenda-chips">
                       {etiquetas.slice(0, CHIPS_POR_DIA)}
@@ -457,7 +511,12 @@ function SemanaDetalhada({ inicio, porDia, grupos, revisoes, corDe, hoje }) {
             <h3>
               {DIAS_POR_EXTENSO[indice]}
               <span>{formatarPrazoDdMm(data)}</span>
-              <AtencaoDoDia quantas={entregasAbertas(itens, dosGrupos)} />
+              <SinalDoDia
+                itens={itens}
+                dosGrupos={dosGrupos}
+                chave={chave}
+                chaveDeHoje={chaveDeHoje}
+              />
             </h3>
             <CartoesDoDia
               itens={itens}

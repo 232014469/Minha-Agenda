@@ -1419,3 +1419,43 @@ button.agenda-dia-numero:focus-visible {
     animation: none;
   }
 }
+
+/* Como foi o dia (dias que já passaram): ✓ verde, triste ou bravo */
+.agenda-dia-balanco {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--cor-papel);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(var(--sombra) / 0.25);
+  font-size: 0.72rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.agenda-dia > .agenda-dia-balanco {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+
+.agenda-semana-dia h3 .agenda-dia-balanco {
+  margin-top: 6px;
+  font-family: inherit;
+}
+
+.agenda-dia-balanco.tudo {
+  background: #5fae6e;
+  color: #fff;
+}
+
+.agenda-dia-balanco.faltou {
+  background: #f3dfa2;
+  font-size: 0.8rem;
+}
+
+.agenda-dia-balanco.bravo {
+  background: #f2b3a6;
+  font-size: 0.8rem;
+}

@@ -193,3 +193,26 @@ export function entregasAbertas(itens, dosGrupos = []) {
     ).length + dosGrupos.length
   )
 }
+
+/**
+ * Como foi o dia, para o sinal no canto dele (só dias que já passaram, ou
+ * hoje se já entregou tudo): 'tudo' (tudo entregue: ✓ verde), 'bravo'
+ * (entregou menos da metade) ou 'faltou' (faltou alguma: carinha triste).
+ * Entregue = concluída; as minhas tarefas de grupo que vêm aqui são as que
+ * ainda não foram feitas, então contam como faltando. Sem entregas no dia,
+ * ou dia que ainda não acabou: null.
+ */
+export function balancoDoDia(itens, dosGrupos, chaveDoDiaVisto, chaveDeHoje) {
+  const total = itens.length + dosGrupos.length
+
+  if (!total || chaveDoDiaVisto > chaveDeHoje) return null
+
+  const feitas = itens.filter((item) => ehConcluida(item.status)).length
+
+  if (feitas === total) return 'tudo'
+  // Hoje ainda dá tempo: só ganha o ✓ (se já entregou tudo)
+  if (chaveDoDiaVisto === chaveDeHoje) return null
+  if (feitas < total / 2) return 'bravo'
+
+  return 'faltou'
+}
