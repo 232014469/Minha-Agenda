@@ -553,3 +553,9 @@
 .foto-ajustar .comu-form-botoes {
   justify-self: stretch;
 }
+
+.foto-erro {
+  display: block;
+  max-width: 34ch;
+  line-height: 1.4;
+}

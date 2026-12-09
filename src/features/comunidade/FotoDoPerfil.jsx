@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { TAMANHO_MAXIMO_DA_FOTO } from './grupo'
-import { arrastarFoto, PROPORCAO, recorteDaFoto, SAIDA } from './fotoDoMembro'
+import {
+  arrastarFoto,
+  MAXIMO_DO_ARQUIVO,
+  mensagemDaFoto,
+  PROPORCAO,
+  recorteDaFoto,
+  SAIDA,
+} from './fotoDoMembro'
 
 const PREVIA = { largura: 156, altura: Math.round(156 / PROPORCAO) }
 
@@ -144,7 +151,7 @@ function AjustarFoto({ imagem, aoSalvar, aoCancelar }) {
             const dados = exportar(imagem, ajuste)
 
             if (dados) aoSalvar(dados)
-            else setErro('Não deu para usar essa imagem. Tente outra.')
+            else setErro(mensagemDaFoto('nao-coube'))
           }}
         >
           Usar esta foto
@@ -171,9 +178,14 @@ export function FotoDoPerfil({ foto, aoSalvar, aoTirar }) {
     if (!arquivo) return
 
     const heic = ehHeic(arquivo)
+    const falhou = (motivo) => setErro(mensagemDaFoto(motivo, arquivo))
 
     if (!heic && !arquivo.type.startsWith('image/')) {
-      setErro('Escolha um arquivo de imagem (foto).')
+      falhou('nao-imagem')
+      return
+    }
+    if (arquivo.size > MAXIMO_DO_ARQUIVO) {
+      falhou('grande-demais')
       return
     }
 
@@ -184,29 +196,32 @@ export function FotoDoPerfil({ foto, aoSalvar, aoTirar }) {
     if (!aberta && heic) {
       setConvertendo(true)
       try {
-        const { heicTo } = await import('heic-to')
-        const jpeg = await heicTo({
-          blob: arquivo,
-          type: 'image/jpeg',
-          quality: 0.9,
-        })
+        let heicTo
 
-        aberta = await abrirImagem(jpeg)
-      } catch {
-        aberta = null
+        try {
+          ;({ heicTo } = await import('heic-to'))
+        } catch {
+          falhou('heic-sem-conversor')
+          return
+        }
+        try {
+          aberta = await abrirImagem(
+            await heicTo({ blob: arquivo, type: 'image/jpeg', quality: 0.9 }),
+          )
+        } catch {
+          aberta = null
+        }
+        if (!aberta) {
+          falhou('heic-falhou')
+          return
+        }
       } finally {
         setConvertendo(false)
       }
     }
 
     if (aberta) setImagem(aberta)
-    else {
-      setErro(
-        heic
-          ? 'Não deu para abrir essa foto do iPhone (HEIC). Tente exportar como JPG.'
-          : 'Não deu para abrir essa imagem.',
-      )
-    }
+    else falhou('nao-abriu')
   }
 
   function fecharAjuste() {
@@ -258,7 +273,11 @@ export function FotoDoPerfil({ foto, aoSalvar, aoTirar }) {
         {convertendo && (
           <small role="status">Convertendo a foto do iPhone…</small>
         )}
-        {erro && <small className="comu-erro">{erro}</small>}
+        {erro && (
+          <small className="comu-erro foto-erro" role="alert">
+            {erro}
+          </small>
+        )}
       </div>
       <input
         ref={entrada}

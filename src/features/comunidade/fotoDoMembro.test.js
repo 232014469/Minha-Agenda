@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GRUPO_VAZIO, validarGrupo } from './grupo'
-import { arrastarFoto, recorteDaFoto } from './fotoDoMembro'
+import { arrastarFoto, mensagemDaFoto, recorteDaFoto } from './fotoDoMembro'
 
 describe('foto do organograma', () => {
   it('recorta sem esticar: a proporção é sempre a do hexágono', () => {
@@ -47,5 +47,24 @@ describe('foto do organograma', () => {
     })
 
     expect(grupo.fotos.map((foto) => foto.id)).toEqual(['ana', 'duda'])
+  })
+})
+
+describe('mensagens da foto', () => {
+  it('diz o que houve e o que fazer em cada caso', () => {
+    expect(mensagemDaFoto('nao-imagem', { name: 'trabalho.pdf' })).toContain(
+      '(PDF) não é uma imagem',
+    )
+    expect(
+      mensagemDaFoto('grande-demais', { size: 41 * 1024 * 1024 }),
+    ).toContain('41 MB e o limite é 30 MB')
+    expect(mensagemDaFoto('heic-sem-conversor')).toContain('internet')
+    expect(mensagemDaFoto('heic-falhou')).toContain('Pré-Visualização')
+    expect(mensagemDaFoto('nao-abriu', { name: 'x.tiff' })).toContain(
+      '(TIFF): ele não lê esse formato',
+    )
+    expect(mensagemDaFoto('nao-abriu', { name: 'x.jpg' })).toContain(
+      'parece estar corrompido',
+    )
   })
 })
