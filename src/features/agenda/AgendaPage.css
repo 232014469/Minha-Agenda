@@ -1420,42 +1420,72 @@ button.agenda-dia-numero:focus-visible {
   }
 }
 
-/* Como foi o dia (dias que já passaram): ✓ verde, triste ou bravo */
+/* Como foi o dia (dias que já passaram): joinha verde, triste ou bravo,
+   desenhados para o app (traço escuro grosso, cor chapada, sombrinha) */
 .agenda-dia-balanco {
   display: inline-grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--cor-papel);
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgb(var(--sombra) / 0.25);
-  font-size: 0.72rem;
-  font-weight: 900;
-  line-height: 1;
+  width: 26px;
+  height: 26px;
+  --balanco-cor: #4caf62;
+}
+
+.agenda-dia-balanco svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.agenda-dia-balanco .sombra {
+  fill: #1d1410;
+  opacity: 0.85;
+}
+
+.agenda-dia-balanco .fundo {
+  fill: var(--balanco-cor);
+  stroke: #1d1410;
+  stroke-width: 1.9;
+}
+
+.agenda-dia-balanco .traco {
+  fill: none;
+  stroke: #1d1410;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.agenda-dia-balanco .olho {
+  fill: #1d1410;
+}
+
+.agenda-dia-balanco .lagrima {
+  fill: #7fdcf2;
+  stroke: #1d1410;
+  stroke-width: 1.1;
+}
+
+.agenda-dia-balanco .mao {
+  fill: #fff;
+  stroke: #1d1410;
+  stroke-width: 1;
+  stroke-linejoin: round;
 }
 
 .agenda-dia > .agenda-dia-balanco {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 4px;
+  right: 4px;
 }
 
 .agenda-semana-dia h3 .agenda-dia-balanco {
   margin-top: 6px;
-  font-family: inherit;
-}
-
-.agenda-dia-balanco.tudo {
-  background: #5fae6e;
-  color: #fff;
 }
 
 .agenda-dia-balanco.faltou {
-  background: #f3dfa2;
-  font-size: 0.8rem;
+  --balanco-cor: #3f8ef0;
 }
 
 .agenda-dia-balanco.bravo {
-  background: #f2b3a6;
-  font-size: 0.8rem;
+  --balanco-cor: #df4a52;
 }

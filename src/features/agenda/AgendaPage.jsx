@@ -40,18 +40,71 @@ const DIAS_DA_SEMANA = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM']
 const CHIPS_POR_DIA = 3
 
 /** O "!" do dia cheio de entregas (no calendário e na semana). */
+/**
+ * Os sinais do balanço, desenhados para o app (traço escuro grosso, cor
+ * chapada e uma sombrinha embaixo, como um pin): joinha no verde, triste no
+ * azul (com uma lágrima) e bravo no vermelho.
+ */
+function RostoDoBalanco({ tipo }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      {/* Sombrinha embaixo, como um pin */}
+      <circle cx="12" cy="13.4" r="10.2" className="sombra" />
+      <circle cx="12" cy="11.6" r="10.2" className="fundo" />
+      {tipo === 'tudo' && (
+        <>
+          <rect
+            x="5.6"
+            y="11"
+            width="2.9"
+            height="7"
+            rx="0.9"
+            className="mao"
+          />
+          <path
+            d="M9.6 18V11.3l2.7-4.6c.5-.9 2.1-.6 2.1.6V10h2.9c1 0 1.7.9 1.5 1.8l-1 4.9c-.2.8-.8 1.3-1.6 1.3z"
+            className="mao"
+          />
+        </>
+      )}
+      {tipo === 'faltou' && (
+        <>
+          {/* Sobrancelhas preocupadas */}
+          <path d="M6.6 9.3l3.5-1M17.4 9.3l-3.5-1" className="traco" />
+          <circle cx="8.7" cy="11.3" r="1.55" className="olho" />
+          <circle cx="15.3" cy="11.3" r="1.55" className="olho" />
+          <path d="M9.9 16.6c1.1-1.4 3.1-1.4 4.2 0" className="traco" />
+          {/* Lágrima escorrendo */}
+          <path
+            d="M7.4 13.6c.9 1.2 1.4 2 1.4 2.7a1.4 1.4 0 0 1-2.8 0c0-.7.5-1.5 1.4-2.7z"
+            className="lagrima"
+          />
+        </>
+      )}
+      {tipo === 'bravo' && (
+        <>
+          {/* Pálpebras pesadas e sobrancelhas retas, de cara fechada */}
+          <path d="M5.8 9.6h4.6M13.6 9.6h4.6" className="traco" />
+          <path
+            d="M6.6 10.4h3a1.5 1.5 0 0 1-3 0zM14.4 10.4h3a1.5 1.5 0 0 1-3 0z"
+            className="olho"
+          />
+          <path d="M9.2 16.8c1.5-2.1 4.1-2.1 5.6 0" className="traco" />
+        </>
+      )}
+    </svg>
+  )
+}
+
 const BALANCO = {
   tudo: {
-    simbolo: '✓',
     texto: (total) =>
       total === 1 ? 'Entregue!' : `Tudo entregue (${total} de ${total})!`,
   },
   faltou: {
-    simbolo: '🙁',
     texto: (total, feitas) => `Faltou entregar ${total - feitas} de ${total}`,
   },
   bravo: {
-    simbolo: '😠',
     texto: (total, feitas) =>
       `Entregou só ${feitas} de ${total}: menos da metade`,
   },
@@ -76,7 +129,7 @@ function SinalDoDia({ itens, dosGrupos, chave, chaveDeHoje }) {
         aria-label={texto}
         title={texto}
       >
-        {BALANCO[balanco].simbolo}
+        <RostoDoBalanco tipo={balanco} />
       </span>
     )
   }
