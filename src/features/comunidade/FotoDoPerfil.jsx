@@ -4,6 +4,28 @@ import { arrastarFoto, PROPORCAO, recorteDaFoto, SAIDA } from './fotoDoMembro'
 
 const PREVIA = { largura: 156, altura: Math.round(156 / PROPORCAO) }
 
+/**
+ * Foto do iPhone (HEIC/HEIF): o tipo às vezes vem vazio, então olha também
+ * o nome do arquivo.
+ */
+const ehHeic = (arquivo) =>
+  /hei[cf]/i.test(arquivo.type) || /\.hei[cf]$/i.test(arquivo.name ?? '')
+
+/** Abre um arquivo (ou blob) como imagem; null se o navegador não entende. */
+function abrirImagem(arquivo) {
+  return new Promise((resolver) => {
+    const endereco = URL.createObjectURL(arquivo)
+    const imagem = new Image()
+
+    imagem.onload = () => resolver(imagem)
+    imagem.onerror = () => {
+      URL.revokeObjectURL(endereco)
+      resolver(null)
+    }
+    imagem.src = endereco
+  })
+}
+
 /** Desenha o recorte da imagem num canvas do tamanho dele. */
 function desenhar(canvas, imagem, ajuste) {
   const contexto = canvas.getContext('2d')
@@ -139,30 +161,52 @@ function AjustarFoto({ imagem, aoSalvar, aoCancelar }) {
 export function FotoDoPerfil({ foto, aoSalvar, aoTirar }) {
   const [imagem, setImagem] = useState(null)
   const [erro, setErro] = useState('')
+  const [convertendo, setConvertendo] = useState(false)
   const entrada = useRef(null)
 
-  function escolher(evento) {
+  async function escolher(evento) {
     const arquivo = evento.target.files?.[0]
 
     evento.target.value = ''
     if (!arquivo) return
-    if (!arquivo.type.startsWith('image/')) {
+
+    const heic = ehHeic(arquivo)
+
+    if (!heic && !arquivo.type.startsWith('image/')) {
       setErro('Escolha um arquivo de imagem (foto).')
       return
     }
 
-    const endereco = URL.createObjectURL(arquivo)
-    const nova = new Image()
+    setErro('')
+    // O Safari abre HEIC sozinho; os outros navegadores, não: aí converte
+    let aberta = await abrirImagem(arquivo)
 
-    nova.onload = () => {
-      setErro('')
-      setImagem(nova)
+    if (!aberta && heic) {
+      setConvertendo(true)
+      try {
+        const { heicTo } = await import('heic-to')
+        const jpeg = await heicTo({
+          blob: arquivo,
+          type: 'image/jpeg',
+          quality: 0.9,
+        })
+
+        aberta = await abrirImagem(jpeg)
+      } catch {
+        aberta = null
+      } finally {
+        setConvertendo(false)
+      }
     }
-    nova.onerror = () => {
-      URL.revokeObjectURL(endereco)
-      setErro('Não deu para abrir essa imagem.')
+
+    if (aberta) setImagem(aberta)
+    else {
+      setErro(
+        heic
+          ? 'Não deu para abrir essa foto do iPhone (HEIC). Tente exportar como JPG.'
+          : 'Não deu para abrir essa imagem.',
+      )
     }
-    nova.src = endereco
   }
 
   function fecharAjuste() {
@@ -211,12 +255,15 @@ export function FotoDoPerfil({ foto, aoSalvar, aoTirar }) {
             </>
           )}
         </span>
+        {convertendo && (
+          <small role="status">Convertendo a foto do iPhone…</small>
+        )}
         {erro && <small className="comu-erro">{erro}</small>}
       </div>
       <input
         ref={entrada}
         type="file"
-        accept="image/*"
+        accept="image/*,.heic,.heif"
         hidden
         onChange={escolher}
       />
