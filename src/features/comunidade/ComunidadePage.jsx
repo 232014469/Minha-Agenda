@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useDados } from '../../dados/useDados'
+import Icone from '../../shared/layout/Icone'
+import MenuDeOpcoes from '../../shared/components/MenuDeOpcoes'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import { sincronizacaoLigada } from '../../sync/cofre'
 import '../../shared/cores.css'
@@ -331,7 +333,7 @@ export default function ComunidadePage() {
                 no grupo vê na hora.
               </p>
               <div className="comu-quadro">
-                {COLUNAS.map((coluna, indice) => {
+                {COLUNAS.map((coluna) => {
                   const daColuna = minhas
                     .filter((cartao) => cartao.coluna === coluna.id)
                     .sort(
@@ -379,7 +381,6 @@ export default function ComunidadePage() {
                                   key={cartao.id}
                                   cartao={cartao}
                                   cor={cor}
-                                  indice={indice}
                                   agora={agora}
                                 />
                               ))}
@@ -407,7 +408,7 @@ export default function ComunidadePage() {
 }
 
 /** Post-it pequeno (como os da aba Post it) de uma tarefa minha num grupo. */
-function MiniPostIt({ cartao, cor, indice, agora }) {
+function MiniPostIt({ cartao, cor, agora }) {
   const { item } = cartao
   const vence =
     cartao.prazo && cartao.coluna !== 'feito'
@@ -441,24 +442,16 @@ function MiniPostIt({ cartao, cor, indice, agora }) {
         </span>
       )}
       <span className="comu-mini-acoes">
-        {indice > 0 && (
-          <button
-            type="button"
-            aria-label={`Voltar ${cartao.titulo} para ${COLUNAS[indice - 1].nome}`}
-            onClick={() => mover(COLUNAS[indice - 1].id)}
-          >
-            ←
-          </button>
-        )}
-        {indice < COLUNAS.length - 1 && (
-          <button
-            type="button"
-            aria-label={`Passar ${cartao.titulo} para ${COLUNAS[indice + 1].nome}`}
-            onClick={() => mover(COLUNAS[indice + 1].id)}
-          >
-            →
-          </button>
-        )}
+        <MenuDeOpcoes
+          rotulo={`Mover ${cartao.titulo} para`}
+          valor={cartao.coluna}
+          opcoes={COLUNAS.map((opcao) => ({
+            valor: opcao.id,
+            titulo: opcao.nome,
+          }))}
+          aoMudar={mover}
+          tamanho={13}
+        />
       </span>
     </li>
   )
@@ -1177,7 +1170,7 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
         </p>
       )}
       <div className="comu-quadro">
-        {COLUNAS.map((coluna, indice) => {
+        {COLUNAS.map((coluna) => {
           const daColuna = doQuadro
             .filter((cartao) => cartao.coluna === coluna.id)
             .sort((a, b) => a.alteradoEm - b.alteradoEm)
@@ -1349,48 +1342,35 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
                           </span>
                         )}
                       </span>
+                      {/* Como no Post it pessoal: aparecem ao passar o
+                          mouse (apagar fica dentro da tarefa) */}
                       <span className="comu-mini-acoes">
-                        {indice > 0 && (
-                          <button
-                            type="button"
-                            aria-label={`Voltar ${cartao.titulo} para ${COLUNAS[indice - 1].nome}`}
-                            onClick={() =>
-                              mover(cartao, COLUNAS[indice - 1].id)
-                            }
-                          >
-                            ←
-                          </button>
-                        )}
-                        {indice < COLUNAS.length - 1 && (
-                          <button
-                            type="button"
-                            aria-label={`Passar ${cartao.titulo} para ${COLUNAS[indice + 1].nome}`}
-                            onClick={() =>
-                              mover(cartao, COLUNAS[indice + 1].id)
-                            }
-                          >
-                            →
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          aria-label={`Editar ${cartao.titulo}`}
+                          title="Editar"
+                          onClick={abrir(cartao)}
+                        >
+                          <Icone nome="lapis" tamanho={12} />
+                        </button>
                         <button
                           type="button"
                           aria-label={`Nova subtarefa em ${cartao.titulo}`}
                           title="Nova subtarefa"
                           onClick={novaSubtarefa(cartao)}
                         >
-                          ＋
+                          <Icone nome="mais" tamanho={12} />
                         </button>
-                        <button
-                          type="button"
-                          aria-label={`Apagar ${cartao.titulo}`}
-                          onClick={() =>
-                            mudar((atual) =>
-                              apagarComSubtarefas(atual, cartao.id),
-                            )
-                          }
-                        >
-                          ×
-                        </button>
+                        <MenuDeOpcoes
+                          rotulo={`Mover ${cartao.titulo} para`}
+                          valor={coluna.id}
+                          opcoes={COLUNAS.map((opcao) => ({
+                            valor: opcao.id,
+                            titulo: opcao.nome,
+                          }))}
+                          aoMudar={(destino) => mover(cartao, destino)}
+                          tamanho={13}
+                        />
                       </span>
                     </li>
                   )
@@ -1588,7 +1568,7 @@ function Recados({ grupo, membroDe, eu, mudar }) {
                             )
                           }
                         >
-                          ×
+                          <Icone nome="lixo" tamanho={12} />
                         </button>
                       )}
                     </span>

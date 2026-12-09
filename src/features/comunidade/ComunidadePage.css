@@ -746,10 +746,14 @@
 /* As setas aparecem ao passar o mouse (no toque, ficam sempre) */
 .comu-mini-acoes {
   position: absolute;
-  right: 2px;
-  bottom: -9px;
-  display: inline-flex;
-  gap: 2px;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  padding: 1px;
+  border-radius: 999px 0 10px;
+  background: color-mix(in srgb, var(--painel-forte) 85%, #fff);
   opacity: 0;
   transition: opacity 0.15s;
 }
@@ -760,26 +764,37 @@
 }
 
 .comu-mini-acoes button {
-  width: 20px;
-  height: 20px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
   padding: 0;
-  border: 1px solid var(--cor-borda);
+  border: 0;
   border-radius: 50%;
-  background: var(--cor-papel);
-  box-shadow: 0 2px 4px rgb(var(--sombra) / 0.2);
-  color: var(--cor-texto);
+  background: transparent;
+  color: inherit;
   font: inherit;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   line-height: 1;
   cursor: pointer;
 }
 
-.comu-mini-acoes button:hover {
-  background: var(--painel-fundo);
+.comu-mini-acoes button:hover,
+.comu-mini-acoes button:focus-visible {
+  background: rgb(var(--vidro) / 0.6);
 }
 
+.comu-mini-acoes .menu-opcoes {
+  width: 22px;
+  height: 22px;
+}
+
+/* No toque não tem "passar o mouse": ficam sempre, no pé do post-it */
 @media (hover: none) {
   .comu-mini-acoes {
+    position: static;
+    justify-self: end;
+    margin: -2px -4px -4px 0;
     opacity: 1;
   }
 }
