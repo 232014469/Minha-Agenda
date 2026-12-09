@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import {
   lerPreferencias,
+  mudarPreferencia,
   recarregarPreferencias,
 } from '../../shared/preferencias'
 import MascoteESons from './MascoteESons'
+
+// Quem chega pela primeira vez começa com o lembrete; aqui, com o gatinho
+beforeEach(() => mudarPreferencia('cantinho', 'gatinho'))
 
 afterEach(() => {
   cleanup()

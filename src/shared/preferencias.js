@@ -30,7 +30,7 @@ const PADRAO = {
   mascote: 'gato01',
   sons: true,
   bordoes: true,
-  cantinho: 'gatinho',
+  cantinho: 'lembrete',
   ceu: true,
   vidro: true,
   fonte: 'normal',
@@ -42,6 +42,9 @@ const PADRAO = {
   lembretes: false,
 }
 const CHAVE = `${APP.chaveDosDados}.preferencias`
+// Quem já usava o app antes do lembrete virar o padrão (tem dados ou já viu
+// o tutorial) continua com o gatinho, que era o padrão até então
+const SINAIS_DE_QUEM_JA_USAVA = [APP.chaveDosDados, 'wolf-study.tutorial-visto']
 const ouvintes = new Set()
 
 function ler() {
@@ -56,6 +59,22 @@ function ler() {
     // Quem tinha desligado o "Gatinho na tela" fica com o relógio de estudo
     if (guardadas.gatinho === false && !('cantinho' in guardadas)) {
       salvas.cantinho = 'relogio'
+    } else if (!('cantinho' in guardadas)) {
+      const jaUsava = SINAIS_DE_QUEM_JA_USAVA.some(
+        (chave) => localStorage.getItem(chave) !== null,
+      )
+
+      if (jaUsava) {
+        salvas.cantinho = 'gatinho'
+      } else {
+        // Primeira vez: o lembrete fica guardado (senão, quando os dados
+        // aparecessem, ela "viraria" quem já usava e ganharia o gatinho).
+        // O gatinho ela liga nas Configurações, se quiser.
+        localStorage.setItem(
+          CHAVE,
+          JSON.stringify({ ...guardadas, cantinho: PADRAO.cantinho }),
+        )
+      }
     }
     if (!CANTINHOS.includes(salvas.cantinho)) salvas.cantinho = PADRAO.cantinho
     if (!FONTES.some((fonte) => fonte.id === salvas.fonte)) {
