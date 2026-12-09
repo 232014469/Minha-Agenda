@@ -290,16 +290,18 @@ export function DisponibilidadeDoGrupo({ grupo }) {
 
   return (
     <section className="disp disp-grupo" aria-labelledby="disp-grupo-titulo">
-      <h3 id="disp-grupo-titulo">Disponibilidade do grupo</h3>
-      <p className="comu-nota">
-        {total
-          ? `${total} de ${membros.length} preencheram${
-              faltam.length
-                ? ` (falta: ${faltam.map((membro) => membro.nome).join(', ')})`
-                : ''
-            }. Cada um preenche a sua no ícone 🗓️ ao lado dos recados.`
-          : 'Ninguém preencheu ainda. Cada um preenche a sua no ícone 🗓️ ao lado dos recados.'}
-      </p>
+      <header className="disp-topo">
+        <h3 id="disp-grupo-titulo">Disponibilidade do grupo</h3>
+        <p className="comu-nota">
+          {total
+            ? `${total} de ${membros.length} preencheram${
+                faltam.length
+                  ? ` (falta: ${faltam.map((membro) => membro.nome).join(', ')})`
+                  : ''
+              }. Cada um preenche a sua no ícone 🗓️ ao lado dos recados.`
+            : 'Ninguém preencheu ainda. Cada um preenche a sua no ícone 🗓️ ao lado dos recados.'}
+        </p>
+      </header>
 
       {total > 0 && (
         <div className="disp-grupo-corpo">

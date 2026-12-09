@@ -319,3 +319,13 @@ button.disp-celula:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Título e explicação juntos, no mesmo jeito do organograma ao lado */
+.disp-topo h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.disp-topo p {
+  margin: 2px 0 0;
+}

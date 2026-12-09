@@ -1661,22 +1661,26 @@
 /* Organograma e disponibilidade do grupo: lado a lado quando cabem. O
    organograma ocupa a largura dele; se não sobrar espaço para o mapa, o
    mapa desce e o organograma fica sozinho, centralizado */
+/* Organograma e disponibilidade lado a lado, alinhados: os títulos na
+   mesma linha e os quadros começando e terminando juntos (subgrid). Sem
+   espaço para os dois, um desce. */
 .comu-backlog-topo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  grid-template-rows: auto 1fr;
   gap: 18px 22px;
 }
 
-.comu-backlog-topo > .org {
-  flex: 1 1 max-content;
+.comu-backlog-topo > .org,
+.comu-backlog-topo > .disp-grupo {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 8px;
   min-width: 0;
-  max-width: 100%;
 }
 
-.comu-backlog-topo > .disp-grupo {
-  flex: 1 1 440px;
-  min-width: 0;
+.comu-backlog-topo > .disp-grupo > .disp-grupo-corpo {
+  align-self: stretch;
 }
 
 /* O texto do topo do organograma não decide a largura dele: só a árvore */
@@ -2047,4 +2051,10 @@
   font-weight: 800;
   line-height: 1;
   opacity: 0.55;
+}
+
+/* Quadro do organograma mais alto que a árvore: ela fica no meio */
+.comu-backlog-topo > .org > .org-palco {
+  display: grid;
+  align-content: center;
 }
