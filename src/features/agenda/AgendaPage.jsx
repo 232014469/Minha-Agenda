@@ -16,6 +16,8 @@ import {
   ehAtrasada,
   ehNaoRealizada,
   ehConcluida,
+  entregasAbertas,
+  MUITAS_ENTREGAS,
   formatarHora,
   formatarPrazoDdMm,
   inicioDaSemana,
@@ -35,6 +37,22 @@ import { formatarMinutos } from '../revisao/revisao'
 const DIAS_DA_SEMANA = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM']
 /** Quantas etiquetas cabem num dia do mês antes do "+2 outras". */
 const CHIPS_POR_DIA = 3
+
+/** O "!" do dia cheio de entregas (no calendário e na semana). */
+function AtencaoDoDia({ quantas }) {
+  if (quantas < MUITAS_ENTREGAS) return null
+
+  return (
+    <span
+      className="agenda-dia-atencao"
+      role="img"
+      aria-label={`Atenção: ${quantas} entregas neste dia`}
+      title={`${quantas} entregas neste dia: comece antes!`}
+    >
+      !
+    </span>
+  )
+}
 const DIAS_POR_EXTENSO = [
   'Segunda',
   'Terça',
@@ -168,7 +186,10 @@ function Calendario({
                 )),
               ]
               const total = etiquetas.length
+              const entregas = entregasAbertas(itens, dosGrupos)
               const classes = ['agenda-dia']
+
+              if (entregas >= MUITAS_ENTREGAS) classes.push('agenda-dia-cheio')
 
               if (dia.foraDoMes) classes.push('agenda-dia-fora')
               if (dia.chave === chaveDeHoje) classes.push('agenda-dia-hoje')
@@ -205,6 +226,7 @@ function Calendario({
                       {String(dia.data.getDate()).padStart(2, '0')}
                     </button>
                   )}
+                  <AtencaoDoDia quantas={entregas} />
                   {total > 0 && (
                     <ul className="agenda-chips">
                       {etiquetas.slice(0, CHIPS_POR_DIA)}
@@ -435,6 +457,7 @@ function SemanaDetalhada({ inicio, porDia, grupos, revisoes, corDe, hoje }) {
             <h3>
               {DIAS_POR_EXTENSO[indice]}
               <span>{formatarPrazoDdMm(data)}</span>
+              <AtencaoDoDia quantas={entregasAbertas(itens, dosGrupos)} />
             </h3>
             <CartoesDoDia
               itens={itens}

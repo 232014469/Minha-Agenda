@@ -1357,3 +1357,65 @@ button.agenda-dia-numero:focus-visible {
     font-size: 0;
   }
 }
+
+/* Dia com muitas entregas (3 ou mais abertas): um "!" no canto que pulsa,
+   para começar antes */
+.agenda-dia {
+  position: relative;
+}
+
+.agenda-dia-cheio {
+  border-color: color-mix(in srgb, #f6c453 70%, var(--cor-borda));
+}
+
+.agenda-dia-atencao {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--cor-papel);
+  border-radius: 50%;
+  background: #f6c453;
+  box-shadow: 0 1px 3px rgb(var(--sombra) / 0.3);
+  color: #4a3405;
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1;
+  animation: agenda-atencao-pulsa 2.4s ease-out infinite;
+}
+
+.agenda-dia > .agenda-dia-atencao {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+/* Na semana: embaixo da data, ao lado do nome do dia */
+.agenda-semana-dia h3 .agenda-dia-atencao {
+  margin-top: 6px;
+  color: #4a3405;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+
+@keyframes agenda-atencao-pulsa {
+  0% {
+    box-shadow:
+      0 1px 3px rgb(var(--sombra) / 0.3),
+      0 0 0 0 rgb(246 196 83 / 0.7);
+  }
+
+  70%,
+  100% {
+    box-shadow:
+      0 1px 3px rgb(var(--sombra) / 0.3),
+      0 0 0 7px rgb(246 196 83 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-dia-atencao {
+    animation: none;
+  }
+}

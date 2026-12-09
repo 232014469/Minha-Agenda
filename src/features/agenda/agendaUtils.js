@@ -177,3 +177,19 @@ export function rotuloDoStatus(item) {
 
   return 'A fazer'
 }
+
+/** A partir de quantas entregas no mesmo dia o dia ganha o sinal de atenção. */
+export const MUITAS_ENTREGAS = 3
+
+/**
+ * Quantas entregas ainda abertas caem no dia: as atividades não concluídas
+ * (nem marcadas como não realizadas) e as minhas tarefas dos grupos (que já
+ * vêm só as abertas). Revisões e aulas não contam: não são entregas.
+ */
+export function entregasAbertas(itens, dosGrupos = []) {
+  return (
+    itens.filter(
+      (item) => !ehConcluida(item.status) && !ehNaoRealizada(item.status),
+    ).length + dosGrupos.length
+  )
+}
