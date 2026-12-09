@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import { DisponibilidadeIndividual } from './Disponibilidade'
+import { FotoDoPerfil } from './FotoDoPerfil'
 import { engajamentoDe } from './engajamento'
 import { guardarItem, lideresDo, vivos } from './grupo'
 import { montarOrganograma, subordinadosDe } from './arvoreDoOrganograma'
@@ -30,6 +31,10 @@ export default function Organograma({ grupo, eu, mudar }) {
     grupo.membros.find((membro) => membro.id === id)?.nome ?? '?'
   const arvore = montarOrganograma(grupo.membros, cargos)
   const membros = grupo.membros.filter((membro) => !membro.saiu)
+  // A foto de cada um (quem pôs)
+  const fotos = new Map(
+    vivos(grupo.fotos ?? []).map((foto) => [foto.id, foto.imagem]),
+  )
   const semCargo = membros.every(
     (membro) => !cargos.find((cargo) => cargo.id === membro.id)?.cargo,
   )
@@ -58,6 +63,7 @@ export default function Organograma({ grupo, eu, mudar }) {
               no={no}
               nivel={0}
               lideres={lideres}
+              fotos={fotos}
               aoAbrir={(no, origem) => setJanela({ no, origem })}
             />
           ))}
@@ -77,6 +83,22 @@ export default function Organograma({ grupo, eu, mudar }) {
               <h2 className="org-janela-nome">{janela.no.membro.nome}</h2>
               {lideres.includes(janela.no.membro.id) && (
                 <p className="org-janela-lider">★ Líder do grupo</p>
+              )}
+              {/* Cada um põe só a própria foto */}
+              {janela.no.membro.id === eu && (
+                <FotoDoPerfil
+                  foto={fotos.get(eu)}
+                  aoSalvar={(imagem) =>
+                    mudar((atual) =>
+                      guardarItem(atual, 'fotos', { id: eu, imagem }),
+                    )
+                  }
+                  aoTirar={() =>
+                    mudar((atual) =>
+                      guardarItem(atual, 'fotos', { id: eu, apagado: true }),
+                    )
+                  }
+                />
               )}
               {souLider && (
                 <EngajamentoDoIntegrante
@@ -172,7 +194,7 @@ export default function Organograma({ grupo, eu, mudar }) {
 }
 
 /** Uma pessoa: hexágono na cor dela, nome, cargo e funções; e quem responde a ela. */
-function NoDoOrganograma({ no, nivel, lideres, aoAbrir }) {
+function NoDoOrganograma({ no, nivel, lideres, fotos, aoAbrir }) {
   const { membro, cargo, funcoes, filhos } = no
   const lider = nivel === 0 && filhos.length > 0
 
@@ -187,14 +209,18 @@ function NoDoOrganograma({ no, nivel, lideres, aoAbrir }) {
         aria-label={`${membro.nome}${cargo ? `, ${cargo}` : ''}. Abrir perfil`}
       >
         <span className="org-hexagono" aria-hidden="true">
-          <svg viewBox="0 0 64 64" className="org-silhueta">
-            <circle cx="32" cy="24" r="11" className="org-rosto" />
-            <path
-              d="M10 62c1-14 10-22 22-22s21 8 22 22z"
-              className="org-corpo"
-            />
-            <path d="M27 40l5 9 5-9z" className="org-gola" />
-          </svg>
+          {fotos.get(membro.id) ? (
+            <img className="org-foto" src={fotos.get(membro.id)} alt="" />
+          ) : (
+            <svg viewBox="0 0 64 64" className="org-silhueta">
+              <circle cx="32" cy="24" r="11" className="org-rosto" />
+              <path
+                d="M10 62c1-14 10-22 22-22s21 8 22 22z"
+                className="org-corpo"
+              />
+              <path d="M27 40l5 9 5-9z" className="org-gola" />
+            </svg>
+          )}
         </span>
         {lider && (
           <span className="org-estrelas" aria-hidden="true">
@@ -233,6 +259,7 @@ function NoDoOrganograma({ no, nivel, lideres, aoAbrir }) {
               no={filho}
               nivel={nivel + 1}
               lideres={lideres}
+              fotos={fotos}
               aoAbrir={aoAbrir}
             />
           ))}

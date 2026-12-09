@@ -19,6 +19,8 @@ import { ALFABETO } from '../../sync/cripto'
  * - recados podem ter `enquete: { opcoes: [{ id, texto }], varias? }`, e
  *   os votos ficam em `votos`: `{ id (recado~membro), recado, membro,
  *   opcoes: [ids], alteradoEm }`, um por pessoa em cada enquete;
+ * - fotos (organograma): `{ id (do membro), imagem ("data:image/…"),
+ *   alteradoEm }`, cada um põe a sua (pequena, já recortada no hexágono);
  * - itens (Backlog: o que o projeto precisa entregar, por prioridade):
  *   `{ id, titulo, descricao?, prioridade ('alta' | 'media' | 'baixa'),
  *   tamanho? ('P' | 'M' | 'G'), ordem, autor, alteradoEm, apagado? }`;
@@ -78,7 +80,11 @@ const LIMITES = {
   disponibilidade: 40,
   itens: 150,
   votos: 600,
+  fotos: 40,
 }
+
+/** A foto já vem recortada e pequena: acima disso, é recusada. */
+export const TAMANHO_MAXIMO_DA_FOTO = 40000
 
 export const PRIORIDADES = [
   { id: 'alta', nome: 'Alta' },
@@ -214,6 +220,7 @@ export const GRUPO_VAZIO = {
   disponibilidade: [],
   itens: [],
   votos: [],
+  fotos: [],
 }
 
 const texto = (valor, maximo) =>
@@ -330,6 +337,22 @@ export function validarGrupo(bruto) {
         autor: texto(secao.autor, 40),
         alteradoEm: numero(secao.alteradoEm),
         ...(secao.apagado && { apagado: true }),
+      })),
+    fotos: lista(bruto.fotos)
+      .filter(comId)
+      .filter(
+        (foto) =>
+          foto.apagado ||
+          (typeof foto.imagem === 'string' &&
+            /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(
+              foto.imagem,
+            ) &&
+            foto.imagem.length <= TAMANHO_MAXIMO_DA_FOTO),
+      )
+      .map((foto) => ({
+        id: foto.id,
+        ...(foto.apagado ? { apagado: true } : { imagem: foto.imagem }),
+        alteradoEm: numero(foto.alteradoEm),
       })),
     votos: lista(bruto.votos)
       .filter(comId)
@@ -471,6 +494,7 @@ export function mesclarGrupos(daqui, deLa) {
     ),
     itens: maisNovos(juntar(a.itens, b.itens), LIMITES.itens),
     votos: maisNovos(juntar(a.votos, b.votos), LIMITES.votos),
+    fotos: maisNovos(juntar(a.fotos, b.fotos), LIMITES.fotos),
   }
 }
 

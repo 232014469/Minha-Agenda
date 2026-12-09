@@ -467,3 +467,89 @@
     right: 10px;
   }
 }
+
+/* Foto da pessoa no hexágono (já recortada nessa proporção) */
+.org-foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A sua foto, no seu perfil */
+.foto-perfil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+}
+
+.foto-mini {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 39px;
+  height: 44px;
+  overflow: hidden;
+  background: var(--cor-menu);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  font-size: 1rem;
+}
+
+.foto-mini img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto-perfil-acoes {
+  display: grid;
+  gap: 2px;
+  font-size: 0.8rem;
+}
+
+/* Ajustar: a prévia já tem a forma do hexágono */
+.foto-ajustar {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.foto-previa {
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: repeating-conic-gradient(
+      var(--cor-menu) 0 25%,
+      var(--cor-papel) 0 50%
+    )
+    0 0 / 16px 16px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.foto-previa:active {
+  cursor: grabbing;
+}
+
+.foto-zoom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 260px);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.foto-zoom input {
+  flex: 1;
+  accent-color: var(--tema-escuro);
+}
+
+.foto-ajustar .comu-form-botoes {
+  justify-self: stretch;
+}
