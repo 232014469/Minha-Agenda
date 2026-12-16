@@ -24,10 +24,10 @@ afterEach(() => {
 })
 
 describe('Tema', () => {
-  it('começa no verde e troca a cor do app ao escolher outro', () => {
+  it('quem chega começa no sóbrio e troca a cor do app ao escolher outro', () => {
     render(<Tema />)
 
-    expect(screen.getByRole('radio', { name: 'Verde' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Sóbrio' })).toBeChecked()
 
     fireEvent.click(screen.getByRole('radio', { name: 'Rosa' }))
 
@@ -36,9 +36,16 @@ describe('Tema', () => {
     expect(lerTema()).toBe('rosa')
   })
 
-  it('tema desconhecido volta para o verde', () => {
+  it('quem já usava o app continua no verde', () => {
+    localStorage.setItem('wolf-study.dados', '{}')
+
+    expect(lerTema()).toBe('verde')
     expect(aplicarTema('roxo-neon')).toBe('verde')
     expect(document.documentElement.dataset.tema).toBe('verde')
+  })
+
+  it('tema desconhecido volta para o padrão de quem chega (sóbrio)', () => {
+    expect(aplicarTema('roxo-neon')).toBe('sobrio')
   })
 
   it('começa claro e passa para o escuro ao escolher', () => {
@@ -79,9 +86,10 @@ describe('Tema', () => {
 
     const ceu = screen.getByRole('checkbox', { name: /Céu animado/ })
 
-    expect(ceu).toBeChecked()
+    // Quem chega começa sem céu animado (tema sóbrio)
+    expect(ceu).not.toBeChecked()
     fireEvent.click(ceu)
-    expect(lerPreferencias().ceu).toBe(false)
+    expect(lerPreferencias().ceu).toBe(true)
   })
 
   it('liga e desliga o liquid glass', () => {
@@ -89,9 +97,9 @@ describe('Tema', () => {
 
     const vidro = screen.getByRole('checkbox', { name: 'Liquid glass' })
 
-    expect(vidro).toBeChecked()
+    expect(vidro).not.toBeChecked()
     fireEvent.click(vidro)
-    expect(lerPreferencias().vidro).toBe(false)
+    expect(lerPreferencias().vidro).toBe(true)
   })
 
   it('escolhe o tamanho do texto', () => {

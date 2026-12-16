@@ -4,7 +4,8 @@ import { APP } from '../config/app'
  * "Extras": o que fica guardado à parte dos dados (matérias e tarefas), mas
  * que também deve ser igual em todos os aparelhos sincronizados: o lembrete,
  * o tema, o modo claro/escuro, as preferências das Configurações, o
- * bichinho virtual, o plano de formatura e as revisões já feitas.
+ * bichinho virtual, o plano de formatura, as revisões já feitas e o modo
+ * estudo.
  *
  * Cada extra viaja como o texto guardado no navegador (`valor`) e o momento
  * em que mudou aqui (`em`). Ao juntar dois aparelhos, vale o que mudou por
@@ -22,6 +23,8 @@ export const ITENS_EXTRAS = {
   revisoes: `${APP.chaveDosDados}.revisoes`,
   // Os grupos da Comunidade em que a pessoa está (código e o nome dela)
   grupos: `${APP.chaveDosDados}.grupos`,
+  // Modo estudo: matérias com tópicos, horários, ajustes e notas
+  estudo: `${APP.chaveDosDados}.estudo`,
 }
 
 /** Mudou um extra neste aparelho (a sincronização envia logo depois). */

@@ -1,0 +1,326 @@
+import { describe, expect, it } from 'vitest'
+import {
+  ajustarBloco,
+  apagarMateria,
+  balancoDoEstudo,
+  desempenhoDoEstudo,
+  diasParaAProva,
+  dominioDe,
+  estadoVazio,
+  montarCronograma,
+  registrarNota,
+  segundaDe,
+  situacaoDoTopico,
+  textoDoDesempenho,
+  topicosDoTexto,
+  validarEstudo,
+} from './estudo'
+
+// 2026-12-14 é uma segunda-feira
+const HOJE = '2026-12-16'
+
+function estadoDeExemplo() {
+  const estado = estadoVazio()
+
+  estado.materias = [
+    {
+      id: 'port',
+      nome: 'Português',
+      cor: 'azul',
+      peso: 3,
+      topicos: [
+        { id: 'p1', nome: 'Crase' },
+        { id: 'p2', nome: 'Concordância' },
+        { id: 'p3', nome: 'Regência' },
+      ],
+    },
+    {
+      id: 'mat',
+      nome: 'Matemática',
+      cor: 'verde',
+      peso: 1,
+      topicos: [
+        { id: 'm1', nome: 'Porcentagem' },
+        { id: 'm2', nome: 'Juros' },
+      ],
+    },
+  ]
+  // Seg, qua e sex: dois blocos à noite
+  estado.horarios.semana[1] = ['19:00', '20:00']
+  estado.horarios.semana[3] = ['19:00', '20:00']
+  estado.horarios.semana[5] = ['19:00', '20:00']
+
+  return estado
+}
+
+describe('tópicos colados do edital', () => {
+  it('tira numeração e marcadores, um por linha ou por ponto e vírgula', () => {
+    expect(
+      topicosDoTexto(
+        '1. Compreensão de textos.\n1.2 Ortografia; 2) Crase\n- Pontuação\n• crase\n\n a) Regência',
+      ),
+    ).toEqual([
+      'Compreensão de textos',
+      'Ortografia',
+      'Crase',
+      'Pontuação',
+      'Regência',
+    ])
+  })
+})
+
+describe('domínio e revisões', () => {
+  it('as notas mais novas valem mais', () => {
+    expect(dominioDe([])).toBeNull()
+    expect(
+      dominioDe([
+        { dia: '2026-12-01', nota: 2 },
+        { dia: '2026-12-05', nota: 6 },
+        { dia: '2026-12-09', nota: 9 },
+      ]),
+    ).toBe(6.8)
+  })
+
+  it('nota alta espaça a próxima revisão', () => {
+    const boa = situacaoDoTopico([{ dia: '2026-12-10', nota: 9 }], HOJE)
+    const ruim = situacaoDoTopico([{ dia: '2026-12-10', nota: 3 }], HOJE)
+
+    expect(boa).toMatchObject({
+      status: 'dominado',
+      proxima: '2026-12-24',
+      vencida: false,
+    })
+    expect(ruim).toMatchObject({
+      status: 'revisao',
+      proxima: '2026-12-11',
+      vencida: true,
+    })
+    expect(situacaoDoTopico([], HOJE).status).toBe('novo')
+  })
+})
+
+describe('cronograma (rodízio)', () => {
+  it('começa pelos tópicos novos da matéria mais importante e alterna', () => {
+    const blocos = montarCronograma(estadoDeExemplo(), {
+      de: HOJE,
+      ate: HOJE,
+      hoje: HOJE,
+    })
+
+    expect(blocos.map((bloco) => bloco.hora)).toEqual(['19:00', '20:00'])
+    expect(blocos[0].topico.id).toBe('p1')
+    // Não repete a matéria em seguida no mesmo dia
+    expect(blocos[1].materia.id).toBe('mat')
+    expect(blocos.every((bloco) => bloco.tipo === 'novo')).toBe(true)
+  })
+
+  it('revisão vencida vem antes dos tópicos novos', () => {
+    let estado = estadoDeExemplo()
+
+    estado = registrarNota(estado, {
+      dia: '2026-12-14',
+      hora: '19:00',
+      topico: 'm2',
+      nota: 3,
+    })
+
+    const [primeiro] = montarCronograma(estado, {
+      de: HOJE,
+      ate: HOJE,
+      hoje: HOJE,
+    })
+
+    expect(primeiro).toMatchObject({ tipo: 'revisao' })
+    expect(primeiro.topico.id).toBe('m2')
+  })
+
+  it('não repete o tópico enquanto a revisão dele não vence', () => {
+    const blocos = montarCronograma(estadoDeExemplo(), {
+      de: HOJE,
+      ate: '2026-12-18',
+      hoje: HOJE,
+    })
+    const ids = blocos.map((bloco) => bloco.topico?.id)
+
+    // 4 blocos, 5 tópicos novos: nenhum repete
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('o ajuste à mão vale por cima do rodízio', () => {
+    let estado = estadoDeExemplo()
+
+    estado = ajustarBloco(estado, `${HOJE} 19:00`, 'm2')
+    estado = ajustarBloco(estado, `${HOJE} 20:00`, 'livre')
+
+    const blocos = montarCronograma(estado, { de: HOJE, ate: HOJE, hoje: HOJE })
+
+    expect(blocos[0]).toMatchObject({ manual: true })
+    expect(blocos[0].topico.id).toBe('m2')
+    expect(blocos[1]).toMatchObject({ livre: true, manual: true })
+  })
+
+  it('dias passados mostram o que foi registrado e o que ficou para trás', () => {
+    let estado = estadoDeExemplo()
+
+    estado = registrarNota(estado, {
+      dia: '2026-12-14',
+      hora: '19:00',
+      topico: 'p1',
+      nota: 8,
+    })
+
+    const blocos = montarCronograma(estado, {
+      de: '2026-12-14',
+      ate: '2026-12-14',
+      hoje: HOJE,
+    })
+
+    expect(blocos[0]).toMatchObject({ feito: true, nota: 8 })
+    expect(blocos[1]).toMatchObject({ perdido: true })
+    expect(balancoDoEstudo(blocos, '2026-12-14', HOJE)).toBe('faltou')
+  })
+
+  it('nota registrada fora dos horários aparece como avulsa', () => {
+    const estado = registrarNota(estadoDeExemplo(), {
+      dia: '2026-12-15',
+      topico: 'p2',
+      nota: 6,
+    })
+    const blocos = montarCronograma(estado, {
+      de: '2026-12-15',
+      ate: '2026-12-15',
+      hoje: HOJE,
+    })
+
+    expect(blocos).toHaveLength(1)
+    expect(blocos[0]).toMatchObject({ avulso: true, nota: 6 })
+  })
+})
+
+describe('balanço do dia de estudo', () => {
+  it('tudo, faltou ou bravo, como nas entregas', () => {
+    const bloco = (feito) => ({ dia: '2026-12-14', feito })
+
+    expect(
+      balancoDoEstudo([bloco(true), bloco(true)], '2026-12-14', HOJE),
+    ).toBe('tudo')
+    expect(
+      balancoDoEstudo(
+        [bloco(true), bloco(false), bloco(false)],
+        '2026-12-14',
+        HOJE,
+      ),
+    ).toBe('bravo')
+    expect(balancoDoEstudo([], '2026-12-14', HOJE)).toBeNull()
+    expect(balancoDoEstudo([bloco(false)], '2026-12-20', HOJE)).toBeNull()
+  })
+})
+
+describe('notas, matérias e validação', () => {
+  it('registrar de novo no mesmo bloco troca a nota', () => {
+    let estado = estadoDeExemplo()
+    const nota = { dia: HOJE, hora: '19:00', topico: 'p1' }
+
+    estado = registrarNota(estado, { ...nota, nota: 4 })
+    estado = registrarNota(estado, { ...nota, nota: 7.3 })
+
+    expect(estado.notas).toEqual([[HOJE, '19:00', 'p1', 7.5]])
+  })
+
+  it('apagar a matéria leva junto as notas e os ajustes dela', () => {
+    let estado = estadoDeExemplo()
+
+    estado = registrarNota(estado, { dia: HOJE, topico: 'm1', nota: 5 })
+    estado = ajustarBloco(estado, `${HOJE} 19:00`, 'm2')
+    estado = apagarMateria(estado, 'mat')
+
+    expect(estado.materias).toHaveLength(1)
+    expect(estado.notas).toEqual([])
+    expect(estado.ajustes).toEqual({})
+  })
+
+  it('o que vem com forma errada é descartado', () => {
+    const estado = validarEstudo({
+      objetivo: { nome: 'TRT', tipo: 'xadrez', data: 'amanhã' },
+      materias: [
+        {
+          id: 'a',
+          nome: 'Direito',
+          peso: 9,
+          topicos: [{ id: 't', nome: 'Prazos' }],
+        },
+        { id: '???', nome: 'Inválida' },
+      ],
+      horarios: { minutos: 37, semana: [['25:00', '08:00', '08:00']] },
+      ajustes: { 'ontem 19:00': 't', '2026-12-16 19:00': 'nao-existe' },
+      notas: [
+        ['2026-12-16', '', 't', 11],
+        ['2026-12-16', '', 't', 6],
+      ],
+    })
+
+    expect(estado.objetivo).toMatchObject({
+      nome: 'TRT',
+      tipo: 'concurso',
+      data: '',
+    })
+    expect(estado.materias).toHaveLength(1)
+    expect(estado.materias[0]).toMatchObject({ peso: 1, cor: 'azul' })
+    expect(estado.horarios.minutos).toBe(60)
+    expect(estado.horarios.semana[0]).toEqual(['08:00'])
+    expect(estado.ajustes).toEqual({})
+    expect(estado.notas).toEqual([['2026-12-16', '', 't', 6]])
+    expect(validarEstudo(null)).toEqual(estadoVazio())
+  })
+})
+
+describe('desempenho', () => {
+  it('resume por matéria, aponta os fracos e monta as semanas', () => {
+    let estado = estadoDeExemplo()
+
+    estado.objetivo.nome = 'TRT 2027'
+    estado.objetivo.data = '2027-03-01'
+    estado = registrarNota(estado, {
+      dia: '2026-12-14',
+      hora: '19:00',
+      topico: 'p1',
+      nota: 9,
+    })
+    estado = registrarNota(estado, {
+      dia: '2026-12-14',
+      hora: '20:00',
+      topico: 'm1',
+      nota: 4,
+    })
+    estado = registrarNota(estado, { dia: '2026-12-02', topico: 'p2', nota: 6 })
+
+    const resultado = desempenhoDoEstudo(estado, HOJE)
+
+    expect(resultado.geral).toMatchObject({
+      media: 6.3,
+      notas: 3,
+      estudados: 3,
+      topicos: 5,
+      dominados: 1,
+    })
+    expect(resultado.porMateria[0]).toMatchObject({
+      dominio: 7.5,
+      estudados: 2,
+      total: 3,
+    })
+    expect(resultado.fracos.map((topico) => topico.id)).toEqual(['m1', 'p2'])
+    expect(resultado.semanas).toHaveLength(8)
+    expect(resultado.semanas[7]).toMatchObject({
+      inicio: '2026-12-14',
+      quantas: 2,
+    })
+    expect(resultado.historico[0].topico.id).toBe('m1')
+    expect(diasParaAProva(estado, HOJE)).toBe(75)
+    expect(textoDoDesempenho(estado, HOJE)).toContain('Português: domínio 7,5')
+  })
+
+  it('a semana começa na segunda', () => {
+    expect(segundaDe('2026-12-20')).toBe('2026-12-14')
+    expect(segundaDe('2026-12-14')).toBe('2026-12-14')
+  })
+})

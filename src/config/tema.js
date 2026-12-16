@@ -1,8 +1,10 @@
 import { EVENTO_EXTRAS_RECEBIDOS, marcarExtra } from '../sync/extras'
+import { jaUsavaOApp } from '../shared/primeiraVez'
 import { APP } from './app'
 
 /** Temas do app: a cor do menu ativo, das abas, das barras e das manchas. */
 export const TEMAS = [
+  { id: 'sobrio', nome: 'Sóbrio' },
   { id: 'verde', nome: 'Verde' },
   { id: 'azul', nome: 'Azul' },
   { id: 'rosa', nome: 'Rosa' },
@@ -12,20 +14,29 @@ export const TEMAS = [
 
 const CHAVE = `${APP.chaveDosDados}.tema`
 
-/** O tema escolhido neste aparelho (verde se nunca escolheu). */
+/**
+ * O tema de quem nunca escolheu: quem chega agora começa no sóbrio (cinza,
+ * sem enfeites, e personaliza depois); quem já usava continua no verde, que
+ * era o padrão até então.
+ */
+function temaPadrao() {
+  return jaUsavaOApp() ? 'verde' : 'sobrio'
+}
+
+/** O tema escolhido neste aparelho (o padrão se nunca escolheu). */
 export function lerTema() {
   try {
     const salvo = localStorage.getItem(CHAVE)
 
-    return TEMAS.some((tema) => tema.id === salvo) ? salvo : 'verde'
+    return TEMAS.some((tema) => tema.id === salvo) ? salvo : temaPadrao()
   } catch {
-    return 'verde'
+    return 'sobrio'
   }
 }
 
 /** Aplica o tema na página e guarda a escolha neste aparelho. */
 export function aplicarTema(id) {
-  const tema = TEMAS.some((item) => item.id === id) ? id : 'verde'
+  const tema = TEMAS.some((item) => item.id === id) ? id : temaPadrao()
 
   document.documentElement.dataset.tema = tema
   pintarBarra()

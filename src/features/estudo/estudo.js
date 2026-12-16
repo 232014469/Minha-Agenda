@@ -1,0 +1,748 @@
+/**
+ * Modo estudo: para quem usa o app para estudar para um concurso, um
+ * vestibular ou as provas da escola, em vez de organizar entregas.
+ *
+ * O estado (guardado como um extra, ver estudoStore.js) tem:
+ * - `objetivo`: { nome, tipo, data, banca, cargo, serie } — data da prova
+ *   em "AAAA-MM-DD" (pode ficar vazia);
+ * - `materias`: [{ id, nome, cor, peso (1 a 3), topicos: [{ id, nome }] }]
+ *   — os tópicos são o conteúdo do edital ou da ementa, na ordem dele;
+ * - `horarios`: { minutos, semana } — quanto dura cada bloco e, para cada
+ *   dia da semana (0 = domingo), as horas em que um bloco começa ("19:00");
+ * - `ajustes`: { "AAAA-MM-DD HH:MM": idDoTopico | "livre" } — blocos que a
+ *   pessoa mudou à mão (o rodízio automático não mexe neles);
+ * - `notas`: [[dia, hora, idDoTopico, nota]] — as revisões registradas,
+ *   nota de 0 a 10. `hora` é a do bloco ("" se foi fora do cronograma).
+ *
+ * Tudo o mais é calculado: o domínio de cada tópico (média das últimas
+ * notas, as mais novas valendo mais), quando ele volta para revisão (nota
+ * alta espaça mais) e o cronograma, montado pelo rodízio a partir de hoje.
+ */
+
+export const TIPOS_DE_OBJETIVO = [
+  { id: 'concurso', nome: 'Concurso' },
+  { id: 'vestibular', nome: 'Vestibular / Enem' },
+  { id: 'escola', nome: 'Escola' },
+]
+
+export const PESOS = [
+  { id: 1, nome: 'Normal' },
+  { id: 2, nome: 'Importante' },
+  { id: 3, nome: 'Muito importante' },
+]
+
+export const DURACOES = [30, 45, 60, 90, 120]
+
+export const DIAS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
+/** Domínio a partir do qual o tópico conta como dominado. */
+export const DOMINADO = 8
+/** Abaixo disso, o tópico ganha blocos de reforço mesmo sem revisão vencida. */
+const FRACO = 7
+/** Quantas notas ficam guardadas (as mais antigas saem). */
+export const MAXIMO_DE_NOTAS = 700
+const MAXIMO_DE_MATERIAS = 40
+const MAXIMO_DE_TOPICOS = 120
+const MAXIMO_DE_BLOCOS_POR_DIA = 12
+const TAMANHO_DO_NOME = 120
+
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/
+const DIA = /^\d{4}-\d{2}-\d{2}$/
+const CORES_VALIDAS = [
+  'lilas',
+  'amarelo',
+  'verde',
+  'rosa',
+  'azul',
+  'laranja',
+  'turquesa',
+  'marrom',
+  'vermelho',
+  'lima',
+  'anil',
+  'cinza',
+]
+
+export function estadoVazio() {
+  return {
+    objetivo: {
+      nome: '',
+      tipo: 'concurso',
+      data: '',
+      banca: '',
+      cargo: '',
+      serie: '',
+    },
+    materias: [],
+    horarios: { minutos: 60, semana: [[], [], [], [], [], [], []] },
+    ajustes: {},
+    notas: [],
+  }
+}
+
+/* ---------- Datas ---------- */
+
+export function chaveDoDia(data) {
+  const mes = String(data.getMonth() + 1).padStart(2, '0')
+  const dia = String(data.getDate()).padStart(2, '0')
+
+  return `${data.getFullYear()}-${mes}-${dia}`
+}
+
+export function diaDe(texto) {
+  const [ano, mes, dia] = String(texto ?? '')
+    .split('-')
+    .map(Number)
+
+  return new Date(ano, mes - 1, dia)
+}
+
+export function somarDias(chave, dias) {
+  const data = diaDe(chave)
+
+  return chaveDoDia(
+    new Date(data.getFullYear(), data.getMonth(), data.getDate() + dias),
+  )
+}
+
+export function diasEntre(de, ate) {
+  return Math.round((diaDe(ate) - diaDe(de)) / 86400000)
+}
+
+/** A segunda-feira da semana do dia dado. */
+export function segundaDe(chave) {
+  return somarDias(chave, -((diaDe(chave).getDay() + 6) % 7))
+}
+
+/* ---------- Validação (o que vem do cofre ou de uma versão antiga) ---------- */
+
+const texto = (valor, tamanho = TAMANHO_DO_NOME) =>
+  typeof valor === 'string' ? valor.trim().slice(0, tamanho) : ''
+
+const idValido = (valor) =>
+  typeof valor === 'string' && /^[a-z0-9]{1,16}$/i.test(valor)
+
+/** Só o que tem forma certa; o resto vira o vazio. */
+export function validarEstudo(dados) {
+  const vazio = estadoVazio()
+
+  if (!dados || typeof dados !== 'object') return vazio
+
+  const objetivo = dados.objetivo ?? {}
+  const tipo = TIPOS_DE_OBJETIVO.some((opcao) => opcao.id === objetivo.tipo)
+    ? objetivo.tipo
+    : 'concurso'
+  const materias = (Array.isArray(dados.materias) ? dados.materias : [])
+    .filter((materia) => idValido(materia?.id) && texto(materia.nome))
+    .slice(0, MAXIMO_DE_MATERIAS)
+    .map((materia) => ({
+      id: materia.id,
+      nome: texto(materia.nome),
+      cor: CORES_VALIDAS.includes(materia.cor) ? materia.cor : 'azul',
+      peso: [1, 2, 3].includes(materia.peso) ? materia.peso : 1,
+      topicos: (Array.isArray(materia.topicos) ? materia.topicos : [])
+        .filter((topico) => idValido(topico?.id) && texto(topico.nome))
+        .slice(0, MAXIMO_DE_TOPICOS)
+        .map((topico) => ({ id: topico.id, nome: texto(topico.nome) })),
+    }))
+  const semana = Array.from({ length: 7 }, (_, dia) => {
+    const horas = dados.horarios?.semana?.[dia]
+
+    return [
+      ...new Set(
+        (Array.isArray(horas) ? horas : []).filter((hora) => HORA.test(hora)),
+      ),
+    ]
+      .sort()
+      .slice(0, MAXIMO_DE_BLOCOS_POR_DIA)
+  })
+  const ids = new Set(
+    materias.flatMap((materia) => materia.topicos.map((topico) => topico.id)),
+  )
+  const ajustes = {}
+
+  for (const [chave, valor] of Object.entries(dados.ajustes ?? {})) {
+    const [dia, hora] = chave.split(' ')
+
+    if (
+      DIA.test(dia) &&
+      HORA.test(hora) &&
+      (valor === 'livre' || ids.has(valor))
+    ) {
+      ajustes[chave] = valor
+    }
+  }
+
+  const notas = (Array.isArray(dados.notas) ? dados.notas : [])
+    .filter(
+      (nota) =>
+        Array.isArray(nota) &&
+        DIA.test(nota[0]) &&
+        (nota[1] === '' || HORA.test(nota[1])) &&
+        ids.has(nota[2]) &&
+        Number.isFinite(nota[3]) &&
+        nota[3] >= 0 &&
+        nota[3] <= 10,
+    )
+    .map(([dia, hora, topico, nota]) => [
+      dia,
+      hora,
+      topico,
+      Math.round(nota * 2) / 2,
+    ])
+    .slice(-MAXIMO_DE_NOTAS)
+
+  return {
+    objetivo: {
+      nome: texto(objetivo.nome),
+      tipo,
+      data: DIA.test(objetivo.data) ? objetivo.data : '',
+      banca: texto(objetivo.banca),
+      cargo: texto(objetivo.cargo),
+      serie: texto(objetivo.serie),
+    },
+    materias,
+    horarios: {
+      minutos: DURACOES.includes(dados.horarios?.minutos)
+        ? dados.horarios.minutos
+        : vazio.horarios.minutos,
+      semana,
+    },
+    ajustes,
+    notas,
+  }
+}
+
+export function novoId() {
+  return (
+    Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 6)
+  )
+}
+
+/**
+ * Tópicos colados de um edital ou ementa: um por linha (ou separados por
+ * ";"), sem a numeração e os marcadores do começo ("1.2", "a)", "-", "•").
+ */
+export function topicosDoTexto(textoColado) {
+  const vistos = new Set()
+  const topicos = []
+
+  for (const pedaco of String(textoColado ?? '').split(/[\n;]+/)) {
+    const nome = pedaco
+      .replace(/^\s*(?:[-–•*·]|\d+(?:\.\d+)*[.)]?|[a-z][).])\s+/i, '')
+      .replace(/\s+/g, ' ')
+      .replace(/[.;,:]+$/, '')
+      .trim()
+      .slice(0, TAMANHO_DO_NOME)
+    const igual = nome.toLocaleLowerCase('pt-BR')
+
+    if (nome && !vistos.has(igual)) {
+      vistos.add(igual)
+      topicos.push(nome)
+    }
+  }
+
+  return topicos
+}
+
+/* ---------- Domínio e revisões ---------- */
+
+/** Notas de cada tópico, da mais antiga para a mais nova. */
+export function notasPorTopico(notas) {
+  const mapa = new Map()
+
+  for (const [dia, hora, topico, nota] of [...notas].sort((a, b) =>
+    `${a[0]} ${a[1]}`.localeCompare(`${b[0]} ${b[1]}`),
+  )) {
+    if (!mapa.has(topico)) mapa.set(topico, [])
+    mapa.get(topico).push({ dia, hora, nota })
+  }
+
+  return mapa
+}
+
+/** Média das últimas 3 notas, as mais novas valendo mais (3, 2, 1). */
+export function dominioDe(notasDoTopico = []) {
+  const ultimas = notasDoTopico.slice(-3).reverse()
+
+  if (!ultimas.length) return null
+
+  const pesos = [3, 2, 1]
+  let soma = 0
+  let total = 0
+
+  ultimas.forEach((item, indice) => {
+    soma += item.nota * pesos[indice]
+    total += pesos[indice]
+  })
+
+  return Math.round((soma / total) * 10) / 10
+}
+
+/** Daqui a quantos dias o tópico volta para revisão, pela última nota. */
+export function intervaloDaNota(nota) {
+  if (nota >= 9) return 14
+  if (nota >= 7) return 7
+  if (nota >= 5) return 3
+  return 1
+}
+
+/**
+ * Como está cada tópico: `{ dominio, ultima, proxima, status, vencida }`.
+ * status: "novo" (nunca estudado), "revisao" ou "dominado" (domínio ≥ 8).
+ * `vencida`: a revisão já é para hoje (ou passou).
+ */
+export function situacaoDoTopico(notasDoTopico = [], hoje) {
+  if (!notasDoTopico.length) {
+    return {
+      dominio: null,
+      ultima: null,
+      proxima: null,
+      status: 'novo',
+      vencida: false,
+    }
+  }
+
+  const ultima = notasDoTopico[notasDoTopico.length - 1]
+  const dominio = dominioDe(notasDoTopico)
+  const proxima = somarDias(ultima.dia, intervaloDaNota(ultima.nota))
+
+  return {
+    dominio,
+    ultima,
+    proxima,
+    status: dominio >= DOMINADO ? 'dominado' : 'revisao',
+    vencida: proxima <= hoje,
+  }
+}
+
+/** Todos os tópicos, com a matéria e a situação de cada um. */
+export function topicosComSituacao(estado, hoje) {
+  const porTopico = notasPorTopico(estado.notas)
+
+  return estado.materias.flatMap((materia, indiceDaMateria) =>
+    materia.topicos.map((topico, indice) => ({
+      ...topico,
+      materia,
+      ordem: indiceDaMateria * 1000 + indice,
+      notas: porTopico.get(topico.id) ?? [],
+      ...situacaoDoTopico(porTopico.get(topico.id), hoje),
+    })),
+  )
+}
+
+/* ---------- Cronograma (rodízio) ---------- */
+
+export const chaveDoBloco = (dia, hora) => `${dia} ${hora}`
+
+/**
+ * Quão urgente é estudar o tópico no dia: revisão vencida antes de tudo
+ * (quanto mais atrasada e menor o domínio, mais), depois os tópicos novos
+ * (matérias mais importantes primeiro, na ordem do edital) e, por fim,
+ * reforço dos fracos. Tópico com domínio bom e revisão em dia fica de fora
+ * (null) até a revisão vencer.
+ */
+function urgencia(topico, dia) {
+  if (topico.status === 'novo') {
+    return 500 + topico.materia.peso * 40 - topico.ordem / 10000
+  }
+  if (topico.proxima <= dia) {
+    return (
+      1000 + diasEntre(topico.proxima, dia) * 10 + (10 - topico.dominio) * 5
+    )
+  }
+  if (topico.dominio < FRACO) {
+    return (10 - topico.dominio) * topico.materia.peso * 10
+  }
+
+  return null
+}
+
+/**
+ * Depois de planejar um tópico, o rodízio faz de conta que ele foi estudado
+ * com a nota de agora (um novo, com 5): assim ele só volta quando a
+ * revisão vencer, e os outros têm vez.
+ */
+function fazDeContaQueEstudou(topico, dia) {
+  const nota =
+    topico.dominio === null ? 5 : Math.min(10, Math.round(topico.dominio + 1))
+  const notas = [...topico.notas, { dia, hora: '', nota }]
+
+  return {
+    ...topico,
+    notas,
+    ...situacaoDoTopico(notas, dia),
+  }
+}
+
+/**
+ * Os blocos dos dias de `de` a `ate` (inclusive). Cada bloco:
+ * `{ chave, dia, hora, topico, materia, tipo, manual, livre, nota, feito,
+ * perdido }`.
+ * - Dias que já passaram mostram o que foi registrado; bloco sem nota fica
+ *   `perdido` (sem tópico: o rodízio daquele dia não é refeito).
+ * - De hoje em diante, o rodízio escolhe o tópico de cada bloco, a partir
+ *   de hoje (para o plano não mudar conforme a semana que se olha). Os
+ *   ajustes feitos à mão valem por cima. Bloco de hoje já registrado fica
+ *   `feito`, com a nota.
+ * - tipo: "novo", "revisao" (venceu) ou "reforco" (domínio baixo).
+ * Notas registradas fora dos horários aparecem como blocos `avulso`.
+ */
+export function montarCronograma(estado, { de, ate, hoje }) {
+  const { semana } = estado.horarios
+  let topicos = topicosComSituacao(estado, hoje)
+  const porId = new Map(topicos.map((topico) => [topico.id, topico]))
+  const registradas = new Map()
+
+  for (const [dia, hora, topico, nota] of estado.notas) {
+    registradas.set(`${chaveDoBloco(dia, hora)} ${topico}`, nota)
+  }
+
+  const notaDoBloco = (dia, hora) =>
+    estado.notas.findLast((nota) => nota[0] === dia && nota[1] === hora)
+
+  const blocos = []
+  const fim = ate > hoje ? ate : hoje
+  // Matérias planejadas nos últimos dias: espalha o rodízio entre elas
+  const recentes = []
+
+  for (let dia = de < hoje ? de : hoje; dia <= fim; dia = somarDias(dia, 1)) {
+    const horas = semana[diaDe(dia).getDay()]
+    const mostrar = dia >= de && dia <= ate
+    const doDia = []
+
+    for (const hora of horas) {
+      const chave = chaveDoBloco(dia, hora)
+      const ajuste = estado.ajustes[chave]
+      const registro = notaDoBloco(dia, hora)
+      const base = { chave, dia, hora, manual: Boolean(ajuste) }
+
+      if (registro) {
+        const topico = porId.get(registro[2])
+
+        doDia.push({
+          ...base,
+          topico,
+          materia: topico?.materia,
+          tipo: 'feito',
+          nota: registro[3],
+          feito: true,
+        })
+        continue
+      }
+
+      if (ajuste === 'livre') {
+        doDia.push({ ...base, livre: true })
+        continue
+      }
+
+      if (dia < hoje) {
+        doDia.push({ ...base, perdido: true })
+        continue
+      }
+
+      let escolhido = ajuste
+        ? topicos.find((topico) => topico.id === ajuste)
+        : null
+
+      if (!escolhido) {
+        let melhor = null
+        let melhorPontos = -Infinity
+
+        for (const topico of topicos) {
+          if (doDia.some((bloco) => bloco.topico?.id === topico.id)) continue
+
+          const pontos = urgencia(topico, dia)
+
+          if (pontos === null) continue
+
+          const mesmaMateriaHoje = doDia.filter(
+            (bloco) => bloco.materia?.id === topico.materia.id,
+          ).length
+          const ultimoDoDia = doDia.findLast((bloco) => bloco.materia)
+          const total =
+            pontos -
+            mesmaMateriaHoje * 150 -
+            (ultimoDoDia?.materia.id === topico.materia.id ? 400 : 0) -
+            recentes.filter((id) => id === topico.materia.id).length * 40
+
+          if (total > melhorPontos) {
+            melhor = topico
+            melhorPontos = total
+          }
+        }
+        escolhido = melhor
+      }
+
+      if (!escolhido) {
+        doDia.push({ ...base, livre: true, semTopico: true })
+        continue
+      }
+
+      const tipo =
+        escolhido.status === 'novo'
+          ? 'novo'
+          : escolhido.proxima <= dia
+            ? 'revisao'
+            : 'reforco'
+
+      doDia.push({
+        ...base,
+        topico: escolhido,
+        materia: escolhido.materia,
+        tipo,
+      })
+
+      const estudado = fazDeContaQueEstudou(escolhido, dia)
+
+      topicos = topicos.map((topico) =>
+        topico.id === escolhido.id ? estudado : topico,
+      )
+    }
+
+    // Notas registradas fora dos horários (pelo Quadro, por exemplo)
+    for (const [diaDaNota, hora, id, nota] of estado.notas) {
+      if (diaDaNota !== dia || (hora && horas.includes(hora))) continue
+
+      const topico = porId.get(id)
+
+      doDia.push({
+        chave: chaveDoBloco(dia, hora || '--:--'),
+        dia,
+        hora,
+        topico,
+        materia: topico?.materia,
+        tipo: 'feito',
+        nota,
+        feito: true,
+        avulso: true,
+      })
+    }
+
+    for (const bloco of doDia) {
+      if (bloco.materia && !bloco.avulso) recentes.push(bloco.materia.id)
+    }
+    recentes.splice(0, Math.max(0, recentes.length - 6))
+
+    if (mostrar) blocos.push(...doDia)
+  }
+
+  return blocos
+}
+
+/** Os blocos de um dia (para a tela do dia e o balanço). */
+export function blocosDoDia(blocos, dia) {
+  return blocos.filter((bloco) => bloco.dia === dia)
+}
+
+/**
+ * Balanço de um dia que já passou, como o das entregas: "tudo" (todos os
+ * blocos com nota), "faltou" (ficou algum) ou "bravo" (menos da metade).
+ * Dia sem blocos planejados não tem balanço.
+ */
+export function balancoDoEstudo(blocos, dia, hoje) {
+  if (dia > hoje) return null
+
+  const planejados = blocos.filter(
+    (bloco) => bloco.dia === dia && !bloco.livre && !bloco.avulso,
+  )
+
+  if (!planejados.length) return null
+
+  const feitos = planejados.filter((bloco) => bloco.feito).length
+
+  if (feitos === planejados.length) return 'tudo'
+  if (dia === hoje) return null
+  return feitos * 2 < planejados.length ? 'bravo' : 'faltou'
+}
+
+/* ---------- Mudanças no estado (devolvem um estado novo) ---------- */
+
+/** Registra (ou troca) a nota de um bloco; `hora` vazia = fora do cronograma. */
+export function registrarNota(estado, { dia, hora = '', topico, nota }) {
+  const valor = Math.round(Math.min(10, Math.max(0, Number(nota))) * 2) / 2
+  const outras = estado.notas.filter(
+    (item) =>
+      !(item[0] === dia && item[1] === hora && (hora || item[2] === topico)),
+  )
+
+  return {
+    ...estado,
+    notas: [...outras, [dia, hora, topico, valor]].slice(-MAXIMO_DE_NOTAS),
+  }
+}
+
+export function apagarNota(estado, { dia, hora = '', topico }) {
+  return {
+    ...estado,
+    notas: estado.notas.filter(
+      (item) => !(item[0] === dia && item[1] === hora && item[2] === topico),
+    ),
+  }
+}
+
+/** Muda um bloco à mão: id de tópico, "livre" ou null (volta ao automático). */
+export function ajustarBloco(estado, chave, valor) {
+  const ajustes = { ...estado.ajustes }
+
+  if (valor) ajustes[chave] = valor
+  else delete ajustes[chave]
+
+  return { ...estado, ajustes }
+}
+
+/** Tira a matéria (com tópicos, notas e ajustes dela). */
+export function apagarMateria(estado, id) {
+  const materia = estado.materias.find((item) => item.id === id)
+  const ids = new Set(materia?.topicos.map((topico) => topico.id))
+
+  return {
+    ...estado,
+    materias: estado.materias.filter((item) => item.id !== id),
+    notas: estado.notas.filter((nota) => !ids.has(nota[2])),
+    ajustes: Object.fromEntries(
+      Object.entries(estado.ajustes).filter(([, valor]) => !ids.has(valor)),
+    ),
+  }
+}
+
+/** Tira um tópico (e as notas e ajustes dele). */
+export function apagarTopico(estado, idDoTopico) {
+  return {
+    ...estado,
+    materias: estado.materias.map((materia) => ({
+      ...materia,
+      topicos: materia.topicos.filter((topico) => topico.id !== idDoTopico),
+    })),
+    notas: estado.notas.filter((nota) => nota[2] !== idDoTopico),
+    ajustes: Object.fromEntries(
+      Object.entries(estado.ajustes).filter(
+        ([, valor]) => valor !== idDoTopico,
+      ),
+    ),
+  }
+}
+
+/* ---------- Desempenho (relatório) ---------- */
+
+const media = (valores) =>
+  valores.length
+    ? Math.round(
+        (valores.reduce((soma, valor) => soma + valor, 0) / valores.length) *
+          10,
+      ) / 10
+    : null
+
+/**
+ * Para a aba Desempenho:
+ * - `geral`: { media, notas, estudados, topicos, dominados };
+ * - `porMateria`: [{ materia, dominio (média dos tópicos já estudados),
+ *   estudados, dominados, total, notas }];
+ * - `fracos`: os tópicos estudados de menor domínio (até 6);
+ * - `vencidas`: tópicos com revisão para hoje ou atrasada;
+ * - `semanas`: as últimas 8 semanas (de segunda), com a média das notas e
+ *   quantas foram, da mais antiga para a mais nova;
+ * - `historico`: as notas, da mais nova para a mais antiga.
+ */
+export function desempenhoDoEstudo(estado, hoje) {
+  const topicos = topicosComSituacao(estado, hoje)
+  const estudados = topicos.filter((topico) => topico.status !== 'novo')
+  const porId = new Map(topicos.map((topico) => [topico.id, topico]))
+
+  const porMateria = estado.materias.map((materia) => {
+    const daMateria = topicos.filter(
+      (topico) => topico.materia.id === materia.id,
+    )
+    const comNota = daMateria.filter((topico) => topico.status !== 'novo')
+
+    return {
+      materia,
+      dominio: media(comNota.map((topico) => topico.dominio)),
+      estudados: comNota.length,
+      dominados: daMateria.filter((topico) => topico.status === 'dominado')
+        .length,
+      total: daMateria.length,
+      notas: comNota.reduce((soma, topico) => soma + topico.notas.length, 0),
+    }
+  })
+
+  const segundaDeHoje = segundaDe(hoje)
+  const semanas = Array.from({ length: 8 }, (_, indice) => {
+    const inicio = somarDias(segundaDeHoje, (indice - 7) * 7)
+    const fim = somarDias(inicio, 6)
+    const daSemana = estado.notas.filter(
+      (nota) => nota[0] >= inicio && nota[0] <= fim,
+    )
+
+    return {
+      inicio,
+      media: media(daSemana.map((nota) => nota[3])),
+      quantas: daSemana.length,
+    }
+  })
+
+  return {
+    geral: {
+      media: media(estado.notas.map((nota) => nota[3])),
+      notas: estado.notas.length,
+      estudados: estudados.length,
+      topicos: topicos.length,
+      dominados: topicos.filter((topico) => topico.status === 'dominado')
+        .length,
+    },
+    porMateria,
+    fracos: [...estudados]
+      .filter((topico) => topico.dominio < DOMINADO)
+      .sort((a, b) => a.dominio - b.dominio || a.ordem - b.ordem)
+      .slice(0, 6),
+    vencidas: estudados
+      .filter((topico) => topico.vencida)
+      .sort((a, b) => a.proxima.localeCompare(b.proxima)),
+    semanas,
+    historico: [...estado.notas]
+      .sort((a, b) => `${b[0]} ${b[1]}`.localeCompare(`${a[0]} ${a[1]}`))
+      .map(([dia, hora, id, nota]) => ({
+        dia,
+        hora,
+        nota,
+        topico: porId.get(id),
+      })),
+  }
+}
+
+const virgula = (numero) =>
+  numero === null ? '—' : String(numero).replace('.', ',')
+
+/** O relatório em texto, para copiar e colar. */
+export function textoDoDesempenho(estado, hoje) {
+  const { geral, porMateria, fracos } = desempenhoDoEstudo(estado, hoje)
+  const linhas = [
+    `Desempenho${estado.objetivo.nome ? ` — ${estado.objetivo.nome}` : ''}`,
+    `Média geral: ${virgula(geral.media)} (${geral.notas} ${geral.notas === 1 ? 'revisão' : 'revisões'})`,
+    `Tópicos estudados: ${geral.estudados} de ${geral.topicos} (${geral.dominados} dominados)`,
+    '',
+    'Por matéria:',
+    ...porMateria.map(
+      (item) =>
+        `- ${item.materia.nome}: domínio ${virgula(item.dominio)}, ${item.estudados}/${item.total} tópicos estudados`,
+    ),
+  ]
+
+  if (fracos.length) {
+    linhas.push(
+      '',
+      'Pontos fracos:',
+      ...fracos.map(
+        (topico) =>
+          `- ${topico.nome} (${topico.materia.nome}): ${virgula(topico.dominio)}`,
+      ),
+    )
+  }
+
+  return linhas.join('\n')
+}
+
+/** Quantos dias faltam para a prova (null sem data; negativo se passou). */
+export function diasParaAProva(estado, hoje) {
+  return estado.objetivo.data ? diasEntre(hoje, estado.objetivo.data) : null
+}

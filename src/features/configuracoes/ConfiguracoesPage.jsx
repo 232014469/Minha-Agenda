@@ -3,9 +3,11 @@ import '../../shared/secao.css'
 import Backup from './Backup'
 import EstudoELembretes from './EstudoELembretes'
 import MascoteESons from './MascoteESons'
+import ModoDeUso from './ModoDeUso'
 import Sincronizacao from './Sincronizacao'
 import Tema from './Tema'
 import { EVENTO_TUTORIAL } from '../../shared/layout/tutorialPassos'
+import { usePreferencias } from '../../shared/preferencias'
 import './ConfiguracoesPage.css'
 
 /**
@@ -13,6 +15,8 @@ import './ConfiguracoesPage.css'
  * sincronização e backup. Fecha no ×, no Esc ou clicando fora (ver o Layout).
  */
 export default function ConfiguracoesPage({ aoFechar }) {
+  // O tutorial mostra as telas da faculdade: no modo estudo, não aparece
+  const { objetivo } = usePreferencias()
   useEffect(() => {
     if (!aoFechar) return undefined
 
@@ -50,16 +54,19 @@ export default function ConfiguracoesPage({ aoFechar }) {
           </button>
         )}
       </header>
-      <button
-        type="button"
-        className="config-tutorial"
-        onClick={() => {
-          aoFechar?.()
-          window.dispatchEvent(new CustomEvent(EVENTO_TUTORIAL))
-        }}
-      >
-        Ver o tutorial de novo
-      </button>
+      {objetivo !== 'estudo' && (
+        <button
+          type="button"
+          className="config-tutorial"
+          onClick={() => {
+            aoFechar?.()
+            window.dispatchEvent(new CustomEvent(EVENTO_TUTORIAL))
+          }}
+        >
+          Ver o tutorial de novo
+        </button>
+      )}
+      <ModoDeUso aoTrocar={aoFechar} />
       <Tema />
       <MascoteESons />
       <EstudoELembretes />

@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router'
 import App from './App'
 import DadosProvider from './dados/DadosProvider'
 import { CHAVE } from './dados/armazenamento'
+import { recarregarPreferencias } from './shared/preferencias'
 
 function abrir(caminho = '/dashboard') {
   return render(
@@ -36,6 +37,8 @@ beforeEach(() => {
       notas: [],
     }),
   )
+  // Com dados guardados, é quem já usava: fica nas entregas (sem boas-vindas)
+  recarregarPreferencias()
 })
 
 afterEach(() => {

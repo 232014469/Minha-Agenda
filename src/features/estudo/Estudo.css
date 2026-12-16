@@ -1,0 +1,1103 @@
+/* Telas do modo estudo (Início, Cronograma, Quadro, Desempenho, Matérias) */
+.estudo-pagina {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.estudo-pagina > .subtitulo-pagina {
+  margin: -10px 0 0;
+}
+
+.estudo-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.estudo-barra .subtitulo-pagina {
+  margin-bottom: 0;
+}
+
+.estudo-semana-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Botões: o principal na cor do tema; os outros com borda */
+.estudo-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.estudo-botao:hover:not(:disabled) {
+  border-color: var(--tema-escuro);
+}
+
+.estudo-botao.principal {
+  border-color: var(--tema-escuro);
+  background: var(--tema);
+  color: var(--tema-texto);
+}
+
+.estudo-botao.perigo {
+  border-color: var(--cor-erro-borda);
+  background: var(--cor-erro-fundo);
+  color: var(--cor-erro-texto);
+}
+
+.estudo-botao:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.estudo-botao:focus-visible,
+.estudo-bloco:focus-visible,
+.estudo-topico:focus-visible,
+.estudo-materia-topo:focus-visible,
+.boas-vindas-opcao:focus-visible {
+  outline: 3px solid var(--cor-lilas-escuro);
+  outline-offset: 2px;
+}
+
+.estudo-icone-botao {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.estudo-icone-botao:hover {
+  background: var(--cor-hover);
+  color: var(--cor-texto);
+}
+
+.estudo-aviso {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--cor-vazio-borda);
+  border-radius: var(--raio);
+  background: var(--cor-vazio-fundo);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.estudo-aviso a,
+.estudo-pagina p a {
+  color: var(--tema-escuro);
+  font-weight: 700;
+}
+
+.estudo-dia-vazio {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+}
+
+.estudo-marca {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--painel-forte, var(--tema));
+}
+
+.estudo-rotulo {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* ---------- Cronograma: a semana em colunas ---------- */
+.estudo-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.estudo-dia {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-papel);
+}
+
+.estudo-dia.dia-de-hoje {
+  border-color: var(--tema);
+  box-shadow: inset 0 3px 0 var(--tema);
+}
+
+.estudo-dia.ja-passou {
+  background: var(--cor-apagada);
+}
+
+.estudo-dia h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+  text-transform: capitalize;
+}
+
+/* Um bloco de estudo: a faixa da esquerda tem a cor da matéria */
+.estudo-bloco {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 9px 8px 11px;
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--painel-forte, var(--cor-borda-forte));
+  border-radius: 8px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.estudo-bloco:hover {
+  border-color: var(--cor-borda-forte);
+  border-left-color: var(--painel-destaque, var(--cor-borda-forte));
+}
+
+.estudo-bloco.livre,
+.estudo-bloco.perdido {
+  border-style: dashed;
+  border-left-width: 1px;
+  background: transparent;
+  color: var(--cor-texto-suave);
+}
+
+.estudo-bloco.feito {
+  background: color-mix(
+    in srgb,
+    var(--painel-fundo, var(--cor-superficie)) 60%,
+    var(--cor-superficie)
+  );
+}
+
+.estudo-bloco-hora {
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.estudo-bloco-topico {
+  overflow-wrap: break-word;
+  hyphens: auto;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.estudo-bloco-materia {
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+}
+
+.estudo-bloco-tipo,
+.estudo-bloco-nota {
+  justify-self: start;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--cor-apagada);
+  color: var(--cor-texto-suave);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.estudo-bloco-tipo.revisao {
+  background: color-mix(in srgb, var(--cor-alerta) 14%, transparent);
+  color: var(--cor-alerta);
+}
+
+.estudo-bloco-tipo.novo {
+  background: color-mix(in srgb, var(--tema) 16%, transparent);
+  color: var(--tema-escuro);
+}
+
+.estudo-bloco-nota {
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+}
+
+/* ---------- Janelas ---------- */
+.estudo-janela {
+  position: relative;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-papel);
+  color: var(--cor-texto);
+  box-shadow: 0 18px 50px rgb(var(--sombra) / 0.25);
+}
+
+.estudo-janela-corpo {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.estudo-janela-corpo header {
+  display: grid;
+  gap: 4px;
+  padding-right: 26px;
+}
+
+.estudo-janela-corpo h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.estudo-janela-corpo h3 {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.estudo-janela-quando,
+.estudo-janela-materia {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.estudo-janela-quando {
+  text-transform: capitalize;
+}
+
+.estudo-janela-parte {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.estudo-fechar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.estudo-fechar:hover {
+  background: var(--cor-hover);
+}
+
+.estudo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.estudo-campo-nota {
+  display: grid;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.estudo-campo-nota > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.estudo-campo-nota input {
+  flex: 1;
+  accent-color: var(--tema);
+}
+
+.estudo-campo-nota output {
+  min-width: 3ch;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Horários da semana */
+.estudo-horarios {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-horarios li {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.estudo-horarios-dia {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.estudo-horarios-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.estudo-horarios-novo {
+  display: flex;
+  gap: 6px;
+}
+
+.estudo-horarios-novo input {
+  min-height: 34px;
+  padding: 4px 6px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 8px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.estudo-hora {
+  padding: 3px 9px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.estudo-hora:hover {
+  border-color: var(--cor-erro-borda);
+  color: var(--cor-erro-texto);
+}
+
+/* ---------- Quadro de tópicos ---------- */
+.estudo-pagina .abas button {
+  gap: 6px;
+}
+
+.estudo-quadro {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.estudo-coluna {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-papel);
+}
+
+.estudo-coluna header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.estudo-coluna header p {
+  margin: 2px 0 4px;
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+}
+
+.estudo-contagem {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--cor-apagada);
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.estudo-topico {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 9px 10px 9px 12px;
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--painel-forte, var(--cor-borda-forte));
+  border-radius: 8px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.estudo-topico:hover {
+  border-color: var(--cor-borda-forte);
+}
+
+.estudo-topico-nome {
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.estudo-topico-materia {
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+}
+
+.estudo-topico-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+}
+
+.estudo-topico-rodape strong {
+  color: var(--cor-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.estudo-dominio {
+  position: relative;
+  width: 52px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cor-trilho);
+}
+
+.estudo-dominio > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--tema);
+}
+
+.estudo-atrasada {
+  color: var(--cor-alerta);
+  font-weight: 700;
+}
+
+.estudo-notas-do-topico {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+}
+
+.estudo-notas-do-topico li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.estudo-notas-do-topico span {
+  text-transform: capitalize;
+}
+
+/* ---------- Números, barras e colunas (Início e Desempenho) ---------- */
+.estudo-numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.estudo-numero {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-papel);
+}
+
+.estudo-numeros.compacto .estudo-numero {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.estudo-numero-rotulo,
+.estudo-numero-detalhe {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+}
+
+.estudo-numero strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.estudo-inicio-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.estudo-desempenho-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.estudo-hoje {
+  grid-column: 1 / -1;
+}
+
+.estudo-blocos-de-hoje {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.estudo-barras {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-barras li {
+  display: grid;
+  grid-template-columns: minmax(90px, 32%) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+}
+
+.estudo-barras-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.estudo-barras-trilho {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--cor-trilho);
+}
+
+.estudo-barras-trilho > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--tema);
+}
+
+.estudo-barras-valor {
+  display: grid;
+  min-width: 3.5ch;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.estudo-barras-valor small,
+.estudo-colunas-rotulo small {
+  color: var(--cor-texto-suave);
+  font-size: 0.66rem;
+  font-weight: 400;
+}
+
+.estudo-colunas {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-colunas li {
+  display: grid;
+  grid-template-rows: auto 120px auto;
+  gap: 4px;
+  text-align: center;
+}
+
+.estudo-colunas-valor {
+  min-height: 1.2em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.estudo-colunas-area {
+  position: relative;
+  border-bottom: 1px solid var(--cor-borda-forte);
+}
+
+.estudo-colunas-media {
+  position: absolute;
+  bottom: 0;
+  left: 18%;
+  right: 18%;
+  border-radius: 4px 4px 0 0;
+  background: var(--tema);
+}
+
+.estudo-colunas-rotulo {
+  display: grid;
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.estudo-lista {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-lista li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--cor-borda);
+  font-size: 0.82rem;
+}
+
+.estudo-lista li:last-child {
+  border-bottom: 0;
+}
+
+.estudo-lista li > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.estudo-lista small,
+.estudo-tabela small {
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+}
+
+.estudo-lista strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.estudo-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.estudo-tabela th {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--cor-borda-forte);
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  text-align: left;
+}
+
+.estudo-tabela td {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--cor-borda);
+  vertical-align: top;
+}
+
+.estudo-tabela td:first-child {
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+
+.estudo-tabela td:nth-child(2) {
+  display: grid;
+}
+
+.estudo-tabela td:last-child,
+.estudo-tabela th:last-child {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Primeiros passos */
+.estudo-passos {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: passo;
+}
+
+.estudo-passos li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  counter-increment: passo;
+}
+
+.estudo-passos li::before {
+  content: counter(passo);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tema);
+  color: var(--tema-texto);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.estudo-passos li.feito::before {
+  content: '✓';
+  background: var(--cor-trilho);
+  color: var(--cor-texto-suave);
+}
+
+.estudo-passos li.feito strong {
+  color: var(--cor-texto-suave);
+  text-decoration: line-through;
+}
+
+.estudo-passos strong {
+  font-size: 0.85rem;
+}
+
+.estudo-passos span {
+  grid-column: 2;
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+}
+
+.estudo-passos .estudo-botao {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+/* ---------- Matérias ---------- */
+.estudo-materias-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.estudo-coluna-larga {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.estudo-form {
+  display: grid;
+  gap: 12px;
+}
+
+.estudo-form > .estudo-botao.principal {
+  justify-self: start;
+}
+
+.estudo-form-linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.estudo-escolhas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.estudo-escolhas legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.estudo-escolha {
+  position: relative;
+  padding: 5px 12px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: var(--cor-superficie);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.estudo-escolha input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.estudo-escolha:has(input:checked) {
+  border-color: var(--tema-escuro);
+  background: var(--tema);
+  color: var(--tema-texto);
+  font-weight: 700;
+}
+
+.estudo-escolha:has(input:focus-visible) {
+  outline: 3px solid var(--cor-lilas-escuro);
+  outline-offset: 2px;
+}
+
+.estudo-materias {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-materia {
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--painel-forte);
+  border-radius: 10px;
+  background: var(--cor-superficie);
+}
+
+.estudo-materia-topo {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.estudo-materia-info {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+}
+
+.estudo-materia-corpo {
+  display: grid;
+  gap: 12px;
+  padding: 4px 12px 14px;
+}
+
+.estudo-lista-topicos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.6em;
+  font-size: 0.8rem;
+}
+
+.estudo-lista-topicos li > * {
+  vertical-align: middle;
+}
+
+.estudo-lista-topicos input {
+  width: calc(100% - 34px);
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+}
+
+.estudo-lista-topicos input:hover,
+.estudo-lista-topicos input:focus {
+  border-color: var(--cor-borda-forte);
+  background: var(--cor-superficie);
+}
+
+/* ---------- Boas-vindas (primeira vez) ---------- */
+.boas-vindas {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: var(--cor-fundo);
+}
+
+.boas-vindas-caixa {
+  display: grid;
+  gap: 14px;
+  width: min(640px, 100%);
+  font-family: var(--fonte-texto);
+}
+
+.boas-vindas-marca {
+  margin: 0;
+  color: var(--tema-escuro);
+  font-family: var(--fonte-titulo);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.boas-vindas h1 {
+  margin: 0;
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+
+.boas-vindas-texto {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.boas-vindas-opcoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.boas-vindas-opcao {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 14px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.boas-vindas-opcao:hover {
+  border-color: var(--tema);
+  box-shadow: 0 0 0 2px var(--tema);
+}
+
+.boas-vindas-opcao strong {
+  font-size: 1.05rem;
+}
+
+.boas-vindas-opcao span {
+  color: var(--cor-texto-suave);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.boas-vindas-voltar,
+.boas-vindas-pular {
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 1100px) {
+  .estudo-semana {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .estudo-semana,
+  .estudo-quadro,
+  .estudo-desempenho-grade,
+  .estudo-inicio-grade,
+  .estudo-materias-grade,
+  .boas-vindas-opcoes {
+    grid-template-columns: 1fr;
+  }
+
+  .estudo-dia.ja-passou:not(:has(.estudo-bloco)) {
+    display: none;
+  }
+
+  .estudo-horarios li {
+    grid-template-columns: 38px 1fr;
+  }
+
+  .estudo-horarios-novo {
+    grid-column: 2;
+  }
+
+  .boas-vindas {
+    place-items: start center;
+  }
+}

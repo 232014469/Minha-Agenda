@@ -31,6 +31,7 @@ import RelogioDeEstudo from './RelogioDeEstudo'
 import QuadroDaSemana from './QuadroDaSemana'
 import RastroDeBrilho from './RastroDeBrilho'
 import Tutorial from './Tutorial'
+import BoasVindas from '../../features/estudo/BoasVindas'
 import './LayoutBase.css'
 
 const itens = [
@@ -44,6 +45,20 @@ const itens = [
     curto: 'Adicionar',
     icone: 'mais',
   },
+]
+
+/** Menu do modo estudo: a Comunidade dá lugar ao Desempenho. */
+const itensDoEstudo = [
+  { para: '/estudo', rotulo: 'Início', icone: 'inicio', fim: true },
+  { para: '/estudo/cronograma', rotulo: 'Cronograma', icone: 'calendario' },
+  { para: '/estudo/quadro', rotulo: 'Quadro', icone: 'notas' },
+  {
+    para: '/estudo/desempenho',
+    rotulo: 'Desempenho',
+    curto: 'Desempenho',
+    icone: 'grafico',
+  },
+  { para: '/estudo/materias', rotulo: 'Matérias', icone: 'livro' },
 ]
 
 /** Moldura das telas: menu de caderno na lateral (barra inferior no celular). */
@@ -66,7 +81,9 @@ export default function LayoutBase() {
   // Atrasos e faltas deixam o gatinho chateado; tudo em dia, jardim
   // florido. No computador ele vive num bichinho virtual (ver useBichinho)
   // (dá para desligar nas Configurações).
-  const { cantinho, ceu, vidro, fonte } = usePreferencias()
+  const { cantinho, ceu, vidro, fonte, objetivo } = usePreferencias()
+  const estudo = objetivo === 'estudo'
+  const menu = estudo ? itensDoEstudo : itens
 
   // Avisos do navegador (prova amanhã, entrega hoje...), se ligados
   useLembretes()
@@ -185,9 +202,9 @@ export default function LayoutBase() {
 
         <ul className="layout-links" ref={linksRef}>
           <li className="layout-links-marcador" aria-hidden="true" />
-          {itens.map((item) => (
+          {menu.map((item) => (
             <li key={item.para}>
-              <NavLink to={item.para}>
+              <NavLink to={item.para} end={item.fim}>
                 <Icone nome={item.icone} />
                 {item.curto ? (
                   <>
@@ -210,7 +227,7 @@ export default function LayoutBase() {
           ))}
         </ul>
 
-        <QuadroDaSemana />
+        {!estudo && <QuadroDaSemana />}
       </nav>
 
       <div className="layout-coluna">
@@ -218,18 +235,23 @@ export default function LayoutBase() {
         {/* Sem céu animado: nada de sol, nuvens, chuva nem lua */}
         {ceu && <CeuDoDia />}
         <div className="layout-semestre" ref={cantoRef}>
-          <label htmlFor="layout-semestre">Semestre</label>
-          <select
-            id="layout-semestre"
-            value={semestre}
-            onChange={(evento) => escolherSemestre(evento.target.value)}
-          >
-            {semestres.map((opcao) => (
-              <option key={opcao} value={opcao}>
-                {nomeDoSemestre(opcao)}
-              </option>
-            ))}
-          </select>
+          {/* O semestre é da faculdade: no modo estudo, só a engrenagem */}
+          {!estudo && (
+            <>
+              <label htmlFor="layout-semestre">Semestre</label>
+              <select
+                id="layout-semestre"
+                value={semestre}
+                onChange={(evento) => escolherSemestre(evento.target.value)}
+              >
+                {semestres.map((opcao) => (
+                  <option key={opcao} value={opcao}>
+                    {nomeDoSemestre(opcao)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <button
             type="button"
             className={`layout-config${configAberta ? ' active' : ''}`}
@@ -263,12 +285,17 @@ export default function LayoutBase() {
         <AlertaPodeNao />
         {!gatinho && <BordoesSemGatinho />}
         <RastroDeBrilho />
-        {/* Primeiro acesso (nada cadastrado ainda): o tour pelo site */}
-        <Tutorial
-          primeiroAcesso={
-            todos.materias.length === 0 && todos.tarefas.length === 0
-          }
-        />
+        {/* Primeiro acesso (nada cadastrado ainda): o tour pelo site, que
+            mostra as telas da faculdade */}
+        {objetivo === 'entregas' && (
+          <Tutorial
+            primeiroAcesso={
+              todos.materias.length === 0 && todos.tarefas.length === 0
+            }
+          />
+        )}
+        {/* Quem acabou de chegar escolhe para que vai usar o app */}
+        {objetivo === null && <BoasVindas />}
       </div>
     </div>
   )

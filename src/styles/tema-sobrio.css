@@ -1,0 +1,121 @@
+/*
+ * Tema "Sóbrio": o padrão de quem chega agora. Mesma estrutura das telas,
+ * sem enfeite: papel e menu em cinza neutro, destaque azul-ardósia e letra
+ * sem serifa (a do sistema), com títulos em peso médio. No modo escuro vira
+ * grafite. Quem quiser mais cor escolhe outro tema nas Configurações.
+ */
+[data-tema='sobrio'] {
+  --tema: #3d5a80;
+  --tema-escuro: #2c4463;
+  --tema-suave: #cdd6e2;
+  --tema-texto: #fff;
+}
+
+:root[data-tema='sobrio'] {
+  --fonte-titulo:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --fonte-texto:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --raio: 10px;
+}
+
+:root[data-tema='sobrio']:not([data-modo='escuro']) {
+  --cor-fundo: #f3f4f6;
+  --cor-papel: #fafafb;
+  --cor-menu: #e9ebef;
+  --cor-texto: #1f2328;
+  --cor-texto-suave: #545c67;
+  --cor-borda: #dcdfe4;
+  --cor-borda-forte: #b9bec7;
+
+  --cor-lilas: #d5dbe4;
+  --cor-lilas-claro: #eef1f5;
+  --cor-lilas-escuro: #3d5a80;
+
+  --cor-superficie: #fff;
+  --cor-hover: #e6e9ee;
+  --cor-trilho: #dde1e7;
+  --cor-apagada: #eef0f3;
+  --cor-vazio-fundo: #f7f8fa;
+  --cor-vazio-borda: #b9bec7;
+  --cor-botao-lilas: #3d5a80;
+  --cor-botao-lilas-borda: #2c4463;
+  --cor-botao-lilas-texto: #fff;
+
+  --sombra: 22 28 38;
+}
+
+:root[data-tema='sobrio'][data-modo='escuro'] {
+  --cor-fundo: #15181d;
+  --cor-papel: #1c2026;
+  --cor-menu: #1a1e24;
+  --cor-texto: #e6e8eb;
+  --cor-texto-suave: #a3aab5;
+  --cor-borda: #2b3139;
+  --cor-borda-forte: #3d444f;
+
+  --cor-lilas: #3a4a61;
+  --cor-lilas-claro: #232b37;
+  --cor-lilas-escuro: #9fb6d6;
+
+  --cor-superficie: #22272e;
+  --cor-hover: #2a3038;
+  --cor-trilho: #30363f;
+  --cor-apagada: #1f242a;
+  --cor-vazio-fundo: #1e2228;
+  --cor-vazio-borda: #3d444f;
+  --cor-botao-lilas: #4a6488;
+  --cor-botao-lilas-borda: #6d87ab;
+  --cor-botao-lilas-texto: #fff;
+  --cor-texto-no-destaque: #101318;
+
+  --sombra: 0 0 0;
+  --vidro: 30 34 40;
+
+  --tema: #6d8fbd;
+  --tema-suave: #2c3a4e;
+  --tema-escuro: #b3c7e2;
+}
+
+/* Títulos na letra do sistema: peso médio, sem o ar de caderno */
+:root[data-tema='sobrio'] :is(h1, h2, h3) {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Sem enfeites: céu estrelado, argolas, fita adesiva e manchas somem; o
+   sublinhado ondulado vira um traço reto e curto na cor do tema */
+:root[data-tema='sobrio'] .ceu,
+:root[data-tema='sobrio'] .layout-menu::after,
+:root[data-tema='sobrio'] .layout-coluna::before,
+:root[data-tema='sobrio'] .layout-coluna::after,
+:root[data-tema='sobrio'] .titulo-pagina::before {
+  display: none;
+}
+
+:root[data-tema='sobrio'] .titulo-pagina::after {
+  width: 40px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--tema);
+  opacity: 1;
+  -webkit-mask: none;
+  mask: none;
+}
+
+:root[data-tema='sobrio'] .layout-marca,
+:root[data-tema='sobrio'] .titulo-pagina {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+:root[data-tema='sobrio'] .layout-marca {
+  font-size: 1.6rem;
+}
+
+/* Fundo das janelas em cinza neutro (no lugar do marrom do caderno) */
+:root[data-tema='sobrio'] .janela-fundo:not(.fechando) {
+  background-color: rgb(15 20 28 / 0.42);
+}

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { APP } from '../config/app'
 import { EVENTO_EXTRAS_RECEBIDOS, marcarExtra } from '../sync/extras'
 import { ehGato } from './gatinhos/gatos'
+import { jaUsavaOApp } from './primeiraVez'
 
 /**
  * Preferências deste aparelho (não vão na sincronização): o mascote do menu,
@@ -14,6 +15,14 @@ import { ehGato } from './gatinhos/gatos'
  * são esquecidas ao ler.
  */
 export const CANTINHOS = ['gatinho', 'relogio', 'hoje', 'lembrete']
+
+/**
+ * Para que a pessoa usa o app (`objetivo`): organizar as entregas da
+ * faculdade ou estudar para um concurso, vestibular ou prova da escola. Muda
+ * o menu e as telas. `null` é quem acabou de chegar e ainda não respondeu às
+ * boas-vindas.
+ */
+export const OBJETIVOS = ['entregas', 'estudo']
 
 /**
  * Tamanho do texto. Todo o app mede as letras em rem, então basta mudar o
@@ -40,11 +49,18 @@ const PADRAO = {
   revisaoDias: 5,
   // Avisos do navegador (prova amanhã, entrega hoje...), ver shared/lembretes
   lembretes: false,
+  objetivo: 'entregas',
+}
+// Quem chega agora começa sóbrio: sem céu animado nem vidro, e responde às
+// boas-vindas (objetivo). Fica guardado na primeira leitura, senão, quando
+// os dados aparecessem, a pessoa "viraria" quem já usava.
+const PADRAO_DE_QUEM_CHEGA = {
+  cantinho: 'lembrete',
+  ceu: false,
+  vidro: false,
+  objetivo: null,
 }
 const CHAVE = `${APP.chaveDosDados}.preferencias`
-// Quem já usava o app antes do lembrete virar o padrão (tem dados ou já viu
-// o tutorial) continua com o gatinho, que era o padrão até então
-const SINAIS_DE_QUEM_JA_USAVA = [APP.chaveDosDados, 'wolf-study.tutorial-visto']
 const ouvintes = new Set()
 
 function ler() {
@@ -60,19 +76,16 @@ function ler() {
     if (guardadas.gatinho === false && !('cantinho' in guardadas)) {
       salvas.cantinho = 'relogio'
     } else if (!('cantinho' in guardadas)) {
-      const jaUsava = SINAIS_DE_QUEM_JA_USAVA.some(
-        (chave) => localStorage.getItem(chave) !== null,
-      )
-
-      if (jaUsava) {
+      if (jaUsavaOApp()) {
+        // Quem já usava continua com o gatinho, que era o padrão até então
         salvas.cantinho = 'gatinho'
       } else {
-        // Primeira vez: o lembrete fica guardado (senão, quando os dados
-        // aparecessem, ela "viraria" quem já usava e ganharia o gatinho).
-        // O gatinho ela liga nas Configurações, se quiser.
+        // Primeira vez: o lembrete, sem céu nem vidro, e as boas-vindas.
+        // O resto a pessoa liga nas Configurações, se quiser.
+        Object.assign(salvas, PADRAO_DE_QUEM_CHEGA)
         localStorage.setItem(
           CHAVE,
-          JSON.stringify({ ...guardadas, cantinho: PADRAO.cantinho }),
+          JSON.stringify({ ...guardadas, ...PADRAO_DE_QUEM_CHEGA }),
         )
       }
     }
@@ -89,6 +102,9 @@ function ler() {
     }
     salvas.revisao = Boolean(salvas.revisao)
     salvas.lembretes = Boolean(salvas.lembretes)
+    if (salvas.objetivo !== null && !OBJETIVOS.includes(salvas.objetivo)) {
+      salvas.objetivo = PADRAO.objetivo
+    }
 
     // O lobinho saiu: quem tinha escolhido ele fica com o gatinho padrão.
     if (!ehGato(salvas.mascote)) salvas.mascote = PADRAO.mascote

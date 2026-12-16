@@ -12,7 +12,7 @@ afterEach(() => {
 })
 
 describe('preferências do aparelho', () => {
-  it('na primeira vez começa com o lembrete no alto do menu', () => {
+  it('na primeira vez começa sóbria, com o lembrete e sem objetivo', () => {
     recarregarPreferencias()
 
     expect(lerPreferencias()).toEqual({
@@ -20,14 +20,38 @@ describe('preferências do aparelho', () => {
       sons: true,
       bordoes: true,
       cantinho: 'lembrete',
-      ceu: true,
-      vidro: true,
+      ceu: false,
+      vidro: false,
       fonte: 'normal',
       revisao: true,
       revisaoMinutos: 60,
       revisaoDias: 5,
       lembretes: false,
+      objetivo: null,
     })
+  })
+
+  it('quem já usava fica nas entregas, com céu e vidro', () => {
+    localStorage.clear()
+    localStorage.setItem('wolf-study.dados', '{}')
+    recarregarPreferencias()
+
+    expect(lerPreferencias()).toMatchObject({
+      objetivo: 'entregas',
+      ceu: true,
+      vidro: true,
+    })
+  })
+
+  it('quem chegou agora continua sem objetivo depois que os dados aparecem', () => {
+    recarregarPreferencias()
+    localStorage.setItem('wolf-study.dados', '{}')
+    recarregarPreferencias()
+
+    expect(lerPreferencias().objetivo).toBeNull()
+    mudarPreferencia('objetivo', 'estudo')
+    recarregarPreferencias()
+    expect(lerPreferencias().objetivo).toBe('estudo')
   })
 
   it('quem já usava o app continua com o gatinho', () => {
