@@ -3,8 +3,6 @@ import { Link } from 'react-router'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import RostoDoBalanco from '../../shared/components/RostoDoBalanco'
 import {
-  DIAS_DA_SEMANA,
-  DURACOES,
   balancoDoEstudo,
   chaveDoDia,
   montarCronograma,
@@ -12,6 +10,7 @@ import {
   somarDias,
 } from './estudo'
 import { alterarEstudo, useEstudo } from './estudoStore'
+import HorariosLivres from './HorariosLivres'
 import { CartaoDoBloco, JanelaDoBloco } from './JanelaDoBloco'
 import { formatarDia } from './textos'
 import './Estudo.css'
@@ -20,129 +19,6 @@ const TEXTO_DO_BALANCO = {
   tudo: 'Todos os blocos do dia registrados',
   faltou: 'Ficou bloco sem registrar',
   bravo: 'Menos da metade dos blocos registrados',
-}
-
-/** Segunda a domingo, na ordem da tela (o estado guarda 0 = domingo). */
-const ORDEM_DOS_DIAS = [1, 2, 3, 4, 5, 6, 0]
-
-/**
- * Os horários fixos da semana: quanto dura cada bloco e em que horas cada
- * dia tem um bloco. O rodízio preenche esses horários com os tópicos.
- */
-function HorariosDaSemana({ horarios, aoSalvar, aoCancelar }) {
-  const [minutos, setMinutos] = useState(horarios.minutos)
-  const [semana, setSemana] = useState(horarios.semana)
-  const [nova, setNova] = useState([
-    '19:00',
-    '19:00',
-    '19:00',
-    '19:00',
-    '19:00',
-    '19:00',
-    '19:00',
-  ])
-
-  function mudarDia(dia, horas) {
-    setSemana((atual) =>
-      atual.map((antigas, indice) =>
-        indice === dia ? [...new Set(horas)].sort() : antigas,
-      ),
-    )
-  }
-
-  const total = semana.reduce((soma, horas) => soma + horas.length, 0)
-
-  return (
-    <form
-      className="estudo-janela-corpo"
-      onSubmit={(evento) => {
-        evento.preventDefault()
-        aoSalvar({ minutos, semana })
-      }}
-    >
-      <header>
-        <h2>Meus horários de estudo</h2>
-        <p className="estudo-janela-materia">
-          Os blocos fixos da semana. O rodízio escolhe o que estudar em cada um,
-          e você pode mudar qualquer bloco depois.
-        </p>
-      </header>
-      <label className="campo" htmlFor="horarios-duracao">
-        Duração de cada bloco
-        <select
-          id="horarios-duracao"
-          value={minutos}
-          onChange={(evento) => setMinutos(Number(evento.target.value))}
-        >
-          {DURACOES.map((opcao) => (
-            <option key={opcao} value={opcao}>
-              {opcao < 60
-                ? `${opcao} min`
-                : `${Math.floor(opcao / 60)} h${opcao % 60 ? ` ${opcao % 60}` : ''}`}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ul className="estudo-horarios">
-        {ORDEM_DOS_DIAS.map((dia) => (
-          <li key={dia}>
-            <span className="estudo-horarios-dia">{DIAS_DA_SEMANA[dia]}</span>
-            <span className="estudo-horarios-lista">
-              {semana[dia].map((hora) => (
-                <button
-                  key={hora}
-                  type="button"
-                  className="estudo-hora"
-                  aria-label={`Tirar o bloco de ${DIAS_DA_SEMANA[dia]} às ${hora}`}
-                  onClick={() =>
-                    mudarDia(
-                      dia,
-                      semana[dia].filter((outra) => outra !== hora),
-                    )
-                  }
-                >
-                  {hora} <span aria-hidden="true">×</span>
-                </button>
-              ))}
-            </span>
-            <span className="estudo-horarios-novo">
-              <input
-                type="time"
-                aria-label={`Novo horário de ${DIAS_DA_SEMANA[dia]}`}
-                value={nova[dia]}
-                onChange={(evento) =>
-                  setNova((atual) =>
-                    atual.map((hora, indice) =>
-                      indice === dia ? evento.target.value : hora,
-                    ),
-                  )
-                }
-              />
-              <button
-                type="button"
-                className="estudo-botao"
-                disabled={!nova[dia]}
-                onClick={() => mudarDia(dia, [...semana[dia], nova[dia]])}
-              >
-                + Bloco
-              </button>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="estudo-janela-materia">
-        {total} {total === 1 ? 'bloco' : 'blocos'} por semana
-      </p>
-      <div className="estudo-acoes">
-        <button type="submit" className="estudo-botao principal">
-          Salvar horários
-        </button>
-        <button type="button" className="estudo-botao" onClick={aoCancelar}>
-          Cancelar
-        </button>
-      </div>
-    </form>
-  )
 }
 
 /**
@@ -226,8 +102,8 @@ export default function Cronograma() {
       ) : (
         semHorarios && (
           <p className="estudo-aviso">
-            Defina em <strong>Meus horários</strong> quando você estuda durante
-            a semana.
+            Conte em <strong>Meus horários</strong> quando você está livre
+            durante a semana: o app divide esse tempo em blocos de estudo.
           </p>
         )
       )}
@@ -287,13 +163,13 @@ export default function Cronograma() {
       {editandoHorarios && (
         <JanelaNaPagina
           origem={editandoHorarios}
-          largura={460}
+          largura={560}
           rotulo="Meus horários"
           className="estudo-janela"
           aoFechar={() => setEditandoHorarios(null)}
         >
           {(fechar) => (
-            <HorariosDaSemana
+            <HorariosLivres
               horarios={estado.horarios}
               aoCancelar={() => fechar()}
               aoSalvar={(horarios) =>

@@ -3,6 +3,8 @@ import {
   ajustarBloco,
   apagarMateria,
   balancoDoEstudo,
+  blocosDasHorasLivres,
+  horasLivresDosBlocos,
   desempenhoDoEstudo,
   diasParaAProva,
   dominioDe,
@@ -65,6 +67,51 @@ describe('tópicos colados do edital', () => {
       'Crase',
       'Pontuação',
       'Regência',
+    ])
+  })
+})
+
+describe('horas livres viram blocos', () => {
+  it('cada trecho livre é dividido em blocos do tamanho escolhido', () => {
+    // Livre das 19h às 22h e das 8h às 9h
+    expect(blocosDasHorasLivres([19, 20, 21, 8], 60)).toEqual([
+      '08:00',
+      '19:00',
+      '20:00',
+      '21:00',
+    ])
+    expect(blocosDasHorasLivres([19, 20, 21], 90)).toEqual(['19:00', '20:30'])
+    // O que sobra, menor que um bloco, fica de fora
+    expect(blocosDasHorasLivres([19, 20], 45)).toEqual(['19:00', '19:45'])
+    expect(blocosDasHorasLivres([8], 120)).toEqual([])
+  })
+
+  it('quem tinha só os blocos ganha as horas que eles ocupavam', () => {
+    expect(horasLivresDosBlocos(['19:00', '20:30'], 90)).toEqual([19, 20, 21])
+
+    const estado = validarEstudo({
+      horarios: { minutos: 60, semana: [[], ['19:00', '20:00']] },
+    })
+
+    expect(estado.horarios.livres[1]).toEqual([19, 20])
+    expect(estado.horarios.semana[1]).toEqual(['19:00', '20:00'])
+  })
+
+  it('com horas pintadas, os blocos saem delas', () => {
+    const estado = validarEstudo({
+      horarios: {
+        minutos: 30,
+        livres: [[], [7, 7, 30, 'x', 8]],
+        semana: [[], ['23:00']],
+      },
+    })
+
+    expect(estado.horarios.livres[1]).toEqual([7, 8])
+    expect(estado.horarios.semana[1]).toEqual([
+      '07:00',
+      '07:30',
+      '08:00',
+      '08:30',
     ])
   })
 })

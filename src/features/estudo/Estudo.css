@@ -358,67 +358,6 @@
   text-align: right;
 }
 
-/* Horários da semana */
-.estudo-horarios {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.estudo-horarios li {
-  display: grid;
-  grid-template-columns: 38px 1fr auto;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--cor-borda);
-}
-
-.estudo-horarios-dia {
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.estudo-horarios-lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.estudo-horarios-novo {
-  display: flex;
-  gap: 6px;
-}
-
-.estudo-horarios-novo input {
-  min-height: 34px;
-  padding: 4px 6px;
-  border: 1px solid var(--cor-borda-forte);
-  border-radius: 8px;
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
-  font: inherit;
-  font-size: 0.8rem;
-}
-
-.estudo-hora {
-  padding: 3px 9px;
-  border: 1px solid var(--cor-borda-forte);
-  border-radius: 999px;
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
-  font: inherit;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.estudo-hora:hover {
-  border-color: var(--cor-erro-borda);
-  color: var(--cor-erro-texto);
-}
-
 /* ---------- Quadro de tópicos ---------- */
 .estudo-pagina .abas button {
   gap: 6px;
@@ -985,8 +924,9 @@
   inset: 0;
   z-index: 200;
   display: grid;
-  place-items: center;
-  padding: 20px;
+  /* Pelo topo: o conteúdo pode crescer sem mexer no que está em cima */
+  place-items: start center;
+  padding: max(20px, 8vh) 20px 20px;
   overflow-y: auto;
   background: var(--cor-fundo);
 }
@@ -1055,6 +995,50 @@
   line-height: 1.45;
 }
 
+.boas-vindas-passo {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Nas boas-vindas os horários ficam soltos na página, sem moldura */
+.boas-vindas .estudo-horarios-livres {
+  padding: 0;
+}
+
+.estudo-resumo-horarios {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--raio);
+  background: var(--cor-apagada);
+  font-size: 0.78rem;
+}
+
+.estudo-resumo-horarios p {
+  margin: 0;
+}
+
+.estudo-resumo-horarios ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cor-texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.estudo-resumo-horarios li span {
+  display: inline-block;
+  min-width: 3ch;
+  color: var(--cor-texto);
+  font-weight: 700;
+}
+
 .boas-vindas-voltar,
 .boas-vindas-pular {
   justify-self: start;
@@ -1087,17 +1071,5 @@
 
   .estudo-dia.ja-passou:not(:has(.estudo-bloco)) {
     display: none;
-  }
-
-  .estudo-horarios li {
-    grid-template-columns: 38px 1fr;
-  }
-
-  .estudo-horarios-novo {
-    grid-column: 2;
-  }
-
-  .boas-vindas {
-    place-items: start center;
   }
 }

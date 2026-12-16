@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { APP } from '../../config/app'
 import { mudarPreferencia } from '../../shared/preferencias'
 import { alterarEstudo, lerEstudo } from './estudoStore'
+import HorariosLivres from './HorariosLivres'
 import { FormularioDoObjetivo } from './MateriasDeEstudo'
 import './Estudo.css'
 
@@ -35,10 +36,17 @@ export default function BoasVindas() {
     navegar('/dashboard')
   }
 
-  function comecarEstudo(objetivo) {
+  function guardarObjetivo(objetivo) {
     if (objetivo) alterarEstudo((atual) => ({ ...atual, objetivo }))
+    setPasso('horarios')
+  }
+
+  // Termina: com os horários livres (ou sem, para preencher depois), vai
+  // cadastrar as matérias
+  function comecarEstudo(horarios) {
+    if (horarios) alterarEstudo((atual) => ({ ...atual, horarios }))
     mudarPreferencia('objetivo', 'estudo')
-    navegar('/estudo')
+    navegar('/estudo/materias')
   }
 
   return (
@@ -75,7 +83,7 @@ export default function BoasVindas() {
               ))}
             </div>
           </>
-        ) : (
+        ) : passo === 'objetivo' ? (
           <>
             <button
               type="button"
@@ -84,12 +92,39 @@ export default function BoasVindas() {
             >
               ‹ Voltar
             </button>
+            <p className="boas-vindas-passo">Passo 1 de 2</p>
             <h1 id="boas-vindas-titulo">Qual é o seu objetivo?</h1>
             <p className="boas-vindas-texto">
               Com a data da prova, o Início mostra quanto tempo falta.
             </p>
             <FormularioDoObjetivo
               objetivo={lerEstudo().objetivo}
+              textoDoBotao="Continuar"
+              aoSalvar={guardarObjetivo}
+            />
+            <button
+              type="button"
+              className="boas-vindas-pular"
+              onClick={() => guardarObjetivo(null)}
+            >
+              Preencher depois
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="boas-vindas-voltar"
+              onClick={() => setPasso('objetivo')}
+            >
+              ‹ Voltar
+            </button>
+            <p className="boas-vindas-passo">Passo 2 de 2</p>
+            <span id="boas-vindas-titulo" className="so-leitor">
+              Seus horários livres
+            </span>
+            <HorariosLivres
+              horarios={lerEstudo().horarios}
               textoDoBotao="Começar"
               aoSalvar={comecarEstudo}
             />

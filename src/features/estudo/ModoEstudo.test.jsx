@@ -41,7 +41,7 @@ afterEach(() => {
 })
 
 describe('boas-vindas e modo estudo', () => {
-  it('quem chega escolhe o estudo, conta o objetivo e cai no Início do estudo', () => {
+  it('quem chega escolhe o estudo, conta o objetivo e os horários livres', () => {
     abrir()
 
     const boasVindas = screen.getByRole('dialog', {
@@ -56,13 +56,25 @@ describe('boas-vindas e modo estudo', () => {
     fireEvent.change(screen.getByLabelText('Objetivo'), {
       target: { value: 'Técnico — TRT' },
     })
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    // Livre segunda das 19h às 21h (blocos de 1 h)
+    for (const hora of [19, 20]) {
+      fireEvent.pointerDown(
+        screen.getByRole('button', { name: `Seg ${hora}h: ocupado` }),
+      )
+    }
+    expect(screen.getByText(/2 blocos de 1 h/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Começar' }))
 
     expect(lerPreferencias().objetivo).toBe('estudo')
     expect(lerEstudo().objetivo.nome).toBe('Técnico — TRT')
+    expect(lerEstudo().horarios.livres[1]).toEqual([19, 20])
+    expect(lerEstudo().horarios.semana[1]).toEqual(['19:00', '20:00'])
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // Cai nas Matérias, para cadastrar o conteúdo
     expect(
-      screen.getByRole('heading', { name: 'Para começar' }),
+      screen.getByRole('heading', { name: 'Nova matéria' }),
     ).toBeInTheDocument()
 
     // O menu do estudo: Desempenho no lugar da Comunidade, sem semestre
@@ -96,7 +108,7 @@ describe('boas-vindas e modo estudo', () => {
       screen.getByRole('button', { name: /Estudar para uma prova/ }),
     )
     fireEvent.click(screen.getByRole('button', { name: 'Preencher depois' }))
-    fireEvent.click(screen.getByRole('link', { name: 'Ir para Matérias' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Preencher depois' }))
 
     fireEvent.change(screen.getByLabelText('Nome da matéria'), {
       target: { value: 'Português' },

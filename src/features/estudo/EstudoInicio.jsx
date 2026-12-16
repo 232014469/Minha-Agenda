@@ -33,8 +33,10 @@ function PrimeirosPassos({ temMaterias, temHorarios }) {
           )}
         </li>
         <li className={temHorarios ? 'feito' : ''}>
-          <strong>Defina seus horários fixos</strong>
-          <span>Em que dias e horas você estuda durante a semana.</span>
+          <strong>Conte seus horários livres</strong>
+          <span>
+            Pinte as horas livres da semana; elas viram blocos de estudo.
+          </span>
           {!temHorarios && (
             <Link className="estudo-botao principal" to="/estudo/cronograma">
               Ir para o Cronograma

@@ -11,10 +11,19 @@ import {
 import './Disponibilidade.css'
 
 /**
- * A grade da semana (dias nas colunas, horas nas linhas). `celula(dia, hora)`
- * diz como pintar cada bloco; `eventos(dia, hora)` (opcional) deixa clicar.
+ * A grade da semana (dias nas colunas, de segunda a domingo; horas nas
+ * linhas). `celula(dia, hora)` diz como pintar cada bloco; `eventos(dia,
+ * hora)` (opcional) deixa clicar. Também é usada no modo estudo, com outras
+ * `horas`.
  */
-function Grade({ celula, eventos, aoDia, aoHora, rotulo }) {
+export function Grade({
+  celula,
+  eventos,
+  aoDia,
+  aoHora,
+  rotulo,
+  horas = HORAS,
+}) {
   return (
     <div className="disp-grade" role="grid" aria-label={rotulo}>
       <span className="disp-canto" />
@@ -35,7 +44,7 @@ function Grade({ celula, eventos, aoDia, aoHora, rotulo }) {
           </span>
         ),
       )}
-      {HORAS.map((hora) => [
+      {horas.map((hora) => [
         aoHora ? (
           <button
             key={`h-${hora}`}

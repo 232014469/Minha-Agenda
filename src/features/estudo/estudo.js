@@ -7,8 +7,10 @@
  *   em "AAAA-MM-DD" (pode ficar vazia);
  * - `materias`: [{ id, nome, cor, peso (1 a 3), topicos: [{ id, nome }] }]
  *   — os tópicos são o conteúdo do edital ou da ementa, na ordem dele;
- * - `horarios`: { minutos, semana } — quanto dura cada bloco e, para cada
- *   dia da semana (0 = domingo), as horas em que um bloco começa ("19:00");
+ * - `horarios`: { minutos, livres, semana } — quanto dura cada bloco, as
+ *   horas livres que a pessoa pintou em cada dia da semana (0 = domingo;
+ *   horas inteiras, 19 = das 19h às 20h) e, calculado delas, as horas em
+ *   que um bloco começa ("19:00");
  * - `ajustes`: { "AAAA-MM-DD HH:MM": idDoTopico | "livre" } — blocos que a
  *   pessoa mudou à mão (o rodízio automático não mexe neles);
  * - `notas`: [[dia, hora, idDoTopico, nota]] — as revisões registradas,
@@ -43,7 +45,7 @@ const FRACO = 7
 export const MAXIMO_DE_NOTAS = 700
 const MAXIMO_DE_MATERIAS = 40
 const MAXIMO_DE_TOPICOS = 120
-const MAXIMO_DE_BLOCOS_POR_DIA = 12
+const MAXIMO_DE_BLOCOS_POR_DIA = 24
 const TAMANHO_DO_NOME = 120
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/
@@ -74,7 +76,11 @@ export function estadoVazio() {
       serie: '',
     },
     materias: [],
-    horarios: { minutos: 60, semana: [[], [], [], [], [], [], []] },
+    horarios: {
+      minutos: 60,
+      livres: [[], [], [], [], [], [], []],
+      semana: [[], [], [], [], [], [], []],
+    },
     ajustes: {},
     notas: [],
   }
@@ -114,6 +120,84 @@ export function segundaDe(chave) {
   return somarDias(chave, -((diaDe(chave).getDay() + 6) % 7))
 }
 
+/* ---------- Horas livres → blocos ---------- */
+
+/** As horas que dá para pintar na grade (das 6h à meia-noite). */
+export const HORAS_DO_DIA = Array.from(
+  { length: 18 },
+  (_, indice) => indice + 6,
+)
+
+const paraHora = (minutos) =>
+  `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`
+
+const deHora = (texto) => {
+  const [horas, minutos] = texto.split(':').map(Number)
+
+  return horas * 60 + minutos
+}
+
+/**
+ * Os blocos de um dia a partir das horas livres: cada trecho seguido de
+ * horas livres é dividido em blocos de `minutos`, a partir do começo dele
+ * (o que sobra no fim, menor que um bloco, fica de fora).
+ */
+export function blocosDasHorasLivres(horasLivres, minutos) {
+  const horas = [...new Set(horasLivres)].sort((a, b) => a - b)
+  const blocos = []
+  let indice = 0
+
+  while (indice < horas.length) {
+    let fim = indice
+
+    while (horas[fim + 1] === horas[fim] + 1) fim++
+
+    const fimDoTrecho = (horas[fim] + 1) * 60
+
+    for (
+      let inicio = horas[indice] * 60;
+      inicio + minutos <= fimDoTrecho;
+      inicio += minutos
+    ) {
+      blocos.push(paraHora(inicio))
+    }
+    indice = fim + 1
+  }
+
+  return blocos
+}
+
+/**
+ * O caminho de volta, para quem montou os blocos antes da grade: as horas
+ * que cada bloco ocupa (inteiras) viram horas livres.
+ */
+export function horasLivresDosBlocos(blocos, minutos) {
+  const horas = new Set()
+
+  for (const bloco of blocos) {
+    const inicio = deHora(bloco)
+
+    for (
+      let hora = Math.floor(inicio / 60);
+      hora * 60 < inicio + minutos;
+      hora++
+    ) {
+      if (hora < 24) horas.add(hora)
+    }
+  }
+
+  return [...horas].sort((a, b) => a - b)
+}
+
+/** Horários completos (com os blocos de cada dia) a partir das horas livres. */
+export function horariosDasHorasLivres(livres, minutos) {
+  return {
+    minutos,
+    livres,
+    semana: livres.map((horas) => blocosDasHorasLivres(horas, minutos)),
+  }
+}
+
 /* ---------- Validação (o que vem do cofre ou de uma versão antiga) ---------- */
 
 const texto = (valor, tamanho = TAMANHO_DO_NOME) =>
@@ -145,17 +229,34 @@ export function validarEstudo(dados) {
         .slice(0, MAXIMO_DE_TOPICOS)
         .map((topico) => ({ id: topico.id, nome: texto(topico.nome) })),
     }))
-  const semana = Array.from({ length: 7 }, (_, dia) => {
-    const horas = dados.horarios?.semana?.[dia]
+  const minutos = DURACOES.includes(dados.horarios?.minutos)
+    ? dados.horarios.minutos
+    : vazio.horarios.minutos
+  // Horas livres pintadas; quem tinha só os blocos (antes da grade) ganha
+  // as horas que os blocos ocupavam
+  const livres = Array.from({ length: 7 }, (_, dia) => {
+    const pintadas = dados.horarios?.livres?.[dia]
 
-    return [
-      ...new Set(
-        (Array.isArray(horas) ? horas : []).filter((hora) => HORA.test(hora)),
-      ),
-    ]
-      .sort()
-      .slice(0, MAXIMO_DE_BLOCOS_POR_DIA)
+    if (Array.isArray(pintadas)) {
+      return [
+        ...new Set(
+          pintadas.filter(
+            (hora) => Number.isInteger(hora) && hora >= 0 && hora < 24,
+          ),
+        ),
+      ].sort((a, b) => a - b)
+    }
+
+    const blocos = dados.horarios?.semana?.[dia]
+
+    return horasLivresDosBlocos(
+      (Array.isArray(blocos) ? blocos : []).filter((hora) => HORA.test(hora)),
+      minutos,
+    )
   })
+  const semana = livres.map((horas) =>
+    blocosDasHorasLivres(horas, minutos).slice(0, MAXIMO_DE_BLOCOS_POR_DIA),
+  )
   const ids = new Set(
     materias.flatMap((materia) => materia.topicos.map((topico) => topico.id)),
   )
@@ -202,12 +303,7 @@ export function validarEstudo(dados) {
       serie: texto(objetivo.serie),
     },
     materias,
-    horarios: {
-      minutos: DURACOES.includes(dados.horarios?.minutos)
-        ? dados.horarios.minutos
-        : vazio.horarios.minutos,
-      semana,
-    },
+    horarios: { minutos, livres, semana },
     ajustes,
     notas,
   }

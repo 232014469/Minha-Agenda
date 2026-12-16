@@ -47,3 +47,12 @@ export function textoDaContagem(dias) {
   if (dias === 1) return 'a prova é amanhã'
   return `faltam ${dias} dias para a prova`
 }
+
+/** 60 → "1 h"; 90 → "1 h 30"; 45 → "45 min". */
+export function textoDaDuracao(minutos) {
+  if (minutos < 60) return `${minutos} min`
+
+  const resto = minutos % 60
+
+  return `${Math.floor(minutos / 60)} h${resto ? ` ${resto}` : ''}`
+}
