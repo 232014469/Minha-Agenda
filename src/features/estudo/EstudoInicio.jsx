@@ -5,6 +5,7 @@ import {
   chaveDoDia,
   desempenhoDoEstudo,
   diasParaAProva,
+  textoDoTempo,
   montarCronograma,
   segundaDe,
   somarDias,
@@ -144,6 +145,13 @@ export default function EstudoInicio() {
                 {feitosNaSemana} de {ateHoje.length}
               </strong>
               <span className="estudo-numero-detalhe">até hoje</span>
+            </div>
+            <div className="estudo-numero">
+              <span className="estudo-numero-rotulo">Tempo de estudo</span>
+              <strong>{textoDoTempo(desempenho.tempo.semana)}</strong>
+              <span className="estudo-numero-detalhe">
+                {textoDoTempo(desempenho.tempo.hoje)} hoje
+              </span>
             </div>
             <div className="estudo-numero">
               <span className="estudo-numero-rotulo">Média das notas</span>

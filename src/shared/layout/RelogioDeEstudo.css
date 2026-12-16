@@ -74,7 +74,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 8px;
   margin-top: 8px;
 }
 
@@ -181,6 +181,77 @@
 .relogio-compacto .relogio-botoes {
   gap: 8px;
   margin: 0 0 0 auto;
+}
+
+/* O ícone de ajustar é de traço (os outros são cheios) */
+.relogio-botoes svg.relogio-icone-traco {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* Ajuste dos tempos de estudo e descanso, embaixo dos botões */
+.relogio-ajustes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 10px;
+  background: var(--cor-superficie);
+}
+
+.relogio-ajustes label {
+  display: grid;
+  gap: 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.relogio-ajustes select {
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 4px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 6px;
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.relogio-pronto {
+  grid-column: 1 / -1;
+  min-height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tema);
+  color: var(--tema-texto);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* No celular a faixa quebra a linha para mostrar os ajustes */
+.relogio-compacto:has(.relogio-ajustes) {
+  flex-wrap: wrap;
+  border-radius: 16px;
+}
+
+.relogio-compacto .relogio-ajustes {
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  margin-top: 0;
+}
+
+.relogio-compacto .relogio-pronto {
+  grid-column: auto;
+  padding: 0 14px;
+  min-height: 30px;
 }
 
 @media (prefers-reduced-motion: reduce) {

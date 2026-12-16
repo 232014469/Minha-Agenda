@@ -3,6 +3,12 @@ import { APP } from '../config/app'
 import { EVENTO_EXTRAS_RECEBIDOS, marcarExtra } from '../sync/extras'
 import { ehGato } from './gatinhos/gatos'
 import { jaUsavaOApp } from './primeiraVez'
+import {
+  OPCOES_DE_FOCO,
+  OPCOES_DE_PAUSA,
+  PADRAO_DA_PAUSA,
+  PADRAO_DO_FOCO,
+} from './relogio/pomodoro'
 
 /**
  * Preferências deste aparelho (não vão na sincronização): o mascote do menu,
@@ -50,6 +56,9 @@ const PADRAO = {
   // Avisos do navegador (prova amanhã, entrega hoje...), ver shared/lembretes
   lembretes: false,
   objetivo: 'entregas',
+  // Relógio de estudo: minutos de foco e de pausa (ver relogio/pomodoro)
+  relogioFoco: PADRAO_DO_FOCO,
+  relogioPausa: PADRAO_DA_PAUSA,
 }
 // Quem chega agora começa sóbrio: sem céu animado nem vidro, e responde às
 // boas-vindas (objetivo). Fica guardado na primeira leitura, senão, quando
@@ -102,6 +111,12 @@ function ler() {
     }
     salvas.revisao = Boolean(salvas.revisao)
     salvas.lembretes = Boolean(salvas.lembretes)
+    if (!OPCOES_DE_FOCO.includes(salvas.relogioFoco)) {
+      salvas.relogioFoco = PADRAO.relogioFoco
+    }
+    if (!OPCOES_DE_PAUSA.includes(salvas.relogioPausa)) {
+      salvas.relogioPausa = PADRAO.relogioPausa
+    }
     if (salvas.objetivo !== null && !OBJETIVOS.includes(salvas.objetivo)) {
       salvas.objetivo = PADRAO.objetivo
     }

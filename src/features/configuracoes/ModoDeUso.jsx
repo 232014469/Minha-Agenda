@@ -19,7 +19,7 @@ const MODOS_DE_USO = [
  * ficam guardados quando se troca para o outro.
  */
 export default function ModoDeUso({ aoTrocar }) {
-  const { objetivo } = usePreferencias()
+  const { objetivo, cantinho } = usePreferencias()
   const navegar = useNavigate()
 
   return (
@@ -43,6 +43,10 @@ export default function ModoDeUso({ aoTrocar }) {
               checked={objetivo === modo.id}
               onChange={() => {
                 mudarPreferencia('objetivo', modo.id)
+                // No estudo, o relógio fica no lugar do lembrete
+                if (modo.id === 'estudo' && cantinho === 'lembrete') {
+                  mudarPreferencia('cantinho', 'relogio')
+                }
                 aoTrocar?.()
                 navegar(modo.id === 'estudo' ? '/estudo' : '/dashboard')
               }}

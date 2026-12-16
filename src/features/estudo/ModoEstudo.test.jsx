@@ -68,6 +68,11 @@ describe('boas-vindas e modo estudo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Começar' }))
 
     expect(lerPreferencias().objetivo).toBe('estudo')
+    // O relógio de estudo fica no lugar do lembrete
+    expect(lerPreferencias().cantinho).toBe('relogio')
+    expect(
+      screen.getByRole('region', { name: 'Relógio de estudo' }),
+    ).toBeInTheDocument()
     expect(lerEstudo().objetivo.nome).toBe('Técnico — TRT')
     expect(lerEstudo().horarios.livres[1]).toEqual([19, 20])
     expect(lerEstudo().horarios.semana[1]).toEqual(['19:00', '20:00'])

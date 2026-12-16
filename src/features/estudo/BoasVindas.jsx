@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { APP } from '../../config/app'
-import { mudarPreferencia } from '../../shared/preferencias'
+import { lerPreferencias, mudarPreferencia } from '../../shared/preferencias'
 import { alterarEstudo, lerEstudo } from './estudoStore'
 import HorariosLivres from './HorariosLivres'
 import { FormularioDoObjetivo } from './MateriasDeEstudo'
@@ -45,6 +45,10 @@ export default function BoasVindas() {
   // cadastrar as matérias
   function comecarEstudo(horarios) {
     if (horarios) alterarEstudo((atual) => ({ ...atual, horarios }))
+    // No estudo, o relógio fica no alto do menu, no lugar do lembrete
+    if (lerPreferencias().cantinho === 'lembrete') {
+      mudarPreferencia('cantinho', 'relogio')
+    }
     mudarPreferencia('objetivo', 'estudo')
     navegar('/estudo/materias')
   }

@@ -28,6 +28,8 @@ describe('preferências do aparelho', () => {
       revisaoDias: 5,
       lembretes: false,
       objetivo: null,
+      relogioFoco: 25,
+      relogioPausa: 5,
     })
   })
 

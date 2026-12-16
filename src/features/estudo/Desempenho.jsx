@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { chaveDoDia, desempenhoDoEstudo, textoDoDesempenho } from './estudo'
+import {
+  chaveDoDia,
+  desempenhoDoEstudo,
+  textoDoDesempenho,
+  textoDoTempo,
+} from './estudo'
 import { useEstudo } from './estudoStore'
 import { MarcaDaMateria } from './JanelaDoBloco'
 import { formatarDia, quandoRevisar, virgula } from './textos'
@@ -30,7 +35,10 @@ export default function Desempenho() {
   const [todos, setTodos] = useState(false)
   const [copiado, setCopiado] = useState(false)
   const dados = useMemo(() => desempenhoDoEstudo(estado, hoje), [estado, hoje])
-  const { geral, porMateria, fracos, vencidas, semanas, historico } = dados
+  const { geral, porMateria, fracos, vencidas, semanas, historico, tempo } =
+    dados
+
+  const maiorSemana = Math.max(1, ...semanas.map((semana) => semana.minutos))
 
   async function copiar() {
     try {
@@ -41,7 +49,7 @@ export default function Desempenho() {
     }
   }
 
-  if (!geral.notas) {
+  if (!geral.notas && !tempo.total) {
     return (
       <div className="estudo-pagina">
         <h1 className="titulo-pagina">Desempenho</h1>
@@ -49,9 +57,10 @@ export default function Desempenho() {
           Seu acompanhamento aparece aqui depois das primeiras revisões.
         </p>
         <p className="estudo-aviso">
-          Registre a nota de cada bloco no{' '}
-          <Link to="/estudo/cronograma">Cronograma</Link> (ou de um tópico no{' '}
-          <Link to="/estudo/quadro">Quadro</Link>) para ver sua evolução.
+          Use o relógio de estudo no alto do menu e registre a nota de cada
+          bloco no <Link to="/estudo/cronograma">Cronograma</Link> (ou de um
+          tópico no <Link to="/estudo/quadro">Quadro</Link>) para ver sua
+          evolução.
         </p>
       </div>
     )
@@ -75,6 +84,11 @@ export default function Desempenho() {
           rotulo="Média das revisões"
           valor={virgula(geral.media)}
           detalhe={`${geral.notas} ${geral.notas === 1 ? 'nota' : 'notas'}`}
+        />
+        <Numero
+          rotulo="Tempo de estudo"
+          valor={textoDoTempo(tempo.semana)}
+          detalhe={`nesta semana · ${textoDoTempo(tempo.total)} no total`}
         />
         <Numero
           rotulo="Tópicos estudados"
@@ -199,6 +213,46 @@ export default function Desempenho() {
             </ol>
           </section>
 
+          <section className="secao-caixa" aria-labelledby="desempenho-tempo">
+            <header>
+              <h2 id="desempenho-tempo">Tempo de estudo</h2>
+              <p>
+                Contado pelo relógio de estudo, por semana. Hoje:{' '}
+                {textoDoTempo(tempo.hoje)}.
+              </p>
+            </header>
+            {tempo.total ? (
+              <ol className="estudo-colunas">
+                {semanas.map((semana) => (
+                  <li
+                    key={semana.inicio}
+                    title={`Semana de ${formatarDia(semana.inicio)}: ${textoDoTempo(semana.minutos)} de estudo`}
+                  >
+                    <span className="estudo-colunas-valor">
+                      {semana.minutos ? textoDoTempo(semana.minutos) : ''}
+                    </span>
+                    <span className="estudo-colunas-area">
+                      <span
+                        className="estudo-colunas-media"
+                        style={{
+                          height: `${(semana.minutos / maiorSemana) * 100}%`,
+                        }}
+                      />
+                    </span>
+                    <span className="estudo-colunas-rotulo">
+                      {semana.inicio.slice(8, 10)}/{semana.inicio.slice(5, 7)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="estudo-dia-vazio">
+                Ligue o relógio no alto do menu enquanto estuda: o tempo de cada
+                período de estudo aparece aqui.
+              </p>
+            )}
+          </section>
+
           <section
             className="secao-caixa"
             aria-labelledby="desempenho-historico"
@@ -206,29 +260,36 @@ export default function Desempenho() {
             <header>
               <h2 id="desempenho-historico">Histórico das revisões</h2>
             </header>
-            <table className="estudo-tabela">
-              <thead>
-                <tr>
-                  <th scope="col">Dia</th>
-                  <th scope="col">Tópico</th>
-                  <th scope="col">Nota</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(todos ? historico : historico.slice(0, NO_HISTORICO)).map(
-                  (item) => (
-                    <tr key={`${item.dia}${item.hora}${item.topico?.id}`}>
-                      <td>{formatarDia(item.dia)}</td>
-                      <td>
-                        {item.topico?.nome}
-                        <small>{item.topico?.materia.nome}</small>
-                      </td>
-                      <td>{virgula(item.nota)}</td>
-                    </tr>
-                  ),
-                )}
-              </tbody>
-            </table>
+            {!historico.length && (
+              <p className="estudo-dia-vazio">
+                Nenhuma revisão registrada ainda.
+              </p>
+            )}
+            {historico.length > 0 && (
+              <table className="estudo-tabela">
+                <thead>
+                  <tr>
+                    <th scope="col">Dia</th>
+                    <th scope="col">Tópico</th>
+                    <th scope="col">Nota</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(todos ? historico : historico.slice(0, NO_HISTORICO)).map(
+                    (item) => (
+                      <tr key={`${item.dia}${item.hora}${item.topico?.id}`}>
+                        <td>{formatarDia(item.dia)}</td>
+                        <td>
+                          {item.topico?.nome}
+                          <small>{item.topico?.materia.nome}</small>
+                        </td>
+                        <td>{virgula(item.nota)}</td>
+                      </tr>
+                    ),
+                  )}
+                </tbody>
+              </table>
+            )}
             {historico.length > NO_HISTORICO && (
               <button
                 type="button"

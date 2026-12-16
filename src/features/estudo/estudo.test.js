@@ -12,6 +12,8 @@ import {
   montarCronograma,
   registrarNota,
   segundaDe,
+  somarTempo,
+  textoDoTempo,
   situacaoDoTopico,
   textoDoDesempenho,
   topicosDoTexto,
@@ -369,5 +371,51 @@ describe('desempenho', () => {
   it('a semana começa na segunda', () => {
     expect(segundaDe('2026-12-20')).toBe('2026-12-14')
     expect(segundaDe('2026-12-14')).toBe('2026-12-14')
+  })
+})
+
+describe('tempo de estudo (relógio)', () => {
+  it('soma os minutos de cada dia e entra no desempenho', () => {
+    let estado = estadoDeExemplo()
+
+    estado = somarTempo(estado, HOJE, 25)
+    estado = somarTempo(estado, HOJE, 25)
+    estado = somarTempo(estado, '2026-12-14', 90)
+    estado = somarTempo(estado, '2026-12-01', 30)
+    estado = somarTempo(estado, HOJE, 0)
+
+    expect(estado.tempo).toEqual({
+      '2026-12-16': 50,
+      '2026-12-14': 90,
+      '2026-12-01': 30,
+    })
+
+    const { tempo, semanas } = desempenhoDoEstudo(estado, HOJE)
+
+    expect(tempo).toEqual({ hoje: 50, semana: 140, total: 170 })
+    expect(semanas[7].minutos).toBe(140)
+    expect(semanas[5].minutos).toBe(30)
+    expect(textoDoDesempenho(estado, HOJE)).toContain(
+      'Tempo de estudo: 2 h 20 nesta semana, 2 h 50 no total',
+    )
+  })
+
+  it('o tempo em palavras', () => {
+    expect(textoDoTempo(45)).toBe('45 min')
+    expect(textoDoTempo(120)).toBe('2 h')
+    expect(textoDoTempo(65)).toBe('1 h 05')
+  })
+
+  it('tempo com forma errada é descartado', () => {
+    expect(
+      validarEstudo({
+        tempo: {
+          '2026-12-16': 40,
+          ontem: 10,
+          '2026-12-15': -3,
+          '2026-12-14': 2000,
+        },
+      }).tempo,
+    ).toEqual({ '2026-12-16': 40 })
   })
 })

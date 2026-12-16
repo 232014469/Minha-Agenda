@@ -14,7 +14,9 @@
  * - `ajustes`: { "AAAA-MM-DD HH:MM": idDoTopico | "livre" } — blocos que a
  *   pessoa mudou à mão (o rodízio automático não mexe neles);
  * - `notas`: [[dia, hora, idDoTopico, nota]] — as revisões registradas,
- *   nota de 0 a 10. `hora` é a do bloco ("" se foi fora do cronograma).
+ *   nota de 0 a 10. `hora` é a do bloco ("" se foi fora do cronograma);
+ * - `tempo`: { "AAAA-MM-DD": minutos } — o tempo de estudo de cada dia,
+ *   contado pelo relógio (os focos do pomodoro).
  *
  * Tudo o mais é calculado: o domínio de cada tópico (média das últimas
  * notas, as mais novas valendo mais), quando ele volta para revisão (nota
@@ -43,6 +45,8 @@ export const DOMINADO = 8
 const FRACO = 7
 /** Quantas notas ficam guardadas (as mais antigas saem). */
 export const MAXIMO_DE_NOTAS = 700
+/** Quantos dias de tempo de estudo ficam guardados (os mais antigos saem). */
+const MAXIMO_DE_DIAS_DE_TEMPO = 400
 const MAXIMO_DE_MATERIAS = 40
 const MAXIMO_DE_TOPICOS = 120
 const MAXIMO_DE_BLOCOS_POR_DIA = 24
@@ -83,6 +87,7 @@ export function estadoVazio() {
     },
     ajustes: {},
     notas: [],
+    tempo: {},
   }
 }
 
@@ -293,6 +298,21 @@ export function validarEstudo(dados) {
     ])
     .slice(-MAXIMO_DE_NOTAS)
 
+  const tempo = Object.fromEntries(
+    Object.entries(
+      dados.tempo && typeof dados.tempo === 'object' ? dados.tempo : {},
+    )
+      .filter(
+        ([dia, minutos]) =>
+          DIA.test(dia) &&
+          Number.isInteger(minutos) &&
+          minutos > 0 &&
+          minutos <= 24 * 60,
+      )
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-MAXIMO_DE_DIAS_DE_TEMPO),
+  )
+
   return {
     objetivo: {
       nome: texto(objetivo.nome),
@@ -306,6 +326,7 @@ export function validarEstudo(dados) {
     horarios: { minutos, livres, semana },
     ajustes,
     notas,
+    tempo,
   }
 }
 
@@ -687,6 +708,19 @@ export function ajustarBloco(estado, chave, valor) {
   return { ...estado, ajustes }
 }
 
+/** Soma minutos de estudo (contados pelo relógio) ao dia. */
+export function somarTempo(estado, dia, minutos) {
+  if (!(minutos > 0)) return estado
+
+  return {
+    ...estado,
+    tempo: {
+      ...estado.tempo,
+      [dia]: Math.min(24 * 60, (estado.tempo[dia] ?? 0) + Math.round(minutos)),
+    },
+  }
+}
+
 /** Tira a matéria (com tópicos, notas e ajustes dela). */
 export function apagarMateria(estado, id) {
   const materia = estado.materias.find((item) => item.id === id)
@@ -736,8 +770,9 @@ const media = (valores) =>
  *   estudados, dominados, total, notas }];
  * - `fracos`: os tópicos estudados de menor domínio (até 6);
  * - `vencidas`: tópicos com revisão para hoje ou atrasada;
- * - `semanas`: as últimas 8 semanas (de segunda), com a média das notas e
- *   quantas foram, da mais antiga para a mais nova;
+ * - `semanas`: as últimas 8 semanas (de segunda), com a média das notas,
+ *   quantas foram e os minutos de estudo, da mais antiga para a mais nova;
+ * - `tempo`: { hoje, semana, total } — minutos de estudo pelo relógio;
  * - `historico`: as notas, da mais nova para a mais antiga.
  */
 export function desempenhoDoEstudo(estado, hoje) {
@@ -770,12 +805,23 @@ export function desempenhoDoEstudo(estado, hoje) {
       (nota) => nota[0] >= inicio && nota[0] <= fim,
     )
 
+    let minutos = 0
+
+    for (const [dia, valor] of Object.entries(estado.tempo)) {
+      if (dia >= inicio && dia <= fim) minutos += valor
+    }
+
     return {
       inicio,
       media: media(daSemana.map((nota) => nota[3])),
       quantas: daSemana.length,
+      minutos,
     }
   })
+  const totalDeMinutos = Object.values(estado.tempo).reduce(
+    (soma, valor) => soma + valor,
+    0,
+  )
 
   return {
     geral: {
@@ -795,6 +841,11 @@ export function desempenhoDoEstudo(estado, hoje) {
       .filter((topico) => topico.vencida)
       .sort((a, b) => a.proxima.localeCompare(b.proxima)),
     semanas,
+    tempo: {
+      hoje: estado.tempo[hoje] ?? 0,
+      semana: semanas[semanas.length - 1].minutos,
+      total: totalDeMinutos,
+    },
     historico: [...estado.notas]
       .sort((a, b) => `${b[0]} ${b[1]}`.localeCompare(`${a[0]} ${a[1]}`))
       .map(([dia, hora, id, nota]) => ({
@@ -809,13 +860,23 @@ export function desempenhoDoEstudo(estado, hoje) {
 const virgula = (numero) =>
   numero === null ? '—' : String(numero).replace('.', ',')
 
+/** 45 → "45 min"; 120 → "2 h"; 135 → "2 h 15". */
+export function textoDoTempo(minutos) {
+  if (minutos < 60) return `${minutos} min`
+
+  const resto = minutos % 60
+
+  return `${Math.floor(minutos / 60)} h${resto ? ` ${String(resto).padStart(2, '0')}` : ''}`
+}
+
 /** O relatório em texto, para copiar e colar. */
 export function textoDoDesempenho(estado, hoje) {
-  const { geral, porMateria, fracos } = desempenhoDoEstudo(estado, hoje)
+  const { geral, porMateria, fracos, tempo } = desempenhoDoEstudo(estado, hoje)
   const linhas = [
     `Desempenho${estado.objetivo.nome ? ` — ${estado.objetivo.nome}` : ''}`,
     `Média geral: ${virgula(geral.media)} (${geral.notas} ${geral.notas === 1 ? 'revisão' : 'revisões'})`,
     `Tópicos estudados: ${geral.estudados} de ${geral.topicos} (${geral.dominados} dominados)`,
+    `Tempo de estudo: ${textoDoTempo(tempo.semana)} nesta semana, ${textoDoTempo(tempo.total)} no total`,
     '',
     'Por matéria:',
     ...porMateria.map(
