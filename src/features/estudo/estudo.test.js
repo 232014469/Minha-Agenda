@@ -313,7 +313,7 @@ describe('fila de tópicos num bloco', () => {
   it('o rodízio não repete no dia um tópico que já está numa fila', () => {
     let estado = estadoDeExemplo()
 
-    estado = ajustarBloco(estado, `${HOJE} 19:00`, ['p1', 'm1'])
+    estado = ajustarBloco(estado, `${HOJE} 19:00`, ['m1', 'm2'])
 
     const [, segundo] = montarCronograma(estado, {
       de: HOJE,
@@ -321,7 +321,50 @@ describe('fila de tópicos num bloco', () => {
       hoje: HOJE,
     })
 
-    expect(['p1', 'm1']).not.toContain(segundo.topico.id)
+    expect(['m1', 'm2']).not.toContain(segundo.topico.id)
+  })
+
+  it('a fila só junta tópicos de uma matéria: outra matéria é outro bloco', () => {
+    let estado = estadoDeExemplo()
+
+    estado = ajustarBloco(estado, `${HOJE} 19:00`, ['p1', 'm1', 'p2'])
+    expect(estado.ajustes[`${HOJE} 19:00`]).toEqual(['p1', 'p2'])
+
+    // O que já estava guardado (ou veio de outro aparelho) também
+    expect(
+      validarEstudo({
+        ...estadoDeExemplo(),
+        ajustes: { [`${HOJE} 20:00`]: ['m1', 'p3', 'm2'] },
+      }).ajustes,
+    ).toEqual({ [`${HOJE} 20:00`]: ['m1', 'm2'] })
+  })
+
+  it('notas de matérias diferentes no mesmo horário viram blocos separados', () => {
+    let estado = estadoDeExemplo()
+    const nota = (topico, valor) => ({
+      dia: '2026-12-14',
+      hora: '19:00',
+      topico,
+      nota: valor,
+    })
+
+    estado = registrarNota(estado, nota('p1', 9))
+    estado = registrarNota(estado, nota('m1', 7))
+    estado = registrarNota(estado, nota('p2', 7))
+
+    const blocos = montarCronograma(estado, {
+      de: '2026-12-14',
+      ate: '2026-12-14',
+      hoje: HOJE,
+    })
+    const as19 = blocos.filter((bloco) => bloco.hora === '19:00')
+
+    expect(
+      as19.map((bloco) => bloco.fila.map((item) => item.topico.id)),
+    ).toEqual([['p1', 'p2'], ['m1']])
+    // O bloco à parte não estava planejado: fica fora do balanço
+    expect(as19[1].avulso).toBe(true)
+    expect(balancoDoEstudo(blocos, '2026-12-14', HOJE)).toBe('faltou')
   })
 
   it('tirar um tópico tira das filas; fila vazia volta ao automático', () => {

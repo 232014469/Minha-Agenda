@@ -91,7 +91,7 @@ export function CartaoDoBloco({ bloco, aoAbrir, comDia = false }) {
     >
       <span className="estudo-bloco-hora">
         {comDia && `${formatarDia(bloco.dia)} · `}
-        {bloco.avulso ? 'Fora do horário' : bloco.hora}
+        {bloco.hora || 'Fora do horário'}
         {fila.length > 1 && ` · fila de ${fila.length}`}
         {bloco.manual && !bloco.feito && (
           <span className="estudo-bloco-manual" title="Mudado à mão">
@@ -268,7 +268,11 @@ export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
   const passou = bloco.dia < hoje
   const [outro, setOutro] = useState('')
   const [notaDoOutro, setNotaDoOutro] = useState(7)
+  // A fila é de uma matéria só: com tópicos nela, só se acrescenta dessa
+  // matéria (outra matéria é outro bloco)
+  const materiaDaFila = fila[0]?.materia
   const materiasParaEscolher = estado.materias
+    .filter((materia) => !materiaDaFila || materia.id === materiaDaFila.id)
     .map((materia) => ({
       ...materia,
       topicos: materia.topicos.filter((topico) => !ids.includes(topico.id)),
@@ -342,27 +346,35 @@ export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
             </ol>
           )}
 
-          {podeMudar && fila.length < MAXIMO_NA_FILA && (
-            <section className="estudo-janela-parte">
-              <EscolherTopico
-                id="bloco-acrescentar"
-                rotulo={
-                  bloco.livre
-                    ? 'Estudar um tópico neste horário'
-                    : 'Acrescentar um tópico à fila'
-                }
-                materias={materiasParaEscolher}
-                valor=""
-                aoMudar={(id) => id && mudarFila([...ids, id])}
-              />
-            </section>
-          )}
+          {podeMudar &&
+            fila.length < MAXIMO_NA_FILA &&
+            materiasParaEscolher.length > 0 && (
+              <section className="estudo-janela-parte">
+                {materiaDaFila && (
+                  <p className="estudo-janela-materia">
+                    A fila junta tópicos da mesma matéria. Para adiantar outra
+                    matéria, use outro bloco.
+                  </p>
+                )}
+                <EscolherTopico
+                  id="bloco-acrescentar"
+                  rotulo={
+                    materiaDaFila
+                      ? `Acrescentar um tópico de ${materiaDaFila.nome}`
+                      : 'Estudar um tópico neste horário'
+                  }
+                  materias={materiasParaEscolher}
+                  valor=""
+                  aoMudar={(id) => id && mudarFila([...ids, id])}
+                />
+              </section>
+            )}
 
-          {passou && (
+          {passou && materiasParaEscolher.length > 0 && (
             <section className="estudo-janela-parte">
               <h3>
-                {fila.length
-                  ? 'Estudou mais algum tópico neste bloco?'
+                {materiaDaFila
+                  ? `Estudou mais algum tópico de ${materiaDaFila.nome} neste bloco?`
                   : 'O que você estudou?'}
               </h3>
               <EscolherTopico

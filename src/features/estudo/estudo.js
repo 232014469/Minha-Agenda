@@ -276,9 +276,10 @@ export function validarEstudo(dados) {
       continue
     }
 
-    const fila = [...new Set(filaDoAjuste(valor) ?? [])]
-      .filter((id) => ids.has(id))
-      .slice(0, MAXIMO_NA_FILA)
+    const fila = soDaMesmaMateria(
+      [...new Set(filaDoAjuste(valor) ?? [])].filter((id) => ids.has(id)),
+      materiasDosTopicos(materias),
+    ).slice(0, MAXIMO_NA_FILA)
 
     if (fila.length) ajustes[chave] = fila
   }
@@ -500,6 +501,25 @@ function fazDeContaQueEstudou(topico, dia) {
 export const MAXIMO_NA_FILA = 6
 
 /**
+ * Uma fila só tem tópicos de uma matéria (a do primeiro): outra matéria é
+ * outro bloco. `materiaDe` diz a matéria de cada id de tópico.
+ */
+function soDaMesmaMateria(ids, materiaDe) {
+  const materia = materiaDe.get(ids[0])
+
+  return ids.filter((id) => materiaDe.get(id) === materia)
+}
+
+/** id do tópico → id da matéria. */
+function materiasDosTopicos(materias) {
+  return new Map(
+    materias.flatMap((materia) =>
+      materia.topicos.map((topico) => [topico.id, materia.id]),
+    ),
+  )
+}
+
+/**
  * A fila de um bloco mudado à mão: os ids dos tópicos, na ordem de estudo
  * (um ajuste antigo, de um tópico só, vira uma fila de um). "livre" e nada
  * dão null.
@@ -519,7 +539,8 @@ function tipoDoTopico(topico, dia) {
  * Os blocos dos dias de `de` a `ate` (inclusive). Cada bloco:
  * `{ chave, dia, hora, fila, topico, materia, tipo, manual, livre, nota,
  * feito, perdido }`.
- * - `fila`: os tópicos do bloco, na ordem de estudo, cada um
+ * - `fila`: os tópicos do bloco (todos de uma matéria: outra matéria é
+ *   outro bloco), na ordem de estudo, cada um
  *   `{ topico, materia, tipo, nota }` (nota só se já registrada). O rodízio
  *   põe um tópico; a pessoa pode acrescentar outros, tirar e reordenar.
  *   Cada tópico tem a sua nota e segue a sua própria revisão.
@@ -538,6 +559,7 @@ export function montarCronograma(estado, { de, ate, hoje }) {
   const { semana } = estado.horarios
   let topicos = topicosComSituacao(estado, hoje)
   const porId = new Map(topicos.map((topico) => [topico.id, topico]))
+  const materiaDe = materiasDosTopicos(estado.materias)
 
   const blocos = []
   const fim = ate > hoje ? ate : hoje
@@ -578,22 +600,52 @@ export function montarCronograma(estado, { de, ate, hoje }) {
       }
 
       const base = { chave, dia, hora, manual: Boolean(ajuste) }
-      const registrados = [...notasDoBloco].map(([id, nota]) => ({
-        topico: porId.get(id),
-        materia: porId.get(id).materia,
-        tipo: 'feito',
-        nota,
-      }))
+      // As notas deste horário, separadas por matéria (na ordem em que
+      // aparecem): cada matéria é um bloco
+      const registradosPorMateria = new Map()
 
-      if (dia < hoje || (ajuste === 'livre' && !registrados.length)) {
-        if (registrados.length) doDia.push(montarBloco(base, registrados))
-        else if (ajuste === 'livre') doDia.push({ ...base, livre: true })
-        else doDia.push({ ...base, perdido: true })
+      for (const [id, nota] of notasDoBloco) {
+        const topico = porId.get(id)
+        const grupo = registradosPorMateria.get(topico.materia.id) ?? []
+
+        grupo.push({ topico, materia: topico.materia, tipo: 'feito', nota })
+        registradosPorMateria.set(topico.materia.id, grupo)
+      }
+
+      // Notas de outra matéria no mesmo horário: um bloco à parte (não
+      // planejado, então fora do balanço)
+      const blocosAParte = (materiaDoBloco) => {
+        for (const [materia, grupo] of registradosPorMateria) {
+          if (materia === materiaDoBloco) continue
+          doDia.push(
+            montarBloco(
+              { chave: `${chave} ${materia}`, dia, hora, avulso: true },
+              grupo,
+            ),
+          )
+        }
+      }
+
+      if (dia < hoje || (ajuste === 'livre' && !registradosPorMateria.size)) {
+        const [primeiro] = registradosPorMateria.values()
+
+        if (primeiro) {
+          doDia.push(montarBloco(base, primeiro))
+          blocosAParte(primeiro[0].materia.id)
+        } else if (ajuste === 'livre') {
+          doDia.push({ ...base, livre: true })
+        } else {
+          doDia.push({ ...base, perdido: true })
+        }
         continue
       }
 
-      // A fila: a da pessoa (à mão) ou o tópico que o rodízio escolher
-      let ids = filaDoAjuste(ajuste)?.filter((id) => porId.has(id)) ?? []
+      // A fila: a da pessoa (à mão) ou o tópico que o rodízio escolher;
+      // só tópicos de uma matéria
+      let ids = soDaMesmaMateria(
+        filaDoAjuste(ajuste)?.filter((id) => porId.has(id)) ?? [],
+        materiaDe,
+      )
 
       if (!ids.length && ajuste !== 'livre') {
         let melhor = null
@@ -630,14 +682,23 @@ export function montarCronograma(estado, { de, ate, hoje }) {
         if (melhor) ids = [melhor.id]
       }
 
-      // Tópico com nota neste bloco que saiu da fila continua aparecendo
-      for (const id of notasDoBloco.keys()) {
-        if (!ids.includes(id)) ids.push(id)
+      // Sem fila mas com nota (horário livre que teve estudo): a matéria
+      // da primeira nota
+      if (!ids.length && registradosPorMateria.size) {
+        ids = [registradosPorMateria.values().next().value[0].topico.id]
       }
 
       if (!ids.length) {
         doDia.push({ ...base, livre: true, semTopico: !ajuste })
         continue
+      }
+
+      const materiaDoBloco = materiaDe.get(ids[0])
+
+      // Tópico da mesma matéria com nota neste bloco, que saiu da fila,
+      // continua aparecendo; de outra matéria, vira um bloco à parte
+      for (const item of registradosPorMateria.get(materiaDoBloco) ?? []) {
+        if (!ids.includes(item.topico.id)) ids.push(item.topico.id)
       }
 
       const fila = ids.map((id) => {
@@ -652,6 +713,7 @@ export function montarCronograma(estado, { de, ate, hoje }) {
       })
 
       doDia.push(montarBloco(base, fila))
+      blocosAParte(materiaDoBloco)
 
       // Os da fila ainda sem nota: o rodízio faz de conta que já estudou
       for (const item of fila) {
@@ -766,7 +828,10 @@ export function ajustarBloco(estado, chave, valor) {
   const ajustes = { ...estado.ajustes }
 
   if (Array.isArray(valor)) {
-    const fila = [...new Set(valor)].slice(0, MAXIMO_NA_FILA)
+    const fila = soDaMesmaMateria(
+      [...new Set(valor)],
+      materiasDosTopicos(estado.materias),
+    ).slice(0, MAXIMO_NA_FILA)
 
     ajustes[chave] = fila.length ? fila : 'livre'
   } else if (valor) {
