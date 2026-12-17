@@ -81,6 +81,23 @@ export function minhasTarefasDosGrupos(grupos) {
 }
 
 /**
+ * Tira as tarefas de grupo ligado a uma matéria de outro semestre: o grupo
+ * fica no semestre da matéria e, terminado esse semestre, não aparece no
+ * mural do seguinte. Grupo sem matéria ligada (ou ligado a uma matéria que
+ * não existe mais) continua aparecendo.
+ */
+export function soDoSemestre(itens, materiasDoSemestre, todasAsMaterias) {
+  const tem = (lista, id) => lista.some((materia) => String(materia.id) === id)
+
+  return itens.filter(
+    (item) =>
+      item.materiaId === null ||
+      tem(materiasDoSemestre, item.materiaId) ||
+      !tem(todasAsMaterias, item.materiaId),
+  )
+}
+
+/**
  * Concluir (ou voltar a fazer) pelo mural pessoal muda a tarefa no grupo:
  * vai para o Feito do quadro (ou volta para o A fazer).
  */
