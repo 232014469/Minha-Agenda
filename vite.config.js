@@ -49,4 +49,7 @@ export default defineConfig({
   // em vez de trocar de porta (assim o favorito no navegador sempre funciona).
   server: { port: 5180, strictPort: true },
   preview: { port: 5181, strictPort: true },
+  // Testes: com o computador ocupado (todos os arquivos ao mesmo tempo), um
+  // teste mais longo passava dos 5 s padrão e falhava sem estar errado
+  test: { testTimeout: 15000 },
 })

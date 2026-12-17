@@ -38,15 +38,16 @@ html:root[data-tema='vidro'] {
   --cor-turquesa-claro: rgb(150 230 220 / 0.2);
   --cor-marrom-claro: rgb(225 205 185 / 0.2);
 
-  --cor-alerta: #ffb4a8;
+  /* Atrasado e alerta: vermelho de verdade, em todo lugar */
+  --cor-alerta: #ef4136;
   --cor-superficie: rgb(255 255 255 / 0.14);
   --cor-hover: rgb(255 255 255 / 0.22);
   --cor-trilho: rgb(255 255 255 / 0.2);
   --cor-apagada: rgb(255 255 255 / 0.08);
   --cor-vazio-fundo: rgb(255 255 255 / 0.06);
   --cor-vazio-borda: rgb(255 255 255 / 0.4);
-  --cor-erro-fundo: rgb(255 120 120 / 0.2);
   --cor-erro-borda: rgb(255 170 170 / 0.6);
+  --cor-erro-fundo: rgb(255 120 120 / 0.2);
   --cor-erro-texto: #ffdcd8;
   --cor-perigo-claro: rgb(255 120 120 / 0.2);
   --cor-botao-lilas: #fff;
@@ -452,8 +453,7 @@ html:root[data-tema='vidro'] {
 }
 
 /* Post-its: a folha clara entre o bloco e a de baixo volta a aparecer (o
-   fundo do painel é transparente no Vidro), e o atrasado fica vermelho de
-   verdade, não o rosa claro usado nos textos de alerta sobre o vidro */
+   fundo do painel é transparente no Vidro) */
 :root[data-tema='vidro'] .postit-bloco {
   box-shadow:
     3px 3px 0 rgb(255 255 255 / 0.85),
@@ -461,6 +461,39 @@ html:root[data-tema='vidro'] {
     6px 7px 10px rgb(var(--sombra) / 0.18);
 }
 
-:root[data-tema='vidro'] :is(.postit-pagina, .postit-janela) {
-  --cor-alerta: #e5392f;
+/* O post-it aberto (escrever ou editar) é papel na cor da matéria, como nos
+   outros temas: letra escura e campos e botões claros, para ler */
+:root[data-tema='vidro'] .postit-janela {
+  --cor-texto: #22313d;
+  --cor-texto-suave: rgb(34 49 61 / 0.75);
+
+  color: var(--cor-texto);
+}
+
+:root[data-tema='vidro']
+  .postit-janela
+  :is(input, select, textarea, button:not(.postit-alerta)) {
+  border-color: rgb(34 49 61 / 0.2);
+  background: rgb(255 255 255 / 0.78);
+  color: var(--cor-texto);
+}
+
+:root[data-tema='vidro'] .postit-janela :is(input, textarea)::placeholder {
+  color: rgb(34 49 61 / 0.5);
+}
+
+/* Fluxograma: o "Cursada" (botão claro) com a letra em azul, não branca */
+:root[data-tema='vidro'] .fluxo-cursada .fluxo-marcar {
+  color: var(--tema-texto);
+}
+
+:root[data-tema='vidro'] .postit-janela .postit-materia {
+  color: var(--cor-texto);
+}
+
+/* O aviso de atrasadas em Próximas tarefas: faixa vermelha com letra branca
+   (vermelho sobre o fundo avermelhado do vidro não se lê) */
+:root[data-tema='vidro'] .inicio-alerta {
+  background: rgb(239 65 54 / 0.85);
+  color: #fff;
 }
