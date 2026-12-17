@@ -21,7 +21,6 @@ describe('preferências do aparelho', () => {
       bordoes: true,
       cantinho: 'lembrete',
       ceu: false,
-      vidro: false,
       fonte: 'normal',
       revisao: true,
       revisaoMinutos: 60,
@@ -33,7 +32,7 @@ describe('preferências do aparelho', () => {
     })
   })
 
-  it('quem já usava fica nas entregas, com céu e vidro', () => {
+  it('quem já usava fica nas entregas, com céu', () => {
     localStorage.clear()
     localStorage.setItem('wolf-study.dados', '{}')
     recarregarPreferencias()
@@ -41,7 +40,6 @@ describe('preferências do aparelho', () => {
     expect(lerPreferencias()).toMatchObject({
       objetivo: 'entregas',
       ceu: true,
-      vidro: true,
     })
   })
 

@@ -662,3 +662,13 @@ fieldset.config-linha > legend.config-linha-nome {
 .config-mascotes > legend.config-linha-nome {
   margin-bottom: 6px;
 }
+
+/* A bolinha do tema Vidro: uma gota de vidro azulada */
+.config-tema-vidro .config-tema-amostra {
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 12%, transparent 30%),
+    linear-gradient(160deg, #6f93b0, #2d4b63);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.6),
+    inset 0 -3px 5px rgb(0 0 0 / 0.2);
+}

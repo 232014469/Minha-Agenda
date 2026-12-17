@@ -10,6 +10,8 @@ export const TEMAS = [
   { id: 'rosa', nome: 'Rosa' },
   { id: 'amarelo', nome: 'Amarelo' },
   { id: 'doce', nome: 'Reino doce' },
+  // Tudo de vidro líquido, com fundo próprio (ver styles/tema-vidro.css)
+  { id: 'vidro', nome: 'Vidro' },
 ]
 
 const CHAVE = `${APP.chaveDosDados}.tema`

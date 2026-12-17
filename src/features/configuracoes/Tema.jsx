@@ -39,11 +39,12 @@ function Interruptor({ id, nome, dica, ligado, aoMudar }) {
 /**
  * Aparência do app neste aparelho, em linhas compactas: claro, escuro ou
  * automático; a cor (só as bolinhas, o nome fica para o leitor de tela e
- * ao passar o mouse); o tamanho do texto; e os efeitos (céu animado e
- * vidro líquido).
+ * ao passar o mouse; o Vidro é um tema à parte, todo de vidro líquido, com
+ * fundo próprio, então nele o claro/escuro some); o tamanho do texto; e o
+ * céu animado.
  */
 export default function Tema() {
-  const { ceu, vidro, fonte } = usePreferencias()
+  const { ceu, fonte } = usePreferencias()
   const [atual, setAtual] = useState(lerTema)
   const [modo, setModo] = useState(lerModo)
 
@@ -64,26 +65,32 @@ export default function Tema() {
       className="secao-caixa config-secao config-aparencia"
       aria-label="Aparência"
     >
-      <fieldset className="config-linha">
-        <legend className="config-linha-nome">Modo</legend>
-        <span className="config-segmentos">
-          {MODOS.map((opcao) => (
-            <label key={opcao.id} title={opcao.dica ?? opcao.nome}>
-              <input
-                type="radio"
-                name="modo"
-                aria-label={
-                  opcao.dica ? `${opcao.nome} (${opcao.dica})` : opcao.nome
-                }
-                value={opcao.id}
-                checked={modo === opcao.id}
-                onChange={() => setModo(aplicarModo(opcao.id))}
-              />
-              {opcao.id === 'auto' ? 'Auto' : opcao.nome}
-            </label>
-          ))}
-        </span>
-      </fieldset>
+      {atual === 'vidro' ? (
+        <p className="config-linha config-dica">
+          O Vidro tem o próprio fundo, azulado: claro e escuro não mudam nele.
+        </p>
+      ) : (
+        <fieldset className="config-linha">
+          <legend className="config-linha-nome">Modo</legend>
+          <span className="config-segmentos">
+            {MODOS.map((opcao) => (
+              <label key={opcao.id} title={opcao.dica ?? opcao.nome}>
+                <input
+                  type="radio"
+                  name="modo"
+                  aria-label={
+                    opcao.dica ? `${opcao.nome} (${opcao.dica})` : opcao.nome
+                  }
+                  value={opcao.id}
+                  checked={modo === opcao.id}
+                  onChange={() => setModo(aplicarModo(opcao.id))}
+                />
+                {opcao.id === 'auto' ? 'Auto' : opcao.nome}
+              </label>
+            ))}
+          </span>
+        </fieldset>
+      )}
 
       <fieldset className="config-linha">
         <legend className="config-linha-nome">Cor</legend>
@@ -140,13 +147,6 @@ export default function Tema() {
         dica="sol, nuvens, chuva e lua"
         ligado={ceu}
         aoMudar={(ligado) => mudarPreferencia('ceu', ligado)}
-      />
-      <Interruptor
-        id="config-vidro"
-        nome="Vidro líquido"
-        dica="cartões meio transparentes"
-        ligado={vidro}
-        aoMudar={(ligado) => mudarPreferencia('vidro', ligado)}
       />
     </section>
   )

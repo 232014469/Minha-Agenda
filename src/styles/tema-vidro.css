@@ -1,0 +1,434 @@
+/*
+ * Tema "Vidro": um tema próprio (não acompanha os outros), em que tudo é de
+ * vidro líquido, até o menu, as abas e os botões. Por trás, um fundo
+ * azul-acinzentado com manchas suaves; por cima, superfícies translúcidas
+ * com desfoque, véu claro e uma borda de luz, e o texto em branco. O que
+ * está ativo (o item do menu, o botão principal, a aba escolhida) fica
+ * branco sólido, com o texto em azul. O tema tem o próprio fundo: claro e
+ * escuro não mudam nada nele.
+ */
+html:root[data-tema='vidro'] {
+  --tema: #fff;
+  --tema-escuro: #fff;
+  --tema-suave: rgb(255 255 255 / 0.3);
+  --tema-texto: #1f4560;
+
+  --cor-fundo: #2d4b63;
+  --cor-papel: rgb(255 255 255 / 0.1);
+  --cor-menu: rgb(255 255 255 / 0.12);
+  --cor-texto: #fff;
+  --cor-texto-suave: rgb(255 255 255 / 0.78);
+  --cor-borda: rgb(255 255 255 / 0.22);
+  --cor-borda-forte: rgb(255 255 255 / 0.4);
+
+  --cor-lilas: rgb(255 255 255 / 0.28);
+  --cor-lilas-claro: rgb(255 255 255 / 0.12);
+  --cor-lilas-escuro: #fff;
+  --cor-verde: rgb(150 225 180 / 0.6);
+  --cor-verde-claro: rgb(150 225 180 / 0.2);
+  --cor-verde-escuro: #c8f2d6;
+  --cor-amarelo: rgb(255 225 150 / 0.6);
+  --cor-amarelo-claro: rgb(255 225 150 / 0.2);
+  --cor-azul-claro: rgb(150 210 255 / 0.2);
+  --cor-rosa-claro: rgb(255 180 195 / 0.2);
+  --cor-laranja-claro: rgb(255 200 150 / 0.2);
+  --cor-turquesa-claro: rgb(150 230 220 / 0.2);
+  --cor-marrom-claro: rgb(225 205 185 / 0.2);
+
+  --cor-alerta: #ffb4a8;
+  --cor-superficie: rgb(255 255 255 / 0.14);
+  --cor-hover: rgb(255 255 255 / 0.22);
+  --cor-trilho: rgb(255 255 255 / 0.2);
+  --cor-apagada: rgb(255 255 255 / 0.08);
+  --cor-vazio-fundo: rgb(255 255 255 / 0.06);
+  --cor-vazio-borda: rgb(255 255 255 / 0.4);
+  --cor-erro-fundo: rgb(255 120 120 / 0.2);
+  --cor-erro-borda: rgb(255 170 170 / 0.6);
+  --cor-erro-texto: #ffdcd8;
+  --cor-perigo-claro: rgb(255 120 120 / 0.2);
+  --cor-botao-lilas: #fff;
+  --cor-botao-lilas-borda: #fff;
+  --cor-botao-lilas-texto: #1f4560;
+  --cor-texto-no-destaque: #1f4560;
+
+  --sombra: 10 25 40;
+  --vidro: 255 255 255;
+
+  --fonte-titulo:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --fonte-texto:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --raio: 16px;
+
+  /* O material de vidro */
+  --vidro-veu-alto: rgb(255 255 255 / 0.2);
+  --vidro-veu-baixo: rgb(255 255 255 / 0.07);
+  --vidro-luz: rgb(255 255 255 / 0.75);
+  --vidro-luz-fraca: rgb(255 255 255 / 0.12);
+  --vidro-desfoque: blur(18px) saturate(1.6);
+
+  color-scheme: dark;
+}
+
+/* Cores das matérias: o mesmo tom, translúcido */
+:root[data-tema='vidro'] [class*='materia-cor-'] {
+  --painel-fundo: color-mix(in srgb, var(--painel-forte) 30%, transparent);
+  --painel-destaque: #fff;
+}
+
+/* O fundo: azul-acinzentado com manchas suaves, parado atrás da página */
+:root[data-tema='vidro'] body {
+  background:
+    radial-gradient(
+      55vmax 45vmax at 12% 8%,
+      rgb(130 160 185 / 0.7),
+      transparent 65%
+    ),
+    radial-gradient(
+      45vmax 40vmax at 90% 30%,
+      rgb(60 115 140 / 0.75),
+      transparent 65%
+    ),
+    radial-gradient(
+      50vmax 40vmax at 80% 95%,
+      rgb(150 140 145 / 0.55),
+      transparent 65%
+    ),
+    radial-gradient(
+      40vmax 35vmax at 8% 80%,
+      rgb(40 85 115 / 0.8),
+      transparent 65%
+    ),
+    linear-gradient(160deg, #3f6280, #26445e 55%, #1d364d);
+  background-attachment: fixed;
+}
+
+:root[data-tema='vidro'] :is(.layout, .layout-coluna) {
+  background: transparent;
+}
+
+/* Sem enfeites: céu, estrelas, argolas, fita e manchas somem */
+:root[data-tema='vidro'][data-tema] .ceu,
+:root[data-tema='vidro'] .ceu-dia,
+:root[data-tema='vidro'] .layout-menu::after,
+:root[data-tema='vidro'] .layout-coluna::before,
+:root[data-tema='vidro'] .layout-coluna::after,
+:root[data-tema='vidro'] .titulo-pagina::before,
+:root[data-tema='vidro'] .lembrete-fita {
+  display: none;
+}
+
+:root[data-tema='vidro'] :is(h1, h2, h3) {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+:root[data-tema='vidro'] :is(.layout-marca, .titulo-pagina) {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+:root[data-tema='vidro'] .titulo-pagina::after {
+  width: 40px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.8);
+  opacity: 1;
+  -webkit-mask: none;
+  mask: none;
+}
+
+/* As superfícies de vidro: caixas, colunas, painéis, janelas e o menu */
+:root[data-tema='vidro']
+  :is(
+    .secao-caixa,
+    .inicio-caixa,
+    .materia-caixa,
+    .agenda-calendario,
+    .agenda-caixa,
+    .estudo-dia,
+    .estudo-coluna,
+    .estudo-numeros:not(.compacto) > .estudo-numero,
+    .estudo-como,
+    .config-painel,
+    .estudo-janela,
+    .agenda-dia-janela,
+    .lembrete,
+    .relogio-compacto
+  ) {
+  border-color: transparent;
+  background: linear-gradient(
+    180deg,
+    var(--vidro-veu-alto),
+    var(--vidro-veu-baixo) 60%
+  );
+  box-shadow:
+    inset 0 1px 0 var(--vidro-luz),
+    inset 0 -14px 24px -18px rgb(0 0 0 / 0.18),
+    0 10px 30px rgb(var(--sombra) / 0.25);
+  -webkit-backdrop-filter: var(--vidro-desfoque);
+  backdrop-filter: var(--vidro-desfoque);
+}
+
+/* O lembrete deixa de ser papel torto: um cartão de vidro reto */
+:root[data-tema='vidro'] .lembrete {
+  border-radius: var(--raio);
+  rotate: none;
+}
+
+/* As caixas comuns viram referência para a borda de luz */
+:root[data-tema='vidro']
+  :is(
+    .secao-caixa,
+    .inicio-caixa,
+    .materia-caixa,
+    .agenda-calendario,
+    .agenda-caixa,
+    .estudo-dia,
+    .estudo-coluna,
+    .estudo-numeros:not(.compacto) > .estudo-numero,
+    .estudo-como,
+    .agenda-dia-janela
+  ) {
+  position: relative;
+}
+
+/* A borda de luz: um anel mais forte no alto à esquerda e embaixo à
+   direita, como a borda de uma lente */
+:root[data-tema='vidro']
+  :is(
+    .secao-caixa,
+    .inicio-caixa,
+    .materia-caixa,
+    .agenda-calendario,
+    .agenda-caixa,
+    .estudo-dia,
+    .estudo-coluna,
+    .estudo-numeros:not(.compacto) > .estudo-numero,
+    .estudo-como,
+    .config-painel,
+    .estudo-janela,
+    .agenda-dia-janela,
+    .lembrete
+  )::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--vidro-luz),
+    var(--vidro-luz-fraca) 35%,
+    var(--vidro-luz-fraca) 65%,
+    var(--vidro-luz) 100%
+  );
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* Painel das configurações e janelas por cima: desfoque forte, para ler */
+:root[data-tema='vidro']
+  :is(.config-painel, .estudo-janela, .agenda-dia-janela) {
+  background: linear-gradient(
+    180deg,
+    rgb(40 70 95 / 0.55),
+    rgb(30 55 78 / 0.45)
+  );
+  box-shadow:
+    inset 0 1px 0 var(--vidro-luz),
+    0 20px 50px rgb(var(--sombra) / 0.4);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+}
+
+/* Peças, botões, abas e campos: pílulas de vidro (sem desfoque de novo) */
+:root[data-tema='vidro']
+  :is(
+    .estudo-bloco,
+    .estudo-topico,
+    .estudo-fila-item,
+    .estudo-materia,
+    .estudo-botao:not(.principal),
+    .estudo-hora,
+    .estudo-escolha,
+    .estudo-nivel,
+    .config-cantinho-opcao,
+    .config-segmentos,
+    .config-abas,
+    .config-secao button,
+    .abas,
+    .campo :is(input, select, textarea),
+    .inicio-progresso-numeros > div,
+    .inicio-frase,
+    .inicio-cartoes button
+  ) {
+  border-color: rgb(255 255 255 / 0.28);
+  background-color: rgb(255 255 255 / 0.12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 2px 8px rgb(var(--sombra) / 0.15);
+  color: var(--cor-texto);
+}
+
+:root[data-tema='vidro'] :is(.estudo-bloco, .estudo-topico, .estudo-materia) {
+  border-top-color: rgb(255 255 255 / 0.22);
+  border-right-color: rgb(255 255 255 / 0.22);
+  border-bottom-color: rgb(255 255 255 / 0.22);
+}
+
+:root[data-tema='vidro'] .campo :is(input, select, textarea)::placeholder {
+  color: rgb(255 255 255 / 0.55);
+}
+
+/* O ativo fica branco sólido, com o texto em azul */
+:root[data-tema='vidro']
+  :is(
+    .abas button[aria-pressed='true'],
+    .config-abas button[aria-selected='true'],
+    .config-segmentos label:has(input:checked),
+    .estudo-escolha:has(input:checked)
+  ) {
+  background: #fff;
+  color: var(--tema-texto);
+}
+
+:root[data-tema='vidro'] .estudo-nivel:has(input:checked) {
+  border-color: #fff;
+  background: rgb(255 255 255 / 0.32);
+}
+
+:root[data-tema='vidro'] .config-cantinho-opcao:has(input:checked) {
+  border-color: #fff;
+  background: rgb(255 255 255 / 0.3);
+}
+
+/* Etiquetas e números sobre o vidro: claros */
+:root[data-tema='vidro'] :is(.estudo-bloco-tipo, .estudo-bloco-nota) {
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+
+:root[data-tema='vidro'] .estudo-bloco-tipo.revisao {
+  background: rgb(255 150 140 / 0.3);
+  color: #fff;
+}
+
+/* O menu: no computador, uma faixa de vidro; o link ativo, branco */
+@media (min-width: 761px) {
+  :root[data-tema='vidro'] .layout-menu {
+    border-right: 1px solid rgb(255 255 255 / 0.2);
+    background: linear-gradient(
+      180deg,
+      var(--vidro-veu-alto),
+      var(--vidro-veu-baixo)
+    );
+    box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.35);
+    -webkit-backdrop-filter: var(--vidro-desfoque);
+    backdrop-filter: var(--vidro-desfoque);
+  }
+}
+
+:root[data-tema='vidro'] .layout-links a:hover {
+  border-color: rgb(255 255 255 / 0.3);
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4);
+}
+
+:root[data-tema='vidro'] .layout-links-marcador {
+  background: #fff;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 14px rgb(var(--sombra) / 0.3);
+}
+
+/* Celular: a barra de baixo é uma doca de vidro */
+@media (max-width: 760px) {
+  :root[data-tema='vidro'] .layout-menu {
+    border-color: transparent;
+    background: linear-gradient(
+      180deg,
+      var(--vidro-veu-alto),
+      var(--vidro-veu-baixo)
+    );
+    box-shadow:
+      inset 0 1px 0 var(--vidro-luz),
+      inset 0 0 0 1px rgb(255 255 255 / 0.15),
+      0 10px 30px rgb(var(--sombra) / 0.35);
+    -webkit-backdrop-filter: var(--vidro-desfoque);
+    backdrop-filter: var(--vidro-desfoque);
+  }
+}
+
+/* Navegadores sem desfoque, ou quem pediu menos transparência no sistema:
+   vidro bem mais opaco, para ler bem */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  :root[data-tema='vidro']
+    :is(
+      .secao-caixa,
+      .inicio-caixa,
+      .materia-caixa,
+      .agenda-calendario,
+      .agenda-caixa,
+      .estudo-dia,
+      .estudo-coluna,
+      .estudo-como,
+      .config-painel,
+      .estudo-janela,
+      .agenda-dia-janela,
+      .layout-menu
+    ) {
+    background: rgb(35 62 85 / 0.92);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-tema='vidro']
+    :is(
+      .secao-caixa,
+      .inicio-caixa,
+      .materia-caixa,
+      .agenda-calendario,
+      .agenda-caixa,
+      .estudo-dia,
+      .estudo-coluna,
+      .estudo-como,
+      .config-painel,
+      .estudo-janela,
+      .agenda-dia-janela,
+      .layout-menu
+    ) {
+    background: rgb(35 62 85 / 0.94);
+  }
+}
+
+/* Relógio: o botão principal é branco, com o ícone em azul */
+:root[data-tema='vidro'] .relogio-botoes .relogio-principal {
+  color: var(--tema-texto);
+}
+
+:root[data-tema='vidro'] .relogio-botoes button:not(.relogio-principal) {
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+
+/* Balanço do dia: um círculo claro, para o sinal aparecer sobre o vidro */
+:root[data-tema='vidro'] .agenda-dia-balanco {
+  background: rgb(255 255 255 / 0.85);
+}
+
+/* O link ativo (branco) com o texto e o ícone em azul, também no celular */
+:root[data-tema='vidro'] .layout-menu .layout-links a.active {
+  color: var(--tema-texto);
+}

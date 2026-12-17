@@ -15,8 +15,7 @@ import {
  * se os sons tocam, se os bordões substituem alguns miados e o que fica no
  * alto do menu (`cantinho`): o gatinho, o relógio de estudo, o cartão "Hoje"
  * ou um quadro de lembrete; e se o céu é animado (`ceu`: sol, nuvens, chuva
- * e lua; desligado, sobram só as estrelas da noite) e se os cartões são de
- * vidro líquido (`vidro`: meio transparentes e embaçados), e o tamanho do
+ * e lua; desligado, sobram só as estrelas da noite) e o tamanho do
  * texto (`fonte`, ver FONTES). Sem ser o gatinho, ele some de todo lugar. Opções que saíram do app
  * são esquecidas ao ler.
  */
@@ -47,7 +46,6 @@ const PADRAO = {
   bordoes: true,
   cantinho: 'lembrete',
   ceu: true,
-  vidro: true,
   fonte: 'normal',
   // Plano de revisão das provas (ver features/revisao)
   revisao: true,
@@ -60,13 +58,12 @@ const PADRAO = {
   relogioFoco: PADRAO_DO_FOCO,
   relogioPausa: PADRAO_DA_PAUSA,
 }
-// Quem chega agora começa sóbrio: sem céu animado nem vidro, e responde às
+// Quem chega agora começa sóbrio: sem céu animado, e responde às
 // boas-vindas (objetivo). Fica guardado na primeira leitura, senão, quando
 // os dados aparecessem, a pessoa "viraria" quem já usava.
 const PADRAO_DE_QUEM_CHEGA = {
   cantinho: 'lembrete',
   ceu: false,
-  vidro: false,
   objetivo: null,
 }
 const CHAVE = `${APP.chaveDosDados}.preferencias`
@@ -89,7 +86,7 @@ function ler() {
         // Quem já usava continua com o gatinho, que era o padrão até então
         salvas.cantinho = 'gatinho'
       } else {
-        // Primeira vez: o lembrete, sem céu nem vidro, e as boas-vindas.
+        // Primeira vez: o lembrete, sem céu, e as boas-vindas.
         // O resto a pessoa liga nas Configurações, se quiser.
         Object.assign(salvas, PADRAO_DE_QUEM_CHEGA)
         localStorage.setItem(

@@ -92,14 +92,17 @@ describe('Tema', () => {
     expect(lerPreferencias().ceu).toBe(true)
   })
 
-  it('liga e desliga o liquid glass', () => {
+  it('o Vidro é um tema à parte: tudo de vidro, sem claro e escuro', () => {
     render(<Tema />)
 
-    const vidro = screen.getByRole('switch', { name: 'Vidro líquido' })
+    expect(screen.getByRole('radio', { name: /Claro/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Vidro' }))
 
-    expect(vidro).not.toBeChecked()
-    fireEvent.click(vidro)
-    expect(lerPreferencias().vidro).toBe(true)
+    expect(document.documentElement.dataset.tema).toBe('vidro')
+    expect(screen.queryByRole('radio', { name: /Claro/ })).toBeNull()
+    expect(screen.getByText(/O Vidro tem o próprio fundo/)).toBeInTheDocument()
+    // Não existe mais a chave separada do vidro
+    expect(screen.queryByRole('switch', { name: /Vidro/ })).toBeNull()
   })
 
   it('escolhe o tamanho do texto', () => {
