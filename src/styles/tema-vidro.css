@@ -4,8 +4,9 @@
  * azul-acinzentado com manchas suaves; por cima, superfícies translúcidas
  * com desfoque, véu claro e uma borda de luz, e o texto em branco. O que
  * está ativo (o item do menu, o botão principal, a aba escolhida) fica
- * branco sólido, com o texto em azul. O tema tem o próprio fundo: claro e
- * escuro não mudam nada nele.
+ * branco sólido, com o texto em azul. A letra e os enfeites (sublinhado,
+ * argolas, manchas, o bilhete do lembrete) são os mesmos dos temas
+ * coloridos. O tema tem o próprio fundo: claro e escuro não mudam nada nele.
  */
 html:root[data-tema='vidro'] {
   --tema: #fff;
@@ -54,14 +55,6 @@ html:root[data-tema='vidro'] {
   --sombra: 10 25 40;
   --vidro: 255 255 255;
 
-  --fonte-titulo:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
-  --fonte-texto:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    sans-serif;
-  --raio: 16px;
-
   /* O material de vidro */
   --vidro-veu-alto: rgb(255 255 255 / 0.2);
   --vidro-veu-baixo: rgb(255 255 255 / 0.07);
@@ -109,37 +102,6 @@ html:root[data-tema='vidro'] {
   background: transparent;
 }
 
-/* Sem enfeites: céu, estrelas, argolas, fita e manchas somem */
-:root[data-tema='vidro'][data-tema] .ceu,
-:root[data-tema='vidro'] .ceu-dia,
-:root[data-tema='vidro'] .layout-menu::after,
-:root[data-tema='vidro'] .layout-coluna::before,
-:root[data-tema='vidro'] .layout-coluna::after,
-:root[data-tema='vidro'] .titulo-pagina::before,
-:root[data-tema='vidro'] .lembrete-fita {
-  display: none;
-}
-
-:root[data-tema='vidro'] :is(h1, h2, h3) {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-:root[data-tema='vidro'] :is(.layout-marca, .titulo-pagina) {
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-:root[data-tema='vidro'] .titulo-pagina::after {
-  width: 40px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.8);
-  opacity: 1;
-  -webkit-mask: none;
-  mask: none;
-}
-
 /* As superfícies de vidro: caixas, colunas, painéis, janelas e o menu */
 :root[data-tema='vidro']
   :is(
@@ -155,7 +117,6 @@ html:root[data-tema='vidro'] {
     .config-painel,
     .estudo-janela,
     .agenda-dia-janela,
-    .lembrete,
     .relogio-compacto
   ) {
   border-color: transparent;
@@ -170,12 +131,6 @@ html:root[data-tema='vidro'] {
     0 10px 30px rgb(var(--sombra) / 0.25);
   -webkit-backdrop-filter: var(--vidro-desfoque);
   backdrop-filter: var(--vidro-desfoque);
-}
-
-/* O lembrete deixa de ser papel torto: um cartão de vidro reto */
-:root[data-tema='vidro'] .lembrete {
-  border-radius: var(--raio);
-  rotate: none;
 }
 
 /* As caixas comuns viram referência para a borda de luz */
@@ -210,8 +165,7 @@ html:root[data-tema='vidro'] {
     .estudo-como,
     .config-painel,
     .estudo-janela,
-    .agenda-dia-janela,
-    .lembrete
+    .agenda-dia-janela
   )::before {
   content: '';
   position: absolute;
