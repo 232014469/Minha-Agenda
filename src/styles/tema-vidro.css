@@ -138,14 +138,71 @@ html:root[data-tema='vidro'] {
     var(--vidro-veu-baixo) 60%
   );
   /* A borda de luz, como a de uma lente: mais forte no alto à esquerda e
-     embaixo à direita. Feita só com sombras (sem máscara por cima da
-     caixa), que o Safari desenha junto com o desfoque sem deixar faixas */
+     embaixo à direita. Feita só com sombras (sem máscara por cima) */
   box-shadow:
     inset 1.5px 1.5px 0 -0.5px var(--vidro-luz),
     inset -1.5px -1.5px 0 -0.5px rgb(255 255 255 / 0.45),
     inset 0 0 0 1px var(--vidro-luz-fraca),
     inset 0 -14px 24px -18px rgb(0 0 0 / 0.18),
     0 10px 30px rgb(var(--sombra) / 0.25);
+  -webkit-backdrop-filter: var(--vidro-desfoque);
+  backdrop-filter: var(--vidro-desfoque);
+}
+
+/* As caixas da página (não as janelas, que rolam por dentro): o vidro vai
+   numa camada só dele, atrás do conteúdo. O Chrome, com a placa de vídeo,
+   às vezes desfocava junto o próprio conteúdo da caixa e deixava uma faixa
+   borrada na lateral e no pé; numa camada sem nada dentro isso não ocorre */
+:root[data-tema='vidro']
+  :is(
+    .secao-caixa,
+    .inicio-caixa,
+    .materia-caixa,
+    .agenda-calendario,
+    .agenda-caixa,
+    .estudo-dia,
+    .estudo-coluna,
+    .estudo-numeros:not(.compacto) > .estudo-numero,
+    .estudo-como,
+    .relogio-compacto
+  ) {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  box-shadow: 0 10px 30px rgb(var(--sombra) / 0.25);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-tema='vidro']
+  :is(
+    .secao-caixa,
+    .inicio-caixa,
+    .materia-caixa,
+    .agenda-calendario,
+    .agenda-caixa,
+    .estudo-dia,
+    .estudo-coluna,
+    .estudo-numeros:not(.compacto) > .estudo-numero,
+    .estudo-como,
+    .relogio-compacto
+  )::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    var(--vidro-veu-alto),
+    var(--vidro-veu-baixo) 60%
+  );
+  box-shadow:
+    inset 1.5px 1.5px 0 -0.5px var(--vidro-luz),
+    inset -1.5px -1.5px 0 -0.5px rgb(255 255 255 / 0.45),
+    inset 0 0 0 1px var(--vidro-luz-fraca),
+    inset 0 -14px 24px -18px rgb(0 0 0 / 0.18);
+  pointer-events: none;
   -webkit-backdrop-filter: var(--vidro-desfoque);
   backdrop-filter: var(--vidro-desfoque);
 }
