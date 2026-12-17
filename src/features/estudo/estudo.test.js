@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ajustarBloco,
   apagarMateria,
+  apagarTopico,
   balancoDoEstudo,
   blocosDasHorasLivres,
   horasLivresDosBlocos,
@@ -243,6 +244,111 @@ describe('cronograma (rodízio)', () => {
 
     expect(blocos).toHaveLength(1)
     expect(blocos[0]).toMatchObject({ avulso: true, nota: 6 })
+  })
+})
+
+describe('fila de tópicos num bloco', () => {
+  it('a pessoa junta tópicos no bloco, cada um com a sua nota', () => {
+    let estado = estadoDeExemplo()
+    const chave = `${HOJE} 19:00`
+
+    estado = ajustarBloco(estado, chave, ['p2', 'p3'])
+
+    let [bloco] = montarCronograma(estado, { de: HOJE, ate: HOJE, hoje: HOJE })
+
+    expect(bloco.fila.map((item) => item.topico.id)).toEqual(['p2', 'p3'])
+    expect(bloco).toMatchObject({ manual: true, feito: false })
+
+    // Só deu tempo da crase: o bloco ainda não está feito
+    estado = registrarNota(estado, {
+      dia: HOJE,
+      hora: '19:00',
+      topico: 'p2',
+      nota: 9,
+    })
+    ;[bloco] = montarCronograma(estado, { de: HOJE, ate: HOJE, hoje: HOJE })
+    expect(bloco.fila.map((item) => item.nota)).toEqual([9, undefined])
+    expect(bloco).toMatchObject({ feito: false, tipo: 'novo' })
+
+    estado = registrarNota(estado, {
+      dia: HOJE,
+      hora: '19:00',
+      topico: 'p3',
+      nota: 5,
+    })
+    ;[bloco] = montarCronograma(estado, { de: HOJE, ate: HOJE, hoje: HOJE })
+    expect(bloco).toMatchObject({ feito: true, tipo: 'feito' })
+    expect(estado.notas).toHaveLength(2)
+  })
+
+  it('cada tópico da fila segue a sua própria revisão', () => {
+    let estado = estadoDeExemplo()
+
+    estado = ajustarBloco(estado, '2026-12-14 19:00', ['p2', 'p3'])
+    estado = registrarNota(estado, {
+      dia: '2026-12-14',
+      hora: '19:00',
+      topico: 'p2',
+      nota: 9,
+    })
+    estado = registrarNota(estado, {
+      dia: '2026-12-14',
+      hora: '19:00',
+      topico: 'p3',
+      nota: 3,
+    })
+
+    // A regência (nota 3) volta logo; a crase (nota 9) só daqui a 14 dias
+    const ids = montarCronograma(estado, {
+      de: HOJE,
+      ate: '2026-12-20',
+      hoje: HOJE,
+    }).flatMap((bloco) => bloco.fila?.map((item) => item.topico.id) ?? [])
+
+    expect(ids[0]).toBe('p3')
+    expect(ids).not.toContain('p2')
+  })
+
+  it('o rodízio não repete no dia um tópico que já está numa fila', () => {
+    let estado = estadoDeExemplo()
+
+    estado = ajustarBloco(estado, `${HOJE} 19:00`, ['p1', 'm1'])
+
+    const [, segundo] = montarCronograma(estado, {
+      de: HOJE,
+      ate: HOJE,
+      hoje: HOJE,
+    })
+
+    expect(['p1', 'm1']).not.toContain(segundo.topico.id)
+  })
+
+  it('tirar um tópico tira das filas; fila vazia volta ao automático', () => {
+    let estado = estadoDeExemplo()
+
+    estado = ajustarBloco(estado, `${HOJE} 19:00`, ['p1', 'm1'])
+    estado = ajustarBloco(estado, `${HOJE} 20:00`, ['m1'])
+    estado = apagarTopico(estado, 'm1')
+
+    expect(estado.ajustes).toEqual({ [`${HOJE} 19:00`]: ['p1'] })
+    expect(
+      ajustarBloco(estado, `${HOJE} 19:00`, []).ajustes[`${HOJE} 19:00`],
+    ).toBe('livre')
+  })
+
+  it('ajuste antigo, de um tópico só, vira uma fila de um', () => {
+    const estado = validarEstudo({
+      ...estadoDeExemplo(),
+      ajustes: {
+        [`${HOJE} 19:00`]: 'p3',
+        [`${HOJE} 20:00`]: ['p1', 'x', 'p1'],
+      },
+    })
+
+    expect(estado.ajustes).toEqual({
+      [`${HOJE} 19:00`]: ['p3'],
+      [`${HOJE} 20:00`]: ['p1'],
+    })
   })
 })
 

@@ -270,13 +270,17 @@ export function validarEstudo(dados) {
   for (const [chave, valor] of Object.entries(dados.ajustes ?? {})) {
     const [dia, hora] = chave.split(' ')
 
-    if (
-      DIA.test(dia) &&
-      HORA.test(hora) &&
-      (valor === 'livre' || ids.has(valor))
-    ) {
+    if (!DIA.test(dia) || !HORA.test(hora)) continue
+    if (valor === 'livre') {
       ajustes[chave] = valor
+      continue
     }
+
+    const fila = [...new Set(filaDoAjuste(valor) ?? [])]
+      .filter((id) => ids.has(id))
+      .slice(0, MAXIMO_NA_FILA)
+
+    if (fila.length) ajustes[chave] = fila
   }
 
   const notas = (Array.isArray(dados.notas) ? dados.notas : [])
@@ -492,36 +496,69 @@ function fazDeContaQueEstudou(topico, dia) {
   }
 }
 
+/** Quantos tópicos cabem na fila de um bloco. */
+export const MAXIMO_NA_FILA = 6
+
+/**
+ * A fila de um bloco mudado à mão: os ids dos tópicos, na ordem de estudo
+ * (um ajuste antigo, de um tópico só, vira uma fila de um). "livre" e nada
+ * dão null.
+ */
+export function filaDoAjuste(ajuste) {
+  if (Array.isArray(ajuste)) return ajuste
+  if (typeof ajuste === 'string' && ajuste !== 'livre') return [ajuste]
+  return null
+}
+
+function tipoDoTopico(topico, dia) {
+  if (topico.status === 'novo') return 'novo'
+  return topico.proxima <= dia ? 'revisao' : 'reforco'
+}
+
 /**
  * Os blocos dos dias de `de` a `ate` (inclusive). Cada bloco:
- * `{ chave, dia, hora, topico, materia, tipo, manual, livre, nota, feito,
- * perdido }`.
+ * `{ chave, dia, hora, fila, topico, materia, tipo, manual, livre, nota,
+ * feito, perdido }`.
+ * - `fila`: os tópicos do bloco, na ordem de estudo, cada um
+ *   `{ topico, materia, tipo, nota }` (nota só se já registrada). O rodízio
+ *   põe um tópico; a pessoa pode acrescentar outros, tirar e reordenar.
+ *   Cada tópico tem a sua nota e segue a sua própria revisão.
+ * - `topico`, `materia` e `nota` são os do primeiro da fila; `tipo`, o do
+ *   próximo tópico ainda sem nota.
+ * - `feito`: todos da fila com nota.
  * - Dias que já passaram mostram o que foi registrado; bloco sem nota fica
  *   `perdido` (sem tópico: o rodízio daquele dia não é refeito).
  * - De hoje em diante, o rodízio escolhe o tópico de cada bloco, a partir
  *   de hoje (para o plano não mudar conforme a semana que se olha). Os
- *   ajustes feitos à mão valem por cima. Bloco de hoje já registrado fica
- *   `feito`, com a nota.
- * - tipo: "novo", "revisao" (venceu) ou "reforco" (domínio baixo).
+ *   ajustes feitos à mão valem por cima.
+ * - tipo: "novo", "revisao" (venceu), "reforco" (domínio baixo) ou "feito".
  * Notas registradas fora dos horários aparecem como blocos `avulso`.
  */
 export function montarCronograma(estado, { de, ate, hoje }) {
   const { semana } = estado.horarios
   let topicos = topicosComSituacao(estado, hoje)
   const porId = new Map(topicos.map((topico) => [topico.id, topico]))
-  const registradas = new Map()
-
-  for (const [dia, hora, topico, nota] of estado.notas) {
-    registradas.set(`${chaveDoBloco(dia, hora)} ${topico}`, nota)
-  }
-
-  const notaDoBloco = (dia, hora) =>
-    estado.notas.findLast((nota) => nota[0] === dia && nota[1] === hora)
 
   const blocos = []
   const fim = ate > hoje ? ate : hoje
   // Matérias planejadas nos últimos dias: espalha o rodízio entre elas
   const recentes = []
+
+  function montarBloco(base, fila) {
+    const [primeiro] = fila
+    const pendente = fila.find((item) => item.nota === undefined)
+
+    return {
+      ...base,
+      fila,
+      topico: primeiro.topico,
+      materia: primeiro.materia,
+      // O do próximo tópico sem nota (feito quando todos têm)
+      tipo: pendente ? pendente.tipo : 'feito',
+      nota: primeiro.nota,
+      feito: !pendente,
+    }
+  }
 
   for (let dia = de < hoje ? de : hoje; dia <= fim; dia = somarDias(dia, 1)) {
     const horas = semana[diaDe(dia).getDay()]
@@ -531,43 +568,45 @@ export function montarCronograma(estado, { de, ate, hoje }) {
     for (const hora of horas) {
       const chave = chaveDoBloco(dia, hora)
       const ajuste = estado.ajustes[chave]
-      const registro = notaDoBloco(dia, hora)
+      // As notas deste bloco, por tópico (a mais nova de cada um)
+      const notasDoBloco = new Map()
+
+      for (const nota of estado.notas) {
+        if (nota[0] === dia && nota[1] === hora && porId.has(nota[2])) {
+          notasDoBloco.set(nota[2], nota[3])
+        }
+      }
+
       const base = { chave, dia, hora, manual: Boolean(ajuste) }
+      const registrados = [...notasDoBloco].map(([id, nota]) => ({
+        topico: porId.get(id),
+        materia: porId.get(id).materia,
+        tipo: 'feito',
+        nota,
+      }))
 
-      if (registro) {
-        const topico = porId.get(registro[2])
-
-        doDia.push({
-          ...base,
-          topico,
-          materia: topico?.materia,
-          tipo: 'feito',
-          nota: registro[3],
-          feito: true,
-        })
+      if (dia < hoje || (ajuste === 'livre' && !registrados.length)) {
+        if (registrados.length) doDia.push(montarBloco(base, registrados))
+        else if (ajuste === 'livre') doDia.push({ ...base, livre: true })
+        else doDia.push({ ...base, perdido: true })
         continue
       }
 
-      if (ajuste === 'livre') {
-        doDia.push({ ...base, livre: true })
-        continue
-      }
+      // A fila: a da pessoa (à mão) ou o tópico que o rodízio escolher
+      let ids = filaDoAjuste(ajuste)?.filter((id) => porId.has(id)) ?? []
 
-      if (dia < hoje) {
-        doDia.push({ ...base, perdido: true })
-        continue
-      }
-
-      let escolhido = ajuste
-        ? topicos.find((topico) => topico.id === ajuste)
-        : null
-
-      if (!escolhido) {
+      if (!ids.length && ajuste !== 'livre') {
         let melhor = null
         let melhorPontos = -Infinity
 
         for (const topico of topicos) {
-          if (doDia.some((bloco) => bloco.topico?.id === topico.id)) continue
+          if (
+            doDia.some((bloco) =>
+              bloco.fila?.some((item) => item.topico.id === topico.id),
+            )
+          ) {
+            continue
+          }
 
           const pontos = urgencia(topico, dia)
 
@@ -588,52 +627,62 @@ export function montarCronograma(estado, { de, ate, hoje }) {
             melhorPontos = total
           }
         }
-        escolhido = melhor
+        if (melhor) ids = [melhor.id]
       }
 
-      if (!escolhido) {
-        doDia.push({ ...base, livre: true, semTopico: true })
+      // Tópico com nota neste bloco que saiu da fila continua aparecendo
+      for (const id of notasDoBloco.keys()) {
+        if (!ids.includes(id)) ids.push(id)
+      }
+
+      if (!ids.length) {
+        doDia.push({ ...base, livre: true, semTopico: !ajuste })
         continue
       }
 
-      const tipo =
-        escolhido.status === 'novo'
-          ? 'novo'
-          : escolhido.proxima <= dia
-            ? 'revisao'
-            : 'reforco'
+      const fila = ids.map((id) => {
+        const topico = topicos.find((item) => item.id === id)
 
-      doDia.push({
-        ...base,
-        topico: escolhido,
-        materia: escolhido.materia,
-        tipo,
+        return {
+          topico,
+          materia: topico.materia,
+          tipo: notasDoBloco.has(id) ? 'feito' : tipoDoTopico(topico, dia),
+          nota: notasDoBloco.get(id),
+        }
       })
 
-      const estudado = fazDeContaQueEstudou(escolhido, dia)
+      doDia.push(montarBloco(base, fila))
 
-      topicos = topicos.map((topico) =>
-        topico.id === escolhido.id ? estudado : topico,
-      )
+      // Os da fila ainda sem nota: o rodízio faz de conta que já estudou
+      for (const item of fila) {
+        if (item.nota !== undefined) continue
+
+        const estudado = fazDeContaQueEstudou(item.topico, dia)
+
+        topicos = topicos.map((topico) =>
+          topico.id === estudado.id ? estudado : topico,
+        )
+      }
     }
 
     // Notas registradas fora dos horários (pelo Quadro, por exemplo)
     for (const [diaDaNota, hora, id, nota] of estado.notas) {
       if (diaDaNota !== dia || (hora && horas.includes(hora))) continue
+      if (!porId.has(id)) continue
 
       const topico = porId.get(id)
 
-      doDia.push({
-        chave: chaveDoBloco(dia, hora || '--:--'),
-        dia,
-        hora,
-        topico,
-        materia: topico?.materia,
-        tipo: 'feito',
-        nota,
-        feito: true,
-        avulso: true,
-      })
+      doDia.push(
+        montarBloco(
+          {
+            chave: chaveDoBloco(dia, hora || '--:--'),
+            dia,
+            hora,
+            avulso: true,
+          },
+          [{ topico, materia: topico.materia, tipo: 'feito', nota }],
+        ),
+      )
     }
 
     for (const bloco of doDia) {
@@ -645,6 +694,14 @@ export function montarCronograma(estado, { de, ate, hoje }) {
   }
 
   return blocos
+}
+
+/**
+ * Identifica um bloco entre as montagens do cronograma (a janela aberta
+ * acompanha o bloco enquanto a fila e as notas mudam).
+ */
+export function idDoBloco(bloco) {
+  return bloco.avulso ? `${bloco.chave} ${bloco.topico?.id}` : bloco.chave
 }
 
 /** Os blocos de um dia (para a tela do dia e o balanço). */
@@ -675,12 +732,14 @@ export function balancoDoEstudo(blocos, dia, hoje) {
 
 /* ---------- Mudanças no estado (devolvem um estado novo) ---------- */
 
-/** Registra (ou troca) a nota de um bloco; `hora` vazia = fora do cronograma. */
+/**
+ * Registra (ou troca) a nota de um tópico num bloco; `hora` vazia = fora
+ * do cronograma. Cada tópico da fila do bloco tem a sua nota.
+ */
 export function registrarNota(estado, { dia, hora = '', topico, nota }) {
   const valor = Math.round(Math.min(10, Math.max(0, Number(nota))) * 2) / 2
   const outras = estado.notas.filter(
-    (item) =>
-      !(item[0] === dia && item[1] === hora && (hora || item[2] === topico)),
+    (item) => !(item[0] === dia && item[1] === hora && item[2] === topico),
   )
 
   return {
@@ -698,14 +757,45 @@ export function apagarNota(estado, { dia, hora = '', topico }) {
   }
 }
 
-/** Muda um bloco à mão: id de tópico, "livre" ou null (volta ao automático). */
+/**
+ * Muda um bloco à mão: a fila de tópicos (ids, na ordem; um id sozinho
+ * também serve), "livre" ou null (volta ao automático). Fila vazia deixa o
+ * bloco livre.
+ */
 export function ajustarBloco(estado, chave, valor) {
   const ajustes = { ...estado.ajustes }
 
-  if (valor) ajustes[chave] = valor
-  else delete ajustes[chave]
+  if (Array.isArray(valor)) {
+    const fila = [...new Set(valor)].slice(0, MAXIMO_NA_FILA)
+
+    ajustes[chave] = fila.length ? fila : 'livre'
+  } else if (valor) {
+    ajustes[chave] = valor === 'livre' ? valor : [valor]
+  } else {
+    delete ajustes[chave]
+  }
 
   return { ...estado, ajustes }
+}
+
+/** Tira tópicos das filas dos blocos (fila que esvazia volta ao automático). */
+function tirarDasFilas(ajustes, ids) {
+  const novos = {}
+
+  for (const [chave, valor] of Object.entries(ajustes)) {
+    const fila = filaDoAjuste(valor)
+
+    if (!fila) {
+      novos[chave] = valor
+      continue
+    }
+
+    const resto = fila.filter((id) => !ids.has(id))
+
+    if (resto.length) novos[chave] = resto
+  }
+
+  return novos
 }
 
 /** Soma minutos de estudo (contados pelo relógio) ao dia. */
@@ -730,9 +820,7 @@ export function apagarMateria(estado, id) {
     ...estado,
     materias: estado.materias.filter((item) => item.id !== id),
     notas: estado.notas.filter((nota) => !ids.has(nota[2])),
-    ajustes: Object.fromEntries(
-      Object.entries(estado.ajustes).filter(([, valor]) => !ids.has(valor)),
-    ),
+    ajustes: tirarDasFilas(estado.ajustes, ids),
   }
 }
 
@@ -745,11 +833,7 @@ export function apagarTopico(estado, idDoTopico) {
       topicos: materia.topicos.filter((topico) => topico.id !== idDoTopico),
     })),
     notas: estado.notas.filter((nota) => nota[2] !== idDoTopico),
-    ajustes: Object.fromEntries(
-      Object.entries(estado.ajustes).filter(
-        ([, valor]) => valor !== idDoTopico,
-      ),
-    ),
+    ajustes: tirarDasFilas(estado.ajustes, new Set([idDoTopico])),
   }
 }
 

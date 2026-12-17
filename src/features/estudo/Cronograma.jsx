@@ -6,6 +6,7 @@ import {
   balancoDoEstudo,
   chaveDoDia,
   montarCronograma,
+  idDoBloco,
   segundaDe,
   somarDias,
 } from './estudo'
@@ -42,6 +43,11 @@ export default function Cronograma() {
     somarDias(segunda, indice),
   )
   const semHorarios = estado.horarios.semana.every((horas) => !horas.length)
+
+  // A janela aberta acompanha o bloco (fila e notas mudam com ela aberta)
+  const blocoAberto = aberto
+    ? blocos.find((bloco) => idDoBloco(bloco) === aberto.id)
+    : null
 
   return (
     <div className="estudo-pagina">
@@ -135,10 +141,10 @@ export default function Cronograma() {
               {doDia.length ? (
                 doDia.map((bloco) => (
                   <CartaoDoBloco
-                    key={bloco.chave + (bloco.topico?.id ?? '')}
+                    key={idDoBloco(bloco)}
                     bloco={bloco}
                     aoAbrir={(item, origem) =>
-                      setAberto({ bloco: item, origem })
+                      setAberto({ id: idDoBloco(item), origem })
                     }
                   />
                 ))
@@ -150,9 +156,9 @@ export default function Cronograma() {
         })}
       </div>
 
-      {aberto && (
+      {blocoAberto && (
         <JanelaDoBloco
-          bloco={aberto.bloco}
+          bloco={blocoAberto}
           origem={aberto.origem}
           estado={estado}
           hoje={hoje}

@@ -7,6 +7,7 @@ import {
   diasParaAProva,
   textoDoTempo,
   montarCronograma,
+  idDoBloco,
   segundaDe,
   somarDias,
 } from './estudo'
@@ -79,10 +80,16 @@ export default function EstudoInicio() {
     (bloco) => bloco.dia <= hoje && !bloco.livre && !bloco.avulso,
   )
   const feitosNaSemana = ateHoje.filter((bloco) => bloco.feito).length
-  const notasDaSemana = semana.filter((bloco) => bloco.feito)
+  // Cada tópico da fila com nota conta como uma revisão
+  const notasDaSemana = semana.flatMap(
+    (bloco) =>
+      bloco.fila
+        ?.filter((item) => item.nota !== undefined)
+        .map((item) => item.nota) ?? [],
+  )
   const mediaDaSemana = notasDaSemana.length
     ? Math.round(
-        (notasDaSemana.reduce((soma, bloco) => soma + bloco.nota, 0) /
+        (notasDaSemana.reduce((soma, nota) => soma + nota, 0) /
           notasDaSemana.length) *
           10,
       ) / 10
@@ -93,6 +100,11 @@ export default function EstudoInicio() {
   const tipo = TIPOS_DE_OBJETIVO.find(
     (opcao) => opcao.id === estado.objetivo.tipo,
   )
+
+  // A janela aberta acompanha o bloco (fila e notas mudam com ela aberta)
+  const blocoAberto = aberto
+    ? semana.find((bloco) => idDoBloco(bloco) === aberto.id)
+    : null
 
   return (
     <div className="estudo-pagina">
@@ -120,9 +132,11 @@ export default function EstudoInicio() {
             <div className="estudo-blocos-de-hoje">
               {deHoje.map((bloco) => (
                 <CartaoDoBloco
-                  key={bloco.chave + (bloco.topico?.id ?? '')}
+                  key={idDoBloco(bloco)}
                   bloco={bloco}
-                  aoAbrir={(item, origem) => setAberto({ bloco: item, origem })}
+                  aoAbrir={(item, origem) =>
+                    setAberto({ id: idDoBloco(item), origem })
+                  }
                 />
               ))}
             </div>
@@ -219,9 +233,9 @@ export default function EstudoInicio() {
         </section>
       </div>
 
-      {aberto && (
+      {blocoAberto && (
         <JanelaDoBloco
-          bloco={aberto.bloco}
+          bloco={blocoAberto}
           origem={aberto.origem}
           estado={estado}
           hoje={hoje}

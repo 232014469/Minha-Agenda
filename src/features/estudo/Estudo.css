@@ -255,6 +255,45 @@
   color: var(--cor-texto);
 }
 
+/* A fila de tópicos dentro do cartão do bloco */
+.estudo-bloco-fila {
+  display: grid;
+  gap: 3px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-bloco-fila li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.estudo-bloco-fila li > span:nth-child(2) {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.estudo-bloco-fila .estudo-marca {
+  width: 7px;
+  height: 7px;
+}
+
+.estudo-bloco-fila li.com-nota > span:nth-child(2) {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+}
+
+.estudo-bloco-fila strong {
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Janelas ---------- */
 .estudo-janela {
   position: relative;
@@ -298,8 +337,8 @@
   line-height: 1.45;
 }
 
-.estudo-janela-quando {
-  text-transform: capitalize;
+.estudo-janela-quando::first-letter {
+  text-transform: uppercase;
 }
 
 .estudo-janela-parte {
@@ -356,6 +395,99 @@
   font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* A fila do bloco, na janela: cada tópico com a sua nota */
+.estudo-fila {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-fila-item {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--painel-forte, var(--cor-borda-forte));
+  border-radius: 8px;
+  background: var(--cor-superficie);
+}
+
+.estudo-fila-topo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 8px;
+}
+
+.estudo-fila-posicao {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--cor-apagada);
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.estudo-fila-nome {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  font-size: 0.85rem;
+  overflow-wrap: break-word;
+}
+
+.estudo-fila-nome small {
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+}
+
+.estudo-fila-controles {
+  display: flex;
+  gap: 0;
+}
+
+.estudo-fila-controles .estudo-icone-botao:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.estudo-fila-registrar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.estudo-fila-nota {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.estudo-fila-nota strong {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.estudo-link {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* ---------- Quadro de tópicos ---------- */
