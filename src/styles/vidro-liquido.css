@@ -1,88 +1,233 @@
 /*
- * Vidro líquido (opção "Liquid glass" nas Configurações, ligada por padrão):
- * cartões e caixas viram um vidro bem transparente, quase sem cor e quase
- * sem desfoque, desenhado pela borda grossa e brilhante e por um brilho por
- * dentro, como no iPhone. Por trás aparecem nítidos o céu, as manchas e as
- * cores do fundo. Painéis e janelas que abrem por cima continuam mais
- * embaçados, para o texto ficar legível. Só vale com `data-vidro` na raiz.
+ * Vidro líquido (opção "Vidro líquido" nas Configurações). Só vale com
+ * `data-vidro` na raiz. O vidro tem quatro camadas, como o material dos
+ * sistemas da Apple:
+ * 1. desfoque forte do que está atrás (e a cor dele um pouco mais viva);
+ * 2. um véu branco leve, mais claro em cima;
+ * 3. uma borda de luz, mais forte no alto à esquerda e embaixo à direita
+ *    (a borda de uma lente), desenhada no ::before;
+ * 4. um fundo com manchas de cor por trás de tudo: sem cor atrás, o vidro
+ *    não aparece.
+ * Peças dentro de um vidro (os cartões dentro de uma caixa) ganham só o véu
+ * e a borda, sem desfoque de novo.
  */
 :root[data-vidro] {
-  --vidro-borda: rgb(255 255 255 / 0.6);
-  --vidro-brilho: rgb(255 255 255 / 0.95);
-  --vidro-reflexo: rgb(255 255 255 / 0.4);
-  --vidro-claro: rgb(255 255 255 / 0.05);
-  --vidro-meio: rgb(255 255 255 / 0);
-  --vidro-pecinha: rgb(255 255 255 / 0.04);
-  --vidro-desfoque: blur(1.5px) saturate(1.2);
-  /* Borda clara em cima à esquerda, mais fraca embaixo à direita e um brilho
-     por dentro: o "líquido" do vidro */
-  --vidro-relevo:
-    inset 1.5px 1.5px 0 var(--vidro-brilho),
-    inset -1px -1px 0 var(--vidro-reflexo),
-    inset 0 0 14px rgb(255 255 255 / 0.25);
-  --vidro-fundo: linear-gradient(
-    135deg,
-    var(--vidro-claro),
-    var(--vidro-meio) 55%,
-    var(--vidro-claro)
-  );
+  --vidro-veu-alto: rgb(255 255 255 / 0.42);
+  --vidro-veu-baixo: rgb(255 255 255 / 0.16);
+  --vidro-luz: rgb(255 255 255 / 0.95);
+  --vidro-luz-fraca: rgb(255 255 255 / 0.15);
+  --vidro-sombra-dentro: rgb(var(--sombra) / 0.06);
+  --vidro-desfoque: blur(22px) saturate(1.8);
+  --vidro-peca: rgb(255 255 255 / 0.4);
+  --vidro-peca-luz: rgb(255 255 255 / 0.8);
+  --vidro-mancha-1: color-mix(in srgb, var(--tema) 45%, transparent);
+  --vidro-mancha-2: rgb(110 190 205 / 0.42);
+  --vidro-mancha-3: rgb(244 178 150 / 0.4);
+  --vidro-mancha-4: rgb(170 150 220 / 0.3);
 }
 
 :root[data-vidro][data-modo='escuro'] {
-  --vidro-borda: rgb(255 255 255 / 0.18);
-  --vidro-brilho: rgb(255 255 255 / 0.45);
-  --vidro-reflexo: rgb(255 255 255 / 0.15);
-  --vidro-claro: rgb(255 255 255 / 0.02);
-  --vidro-meio: rgb(255 255 255 / 0.03);
-  --vidro-pecinha: rgb(255 255 255 / 0.02);
-  --vidro-relevo:
-    inset 1.5px 1.5px 0 var(--vidro-brilho),
-    inset -1px -1px 0 var(--vidro-reflexo),
-    inset 0 0 14px rgb(255 255 255 / 0.05);
+  --vidro-veu-alto: rgb(255 255 255 / 0.14);
+  --vidro-veu-baixo: rgb(255 255 255 / 0.05);
+  --vidro-luz: rgb(255 255 255 / 0.45);
+  --vidro-luz-fraca: rgb(255 255 255 / 0.05);
+  --vidro-sombra-dentro: rgb(0 0 0 / 0.2);
+  --vidro-desfoque: blur(24px) saturate(1.6);
+  --vidro-peca: rgb(255 255 255 / 0.07);
+  --vidro-peca-luz: rgb(255 255 255 / 0.25);
+  --vidro-mancha-1: color-mix(in srgb, var(--tema) 40%, transparent);
+  --vidro-mancha-2: rgb(40 120 140 / 0.4);
+  --vidro-mancha-3: rgb(140 70 90 / 0.35);
+  --vidro-mancha-4: rgb(90 70 160 / 0.35);
 }
 
-/* Caixas e cartões neutros: o papel vira vidro claro */
-:root[data-vidro] .secao-caixa,
-:root[data-vidro] .inicio-caixa,
-:root[data-vidro] .materia-caixa,
-:root[data-vidro] .agenda-calendario,
-:root[data-vidro] .agenda-caixa {
-  border-color: var(--vidro-borda);
-  background: var(--vidro-fundo);
+/* 4. O fundo de manchas de cor, parado atrás da página */
+:root[data-vidro] body {
+  background:
+    radial-gradient(
+      55vmax 45vmax at 12% 8%,
+      var(--vidro-mancha-1),
+      transparent 65%
+    ),
+    radial-gradient(
+      45vmax 40vmax at 88% 22%,
+      var(--vidro-mancha-2),
+      transparent 65%
+    ),
+    radial-gradient(
+      50vmax 45vmax at 70% 92%,
+      var(--vidro-mancha-3),
+      transparent 65%
+    ),
+    radial-gradient(
+      40vmax 35vmax at 20% 80%,
+      var(--vidro-mancha-4),
+      transparent 65%
+    ),
+    var(--cor-fundo);
+  background-attachment: fixed;
+}
+
+/* A moldura da página deixa ver as manchas do fundo */
+:root[data-vidro] :is(.layout, .layout-coluna) {
+  background: transparent;
+}
+
+/* As superfícies de vidro: caixas, colunas, painéis, janelas e o menu */
+:root[data-vidro]
+  :is(
+    .secao-caixa,
+    .inicio-caixa,
+    .materia-caixa,
+    .agenda-calendario,
+    .agenda-caixa,
+    .estudo-dia,
+    .estudo-coluna,
+    .estudo-numeros:not(.compacto) > .estudo-numero,
+    .estudo-como,
+    .config-painel,
+    .estudo-janela,
+    .agenda-dia-janela
+  ) {
+  border-color: transparent;
+  /* 2. o véu, mais claro em cima */
+  background: linear-gradient(
+    180deg,
+    var(--vidro-veu-alto),
+    var(--vidro-veu-baixo) 60%
+  );
   box-shadow:
-    var(--vidro-relevo),
-    0 8px 24px rgb(var(--sombra) / 0.1);
+    inset 0 1px 0 var(--vidro-luz),
+    inset 0 -14px 24px -18px var(--vidro-sombra-dentro),
+    0 10px 30px rgb(var(--sombra) / 0.14);
+  /* 1. o desfoque */
   -webkit-backdrop-filter: var(--vidro-desfoque);
   backdrop-filter: var(--vidro-desfoque);
 }
 
-/* Cartões coloridos do Dashboard: só um toque da cor de cada um */
+/* As caixas comuns viram referência para a borda de luz (painéis e
+   janelas já são posicionados) */
+:root[data-vidro]
+  :is(
+    .secao-caixa,
+    .inicio-caixa,
+    .materia-caixa,
+    .agenda-calendario,
+    .agenda-caixa,
+    .estudo-dia,
+    .estudo-coluna,
+    .estudo-numeros:not(.compacto) > .estudo-numero,
+    .estudo-como,
+    .agenda-dia-janela
+  ) {
+  position: relative;
+}
+
+/* 3. A borda de luz: um anel que brilha no alto à esquerda e embaixo à
+   direita, como a borda de uma lente */
+:root[data-vidro]
+  :is(
+    .secao-caixa,
+    .inicio-caixa,
+    .materia-caixa,
+    .agenda-calendario,
+    .agenda-caixa,
+    .estudo-dia,
+    .estudo-coluna,
+    .estudo-numeros:not(.compacto) > .estudo-numero,
+    .estudo-como,
+    .config-painel,
+    .estudo-janela,
+    .agenda-dia-janela
+  )::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--vidro-luz),
+    var(--vidro-luz-fraca) 35%,
+    var(--vidro-luz-fraca) 65%,
+    var(--vidro-luz) 100%
+  );
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* Painel das configurações e janelas por cima: véu mais forte, para ler */
+:root[data-vidro] :is(.config-painel, .estudo-janela, .agenda-dia-janela) {
+  background: linear-gradient(
+    180deg,
+    rgb(var(--vidro) / 0.72),
+    rgb(var(--vidro) / 0.55)
+  );
+  box-shadow:
+    inset 0 1px 0 var(--vidro-luz),
+    0 20px 50px rgb(var(--sombra) / 0.28);
+}
+
+/* O dia de hoje no cronograma mantém a marca na cor do tema */
+:root[data-vidro] .estudo-dia.dia-de-hoje {
+  box-shadow:
+    inset 0 3px 0 var(--tema),
+    0 10px 30px rgb(var(--sombra) / 0.14);
+}
+
+:root[data-vidro] .estudo-dia.ja-passou {
+  opacity: 0.85;
+}
+
+/* Peças dentro de um vidro: só véu e borda, sem desfoque de novo */
+:root[data-vidro]
+  :is(
+    .estudo-bloco,
+    .estudo-topico,
+    .estudo-fila-item,
+    .estudo-materia,
+    .inicio-progresso-numeros > div,
+    .inicio-frase,
+    .inicio-cartoes button,
+    .config-cantinho-opcao,
+    .config-segmentos,
+    .config-abas,
+    .abas
+  ) {
+  background-color: var(--vidro-peca);
+  box-shadow:
+    inset 0 1px 0 var(--vidro-peca-luz),
+    0 1px 3px rgb(var(--sombra) / 0.08);
+}
+
+:root[data-vidro] :is(.estudo-bloco, .estudo-topico, .estudo-materia) {
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+/* Cartões coloridos do Dashboard e das matérias: um toque da cor de cada */
 :root[data-vidro] .inicio-cartoes > .inicio-caixa {
   background:
-    var(--vidro-fundo), color-mix(in srgb, var(--cartao-cor) 7%, transparent);
+    linear-gradient(180deg, var(--vidro-veu-alto), var(--vidro-veu-baixo) 60%),
+    color-mix(in srgb, var(--cartao-cor) 10%, transparent);
 }
 
-/* Cartões das matérias: um toque da cor da matéria */
 :root[data-vidro] .inicio-materia {
-  border-right-color: var(--vidro-borda);
-  border-bottom-color: var(--vidro-borda);
-  border-left-color: var(--vidro-borda);
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-left-color: transparent;
   background:
-    var(--vidro-fundo), color-mix(in srgb, var(--painel-fundo) 10%, transparent);
-  box-shadow: var(--vidro-relevo);
-  -webkit-backdrop-filter: var(--vidro-desfoque);
-  backdrop-filter: var(--vidro-desfoque);
-}
-
-/* Pecinhas dentro dos cartões (números do progresso, frase, botões de +1):
-   vidro também, mais leve */
-:root[data-vidro] .inicio-progresso-numeros > div,
-:root[data-vidro] .inicio-frase,
-:root[data-vidro] .inicio-cartoes button {
-  background: var(--vidro-pecinha);
-  box-shadow:
-    inset 1px 1px 0 var(--vidro-brilho),
-    inset -1px -1px 0 var(--vidro-reflexo);
+    linear-gradient(180deg, var(--vidro-veu-alto), var(--vidro-veu-baixo) 60%),
+    color-mix(in srgb, var(--painel-fundo) 14%, transparent);
+  box-shadow: inset 0 1px 0 var(--vidro-luz);
 }
 
 /* O +1 das faltas acende na cor do tema ao passar o cursor */
@@ -91,44 +236,47 @@
   color: #fff;
 }
 
-/* Painel das Configurações e janelas que abrem por cima: mais embaçados,
-   para o texto ficar legível */
-:root[data-vidro] .config-painel,
-:root[data-vidro] .agenda-dia-janela {
-  border: 1px solid var(--vidro-borda);
-  box-shadow:
-    var(--vidro-relevo),
-    0 18px 48px rgb(var(--sombra) / 0.28);
-  -webkit-backdrop-filter: blur(22px) saturate(1.7);
-  backdrop-filter: blur(22px) saturate(1.7);
+/* O menu lateral, também de vidro (no computador) */
+@media (min-width: 761px) {
+  :root[data-vidro] .layout-menu {
+    border-right-color: var(--vidro-luz-fraca);
+    background: linear-gradient(
+      180deg,
+      var(--vidro-veu-alto),
+      var(--vidro-veu-baixo)
+    );
+    box-shadow: inset -1px 0 0 var(--vidro-luz);
+    -webkit-backdrop-filter: var(--vidro-desfoque);
+    backdrop-filter: var(--vidro-desfoque);
+  }
 }
 
-:root[data-vidro] .config-painel,
-:root[data-vidro] .agenda-dia-janela {
-  background: rgb(var(--vidro) / 0.55);
-}
-
-/* Celular: a barra flutuante de baixo, de vidro claro */
+/* Celular: a barra flutuante de baixo, de vidro */
 @media (max-width: 760px) {
   :root[data-vidro] .layout-menu {
-    border-color: var(--vidro-borda);
-    background: var(--vidro-fundo);
+    border-color: transparent;
+    background: linear-gradient(
+      180deg,
+      var(--vidro-veu-alto),
+      var(--vidro-veu-baixo)
+    );
     box-shadow:
-      var(--vidro-relevo),
-      0 10px 30px rgb(var(--sombra) / 0.2);
-    -webkit-backdrop-filter: blur(12px) saturate(1.7) brightness(1.05);
-    backdrop-filter: blur(12px) saturate(1.7) brightness(1.05);
+      inset 0 1px 0 var(--vidro-luz),
+      inset 0 0 0 1px var(--vidro-luz-fraca),
+      0 10px 30px rgb(var(--sombra) / 0.22);
+    -webkit-backdrop-filter: var(--vidro-desfoque);
+    backdrop-filter: var(--vidro-desfoque);
   }
 
   :root[data-vidro] .layout-links-marcador {
-    background: rgb(255 255 255 / 0.4);
+    background: rgb(255 255 255 / 0.55);
     box-shadow:
-      var(--vidro-relevo),
+      inset 0 1px 0 var(--vidro-luz),
       0 2px 8px rgb(var(--sombra) / 0.12);
   }
 
   :root[data-vidro][data-modo='escuro'] .layout-links-marcador {
-    background: rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.14);
   }
 }
 
@@ -136,13 +284,40 @@
 @supports not (
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
-  :root[data-vidro] .secao-caixa,
-  :root[data-vidro] .inicio-caixa,
-  :root[data-vidro] .materia-caixa,
-  :root[data-vidro] .agenda-calendario,
-  :root[data-vidro] .agenda-caixa,
-  :root[data-vidro] .config-painel,
-  :root[data-vidro] .agenda-dia-janela {
+  :root[data-vidro]
+    :is(
+      .secao-caixa,
+      .inicio-caixa,
+      .materia-caixa,
+      .agenda-calendario,
+      .agenda-caixa,
+      .estudo-dia,
+      .estudo-coluna,
+      .estudo-como,
+      .config-painel,
+      .estudo-janela,
+      .agenda-dia-janela
+    ) {
     background: rgb(var(--vidro) / 0.9);
+  }
+}
+
+/* Quem pediu menos transparência no sistema: vidro bem mais opaco */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-vidro]
+    :is(
+      .secao-caixa,
+      .inicio-caixa,
+      .materia-caixa,
+      .agenda-calendario,
+      .agenda-caixa,
+      .estudo-dia,
+      .estudo-coluna,
+      .estudo-como,
+      .config-painel,
+      .estudo-janela,
+      .agenda-dia-janela
+    ) {
+    background: rgb(var(--vidro) / 0.92);
   }
 }

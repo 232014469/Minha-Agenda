@@ -88,6 +88,7 @@
 /* Sem enfeites: céu estrelado, argolas, fita adesiva e manchas somem; o
    sublinhado ondulado vira um traço reto e curto na cor do tema */
 :root[data-tema='sobrio'] .ceu,
+:root[data-tema='sobrio'][data-modo] .ceu,
 :root[data-tema='sobrio'] .layout-menu::after,
 :root[data-tema='sobrio'] .layout-coluna::before,
 :root[data-tema='sobrio'] .layout-coluna::after,
