@@ -17,6 +17,8 @@ html:root[data-tema='vidro'] {
   --cor-fundo: #2d4b63;
   --cor-papel: rgb(255 255 255 / 0.1);
   --cor-menu: rgb(255 255 255 / 0.12);
+  /* A barra do navegador e do app instalado: o azul do alto do fundo */
+  --cor-barra: #3f6280;
   --cor-texto: #fff;
   --cor-texto-suave: rgb(255 255 255 / 0.78);
   --cor-borda: rgb(255 255 255 / 0.22);

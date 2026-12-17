@@ -68,11 +68,16 @@ export const MODOS = [
 
 const CHAVE_MODO = `${APP.chaveDosDados}.modo`
 
-/** Cor da barra do navegador no celular: a do menu (do tema e do modo). */
+/**
+ * Cor da barra do navegador (no celular e no app instalado): a do menu, do
+ * tema e do modo. Um tema de menu transparente (o Vidro) dá a sua em
+ * --cor-barra, já que a barra não aceita cor transparente.
+ */
 function pintarBarra() {
-  const cor = getComputedStyle(document.documentElement)
-    .getPropertyValue('--cor-menu')
-    .trim()
+  const estilo = getComputedStyle(document.documentElement)
+  const cor =
+    estilo.getPropertyValue('--cor-barra').trim() ||
+    estilo.getPropertyValue('--cor-menu').trim()
 
   if (cor) {
     document
