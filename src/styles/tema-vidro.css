@@ -74,28 +74,18 @@ html:root[data-tema='vidro'] {
   --painel-destaque: #fff;
 }
 
-/* O fundo: azul-acinzentado com manchas suaves, parado atrás da página.
-   Fica numa camada fixa só dele (e não em background-attachment: fixed),
-   para a rolagem não ter de repintar o fundo a cada passo e descer lisa */
-:root[data-tema='vidro'],
+/* O fundo: azul-acinzentado com manchas suaves, esticado pela página
+   inteira e rolando junto com ela. Pintado uma vez só: a rolagem fica lisa
+   e o desfoque do vidro (no Safari) não se confunde com uma camada fixa
+   por trás, que deixava faixas nas bordas das caixas */
 :root[data-tema='vidro'] body {
   background: transparent;
 }
 
 :root[data-tema='vidro'] {
+  min-height: 100%;
   background-color: #26445e;
-}
-
-:root[data-tema='vidro'] body::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100vh;
-  height: 100lvh;
-  background:
+  background-image:
     radial-gradient(
       55vmax 45vmax at 12% 8%,
       rgb(130 160 185 / 0.7),
@@ -117,8 +107,6 @@ html:root[data-tema='vidro'] {
       transparent 65%
     ),
     linear-gradient(160deg, #3f6280, #26445e 55%, #1d364d);
-  pointer-events: none;
-  transform: translateZ(0);
 }
 
 :root[data-tema='vidro'] :is(.layout, .layout-coluna) {
@@ -496,4 +484,26 @@ html:root[data-tema='vidro'] {
 :root[data-tema='vidro'] .inicio-alerta {
   background: rgb(239 65 54 / 0.85);
   color: #fff;
+}
+
+/* O tipo da tarefa em Próximas tarefas (trabalho, prova...): os tons claros
+   do modo escuro, que se leem sobre o vidro */
+:root[data-tema='vidro'] .etiqueta-lilas {
+  color: #c3b0ec;
+}
+
+:root[data-tema='vidro'] .etiqueta-azul {
+  color: #8cc8f2;
+}
+
+:root[data-tema='vidro'] .etiqueta-verde {
+  color: #93d1ad;
+}
+
+:root[data-tema='vidro'] .etiqueta-amarelo {
+  color: #f0cd78;
+}
+
+:root[data-tema='vidro'] .etiqueta-rosa {
+  color: #f2a594;
 }
