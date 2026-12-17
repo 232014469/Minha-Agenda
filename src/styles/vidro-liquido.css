@@ -12,28 +12,28 @@
  * e a borda, sem desfoque de novo.
  */
 :root[data-vidro] {
-  --vidro-veu-alto: rgb(255 255 255 / 0.42);
-  --vidro-veu-baixo: rgb(255 255 255 / 0.16);
+  --vidro-veu-alto: rgb(255 255 255 / 0.18);
+  --vidro-veu-baixo: rgb(255 255 255 / 0.06);
   --vidro-luz: rgb(255 255 255 / 0.95);
   --vidro-luz-fraca: rgb(255 255 255 / 0.15);
   --vidro-sombra-dentro: rgb(var(--sombra) / 0.06);
-  --vidro-desfoque: blur(22px) saturate(1.8);
-  --vidro-peca: rgb(255 255 255 / 0.4);
+  --vidro-desfoque: blur(14px) saturate(1.9);
+  --vidro-peca: rgb(255 255 255 / 0.22);
   --vidro-peca-luz: rgb(255 255 255 / 0.8);
-  --vidro-mancha-1: color-mix(in srgb, var(--tema) 45%, transparent);
-  --vidro-mancha-2: rgb(110 190 205 / 0.42);
-  --vidro-mancha-3: rgb(244 178 150 / 0.4);
-  --vidro-mancha-4: rgb(170 150 220 / 0.3);
+  --vidro-mancha-1: color-mix(in srgb, var(--tema) 55%, transparent);
+  --vidro-mancha-2: rgb(110 190 205 / 0.5);
+  --vidro-mancha-3: rgb(244 178 150 / 0.48);
+  --vidro-mancha-4: rgb(170 150 220 / 0.38);
 }
 
 :root[data-vidro][data-modo='escuro'] {
-  --vidro-veu-alto: rgb(255 255 255 / 0.14);
-  --vidro-veu-baixo: rgb(255 255 255 / 0.05);
+  --vidro-veu-alto: rgb(255 255 255 / 0.08);
+  --vidro-veu-baixo: rgb(255 255 255 / 0.015);
   --vidro-luz: rgb(255 255 255 / 0.45);
   --vidro-luz-fraca: rgb(255 255 255 / 0.05);
   --vidro-sombra-dentro: rgb(0 0 0 / 0.2);
-  --vidro-desfoque: blur(24px) saturate(1.6);
-  --vidro-peca: rgb(255 255 255 / 0.07);
+  --vidro-desfoque: blur(16px) saturate(1.7);
+  --vidro-peca: rgb(255 255 255 / 0.045);
   --vidro-peca-luz: rgb(255 255 255 / 0.25);
   --vidro-mancha-1: color-mix(in srgb, var(--tema) 40%, transparent);
   --vidro-mancha-2: rgb(40 120 140 / 0.4);
@@ -163,16 +163,20 @@
     linear-gradient(#000 0 0);
 }
 
-/* Painel das configurações e janelas por cima: véu mais forte, para ler */
+/* Painel das configurações e janelas por cima: um pouco mais de véu e bem
+   mais desfoque, para ler */
 :root[data-vidro] :is(.config-painel, .estudo-janela, .agenda-dia-janela) {
   background: linear-gradient(
     180deg,
-    rgb(var(--vidro) / 0.72),
-    rgb(var(--vidro) / 0.55)
+    rgb(var(--vidro) / 0.45),
+    rgb(var(--vidro) / 0.3)
   );
   box-shadow:
     inset 0 1px 0 var(--vidro-luz),
     0 20px 50px rgb(var(--sombra) / 0.28);
+  /* Véu fino, mas desfoque forte: o texto de trás não briga com o da frente */
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
 }
 
 /* O dia de hoje no cronograma mantém a marca na cor do tema */
