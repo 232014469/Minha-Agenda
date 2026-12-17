@@ -117,6 +117,7 @@ html:root[data-tema='vidro'] {
     .config-painel,
     .estudo-janela,
     .agenda-dia-janela,
+    .inicio-mes-janela,
     .relogio-compacto
   ) {
   border-color: transparent;
@@ -145,7 +146,8 @@ html:root[data-tema='vidro'] {
     .estudo-coluna,
     .estudo-numeros:not(.compacto) > .estudo-numero,
     .estudo-como,
-    .agenda-dia-janela
+    .agenda-dia-janela,
+    .inicio-mes-janela
   ) {
   position: relative;
 }
@@ -165,7 +167,8 @@ html:root[data-tema='vidro'] {
     .estudo-como,
     .config-painel,
     .estudo-janela,
-    .agenda-dia-janela
+    .agenda-dia-janela,
+    .inicio-mes-janela
   )::before {
   content: '';
   position: absolute;
@@ -192,7 +195,7 @@ html:root[data-tema='vidro'] {
 
 /* Painel das configurações e janelas por cima: desfoque forte, para ler */
 :root[data-tema='vidro']
-  :is(.config-painel, .estudo-janela, .agenda-dia-janela) {
+  :is(.config-painel, .estudo-janela, .agenda-dia-janela, .inicio-mes-janela) {
   background: linear-gradient(
     180deg,
     rgb(40 70 95 / 0.55),
@@ -341,6 +344,8 @@ html:root[data-tema='vidro'] {
       .config-painel,
       .estudo-janela,
       .agenda-dia-janela,
+      .inicio-mes-janela,
+      .inicio-mes-janela,
       .layout-menu
     ) {
     background: rgb(35 62 85 / 0.92);
@@ -361,6 +366,8 @@ html:root[data-tema='vidro'] {
       .config-painel,
       .estudo-janela,
       .agenda-dia-janela,
+      .inicio-mes-janela,
+      .inicio-mes-janela,
       .layout-menu
     ) {
     background: rgb(35 62 85 / 0.94);
@@ -385,4 +392,28 @@ html:root[data-tema='vidro'] {
 /* O link ativo (branco) com o texto e o ícone em azul, também no celular */
 :root[data-tema='vidro'] .layout-menu .layout-links a.active {
   color: var(--tema-texto);
+}
+
+/* Toda janela que abre por cima (faltas e notas, provas, relatório,
+   comunidade): o mesmo vidro escuro e bem desfocado da janela do dia da
+   Agenda, para o que está atrás virar só um borrão */
+:root[data-tema='vidro'] .janela:not(.postit-janela, .lembrete-janela) {
+  border-color: transparent;
+  background: linear-gradient(
+    180deg,
+    rgb(40 70 95 / 0.55),
+    rgb(30 55 78 / 0.45)
+  );
+  box-shadow:
+    inset 0 1px 0 var(--vidro-luz),
+    0 20px 50px rgb(var(--sombra) / 0.4);
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
+}
+
+/* Post-its e lembrete abertos mantêm a cor de papel, mas também desfocam o
+   que está atrás */
+:root[data-tema='vidro'] :is(.postit-janela, .lembrete-janela) {
+  -webkit-backdrop-filter: blur(30px) saturate(1.6);
+  backdrop-filter: blur(30px) saturate(1.6);
 }
