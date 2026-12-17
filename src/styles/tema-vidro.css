@@ -450,3 +450,17 @@ html:root[data-tema='vidro'] {
   -webkit-backdrop-filter: blur(30px) saturate(1.6);
   backdrop-filter: blur(30px) saturate(1.6);
 }
+
+/* Post-its: a folha clara entre o bloco e a de baixo volta a aparecer (o
+   fundo do painel é transparente no Vidro), e o atrasado fica vermelho de
+   verdade, não o rosa claro usado nos textos de alerta sobre o vidro */
+:root[data-tema='vidro'] .postit-bloco {
+  box-shadow:
+    3px 3px 0 rgb(255 255 255 / 0.85),
+    6px 6px 0 var(--painel-forte),
+    6px 7px 10px rgb(var(--sombra) / 0.18);
+}
+
+:root[data-tema='vidro'] :is(.postit-pagina, .postit-janela) {
+  --cor-alerta: #e5392f;
+}
