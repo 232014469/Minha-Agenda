@@ -209,7 +209,7 @@ export default function EstudoInicio() {
             <h2 id="estudo-fracos">Pontos fracos</h2>
             <p>
               Menor domínio primeiro.{' '}
-              <Link to="/estudo/desempenho">Ver o desempenho</Link>
+              <Link to="/estudo/acompanhamento">Ver o acompanhamento</Link>
             </p>
           </header>
           {desempenho.fracos.length ? (

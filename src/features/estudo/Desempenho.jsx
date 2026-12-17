@@ -25,7 +25,7 @@ function Numero({ rotulo, valor, detalhe }) {
 }
 
 /**
- * Desempenho e acompanhamento: a média das revisões, o domínio de cada
+ * Acompanhamento do estudo: a média das revisões, o domínio de cada
  * matéria, a evolução nas últimas semanas, os pontos fracos e o histórico
  * das notas. No modo estudo fica no lugar da Comunidade.
  */
@@ -52,7 +52,7 @@ export default function Desempenho() {
   if (!geral.notas && !tempo.total) {
     return (
       <div className="estudo-pagina">
-        <h1 className="titulo-pagina">Desempenho</h1>
+        <h1 className="titulo-pagina">Acompanhamento</h1>
         <p className="subtitulo-pagina">
           Seu acompanhamento aparece aqui depois das primeiras revisões.
         </p>
@@ -68,7 +68,7 @@ export default function Desempenho() {
 
   return (
     <div className="estudo-pagina">
-      <h1 className="titulo-pagina">Desempenho</h1>
+      <h1 className="titulo-pagina">Acompanhamento</h1>
       <div className="estudo-barra">
         <p className="subtitulo-pagina">
           Suas notas de revisão viram o mapa do que você já domina e do que

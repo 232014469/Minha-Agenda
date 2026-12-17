@@ -119,7 +119,7 @@ function AjustarTempos({ foco, pausa, aoMudar, aoFechar, estudo }) {
  * toca um sininho (se os sons estão ligados) e passa para a próxima, parada.
  * Os tempos de estudo e de descanso se ajustam no próprio relógio. No modo
  * estudo, o tempo de cada foco (inteiro, ou o que andou antes de pular ou
- * recomeçar) soma no dia e aparece no Desempenho.
+ * recomeçar) soma no dia e aparece no Acompanhamento.
  */
 export default function RelogioDeEstudo({ compacto = false }) {
   const { sons, objetivo, relogioFoco, relogioPausa } = usePreferencias()

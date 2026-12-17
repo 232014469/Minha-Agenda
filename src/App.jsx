@@ -46,7 +46,11 @@ function App() {
           <Route path="estudo" element={<EstudoInicio />} />
           <Route path="estudo/cronograma" element={<Cronograma />} />
           <Route path="estudo/quadro" element={<QuadroDeTopicos />} />
-          <Route path="estudo/desempenho" element={<Desempenho />} />
+          <Route path="estudo/acompanhamento" element={<Desempenho />} />
+          <Route
+            path="estudo/desempenho"
+            element={<Navigate to="/estudo/acompanhamento" replace />}
+          />
           <Route path="estudo/materias" element={<MateriasDeEstudo />} />
           <Route path="*" element={<Entrada />} />
         </Route>

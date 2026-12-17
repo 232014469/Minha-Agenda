@@ -82,11 +82,11 @@ describe('boas-vindas e modo estudo', () => {
       screen.getByRole('heading', { name: 'Nova matéria' }),
     ).toBeInTheDocument()
 
-    // O menu do estudo: Desempenho no lugar da Comunidade, sem semestre
+    // O menu do estudo: Acompanhamento no lugar da Comunidade, sem semestre
     const menu = screen.getByRole('navigation', { name: 'Menu principal' })
 
     expect(
-      within(menu).getByRole('link', { name: /Desempenho/ }),
+      within(menu).getByRole('link', { name: /Acompanhamento/ }),
     ).toBeInTheDocument()
     expect(within(menu).queryByRole('link', { name: /Comunidade/ })).toBeNull()
     expect(screen.queryByLabelText('Semestre')).toBeNull()

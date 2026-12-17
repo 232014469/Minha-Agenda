@@ -848,7 +848,7 @@ const media = (valores) =>
     : null
 
 /**
- * Para a aba Desempenho:
+ * Para a aba Acompanhamento:
  * - `geral`: { media, notas, estudados, topicos, dominados };
  * - `porMateria`: [{ materia, dominio (média dos tópicos já estudados),
  *   estudados, dominados, total, notas }];
@@ -957,7 +957,7 @@ export function textoDoTempo(minutos) {
 export function textoDoDesempenho(estado, hoje) {
   const { geral, porMateria, fracos, tempo } = desempenhoDoEstudo(estado, hoje)
   const linhas = [
-    `Desempenho${estado.objetivo.nome ? ` — ${estado.objetivo.nome}` : ''}`,
+    `Acompanhamento${estado.objetivo.nome ? ` — ${estado.objetivo.nome}` : ''}`,
     `Média geral: ${virgula(geral.media)} (${geral.notas} ${geral.notas === 1 ? 'revisão' : 'revisões'})`,
     `Tópicos estudados: ${geral.estudados} de ${geral.topicos} (${geral.dominados} dominados)`,
     `Tempo de estudo: ${textoDoTempo(tempo.semana)} nesta semana, ${textoDoTempo(tempo.total)} no total`,

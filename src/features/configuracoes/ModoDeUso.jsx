@@ -10,7 +10,7 @@ const MODOS_DE_USO = [
   {
     id: 'estudo',
     nome: 'Estudo para prova',
-    dica: 'concurso, vestibular ou escola: cronograma, revisões e desempenho',
+    dica: 'concurso, vestibular ou escola: cronograma, revisões e acompanhamento',
   },
 ]
 

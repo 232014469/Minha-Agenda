@@ -47,15 +47,15 @@ const itens = [
   },
 ]
 
-/** Menu do modo estudo: a Comunidade dá lugar ao Desempenho. */
+/** Menu do modo estudo: a Comunidade dá lugar ao Acompanhamento. */
 const itensDoEstudo = [
   { para: '/estudo', rotulo: 'Início', icone: 'inicio', fim: true },
   { para: '/estudo/cronograma', rotulo: 'Cronograma', icone: 'calendario' },
   { para: '/estudo/quadro', rotulo: 'Quadro', icone: 'notas' },
   {
-    para: '/estudo/desempenho',
-    rotulo: 'Desempenho',
-    curto: 'Desempenho',
+    para: '/estudo/acompanhamento',
+    rotulo: 'Acompanhamento',
+    curto: 'Acompanhar',
     icone: 'grafico',
   },
   { para: '/estudo/materias', rotulo: 'Matérias', icone: 'livro' },
