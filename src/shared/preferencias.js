@@ -57,6 +57,8 @@ const PADRAO = {
   // Relógio de estudo: minutos de foco e de pausa (ver relogio/pomodoro)
   relogioFoco: PADRAO_DO_FOCO,
   relogioPausa: PADRAO_DA_PAUSA,
+  // O cantinho do outro modo de uso (ver trocarModo): cada modo lembra o seu
+  cantinhoGuardado: null,
 }
 // Quem chega agora começa sóbrio: sem céu animado, e responde às
 // boas-vindas (objetivo). Fica guardado na primeira leitura, senão, quando
@@ -96,6 +98,9 @@ function ler() {
       }
     }
     if (!CANTINHOS.includes(salvas.cantinho)) salvas.cantinho = PADRAO.cantinho
+    if (!CANTINHOS.includes(salvas.cantinhoGuardado)) {
+      salvas.cantinhoGuardado = null
+    }
     if (!FONTES.some((fonte) => fonte.id === salvas.fonte)) {
       salvas.fonte = PADRAO.fonte
     }
@@ -150,6 +155,30 @@ export function mudarPreferencia(nome, valor) {
 
   marcarExtra('preferencias')
   avisar()
+}
+
+/**
+ * Troca o modo de uso (faculdade ou estudo). Cada modo lembra o que fica no
+ * alto do menu: quem usa o lembrete na faculdade e o relógio no estudo
+ * encontra cada um no seu modo ao voltar. Na primeira troca, o estudo
+ * começa com o relógio no lugar do lembrete (e a faculdade, com o lembrete
+ * no lugar do relógio).
+ */
+export function trocarModo(novo) {
+  const { objetivo, cantinho, cantinhoGuardado } = atuais
+
+  if (objetivo === novo) return
+
+  let proximo = cantinhoGuardado ?? cantinho
+
+  if (cantinhoGuardado === null) {
+    if (novo === 'estudo' && cantinho === 'lembrete') proximo = 'relogio'
+    if (novo === 'entregas' && cantinho === 'relogio') proximo = 'lembrete'
+  }
+
+  mudarPreferencia('cantinhoGuardado', cantinho)
+  mudarPreferencia('cantinho', proximo)
+  mudarPreferencia('objetivo', novo)
 }
 
 // Chegaram preferências mais novas de outro aparelho: relê e avisa a tela

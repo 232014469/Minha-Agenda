@@ -4,6 +4,7 @@ import {
   lerPreferencias,
   mudarPreferencia,
   recarregarPreferencias,
+  trocarModo,
 } from './preferencias'
 
 afterEach(() => {
@@ -29,6 +30,7 @@ describe('preferências do aparelho', () => {
       objetivo: null,
       relogioFoco: 25,
       relogioPausa: 5,
+      cantinhoGuardado: null,
     })
   })
 
@@ -121,5 +123,40 @@ describe('preferências do aparelho', () => {
     recarregarPreferencias()
 
     expect(lerPreferencias()).toMatchObject({ mascote: 'gato03', sons: false })
+  })
+
+  it('cada modo de uso volta com o seu cantinho', () => {
+    mudarPreferencia('objetivo', 'entregas')
+    mudarPreferencia('cantinho', 'lembrete')
+
+    // Primeira ida ao estudo: o relógio no lugar do lembrete
+    trocarModo('estudo')
+    expect(lerPreferencias()).toMatchObject({
+      objetivo: 'estudo',
+      cantinho: 'relogio',
+    })
+
+    // De volta à faculdade: o lembrete de novo
+    trocarModo('entregas')
+    expect(lerPreferencias()).toMatchObject({
+      objetivo: 'entregas',
+      cantinho: 'lembrete',
+    })
+
+    // O que se escolhe num modo fica nele
+    trocarModo('estudo')
+    mudarPreferencia('cantinho', 'hoje')
+    trocarModo('entregas')
+    expect(lerPreferencias().cantinho).toBe('lembrete')
+    trocarModo('estudo')
+    expect(lerPreferencias().cantinho).toBe('hoje')
+  })
+
+  it('quem já estava na faculdade com o relógio volta ao lembrete', () => {
+    mudarPreferencia('objetivo', 'estudo')
+    mudarPreferencia('cantinho', 'relogio')
+
+    trocarModo('entregas')
+    expect(lerPreferencias().cantinho).toBe('lembrete')
   })
 })

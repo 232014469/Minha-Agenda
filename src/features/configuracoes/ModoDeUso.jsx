@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router'
-import { mudarPreferencia, usePreferencias } from '../../shared/preferencias'
+import { trocarModo, usePreferencias } from '../../shared/preferencias'
 
 const MODOS_DE_USO = [
   {
@@ -19,7 +19,7 @@ const MODOS_DE_USO = [
  * ficam guardados quando se troca para o outro.
  */
 export default function ModoDeUso({ aoTrocar }) {
-  const { objetivo, cantinho } = usePreferencias()
+  const { objetivo } = usePreferencias()
   const navegar = useNavigate()
 
   return (
@@ -38,11 +38,8 @@ export default function ModoDeUso({ aoTrocar }) {
               value={modo.id}
               checked={objetivo === modo.id}
               onChange={() => {
-                mudarPreferencia('objetivo', modo.id)
-                // No estudo, o relógio fica no lugar do lembrete
-                if (modo.id === 'estudo' && cantinho === 'lembrete') {
-                  mudarPreferencia('cantinho', 'relogio')
-                }
+                // Cada modo volta com o seu cantinho (lembrete, relógio...)
+                trocarModo(modo.id)
                 aoTrocar?.()
                 navegar(modo.id === 'estudo' ? '/estudo' : '/dashboard')
               }}
