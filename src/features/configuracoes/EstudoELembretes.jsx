@@ -11,12 +11,11 @@ const suportaAvisos = () =>
   typeof window !== 'undefined' && 'Notification' in window
 
 /**
- * Plano de revisão das provas (quanto estudar por dia e com quantos dias de
- * antecedência) e os avisos do navegador. A permissão dos avisos é de cada
- * aparelho: ligado num, o outro pede para permitir lá também.
+ * Avisos do navegador (prova amanhã, entrega hoje...). A permissão é de
+ * cada aparelho: ligado num, o outro pede para permitir lá também.
  */
-export default function EstudoELembretes() {
-  const { revisao, revisaoMinutos, revisaoDias, lembretes } = usePreferencias()
+export function Avisos() {
+  const { lembretes } = usePreferencias()
   const [mensagem, setMensagem] = useState('')
   const permitido = podeAvisar()
 
@@ -55,67 +54,25 @@ export default function EstudoELembretes() {
   return (
     <section
       className="secao-caixa config-secao"
-      aria-labelledby="config-estudo-titulo"
+      aria-labelledby="config-avisos-titulo"
     >
-      <h2 id="config-estudo-titulo">Estudo e lembretes</h2>
-
-      <label className="config-chave-liga">
-        <input
-          type="checkbox"
-          checked={revisao}
-          onChange={(evento) =>
-            mudarPreferencia('revisao', evento.target.checked)
-          }
-        />
-        Montar um plano de revisão antes das provas
-      </label>
-      <div className="config-revisao">
-        <label>
-          Tempo por dia
-          <select
-            value={revisaoMinutos}
-            disabled={!revisao}
-            onChange={(evento) =>
-              mudarPreferencia('revisaoMinutos', Number(evento.target.value))
-            }
-          >
-            {MINUTOS_POR_DIA.map((minutos) => (
-              <option key={minutos} value={minutos}>
-                {formatarMinutos(minutos)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Começar
-          <select
-            value={revisaoDias}
-            disabled={!revisao}
-            onChange={(evento) =>
-              mudarPreferencia('revisaoDias', Number(evento.target.value))
-            }
-          >
-            {DIAS_ANTES.map((dias) => (
-              <option key={dias} value={dias}>
-                {dias} dias antes
-              </option>
-            ))}
-          </select>
+      <div className="config-linha">
+        <h2 id="config-avisos-titulo">Avisos no navegador</h2>
+        <label className="config-interruptor">
+          <input
+            type="checkbox"
+            role="switch"
+            aria-labelledby="config-avisos-titulo"
+            checked={lembretes && permitido}
+            onChange={(evento) => ligarAvisos(evento.target.checked)}
+          />
+          <span aria-hidden="true" />
         </label>
       </div>
       <p className="config-dica">
-        As revisões aparecem na Agenda e no painel de provas. Quando duas provas
-        disputam os mesmos dias, o tempo é dividido e o app avisa.
+        Prova, entrega e faltas no limite, com o app aberto (mesmo em outra
+        aba). No celular, instale o app na tela inicial.
       </p>
-
-      <label className="config-chave-liga">
-        <input
-          type="checkbox"
-          checked={lembretes && permitido}
-          onChange={(evento) => ligarAvisos(evento.target.checked)}
-        />
-        Avisos no navegador
-      </label>
       {lembretes && !permitido && suportaAvisos() && (
         <button
           type="button"
@@ -125,16 +82,80 @@ export default function EstudoELembretes() {
           Permitir avisos neste aparelho
         </button>
       )}
-      <p className="config-dica">
-        Prova amanhã, entrega hoje ou daqui a pouco, faltas no limite e a
-        revisão do dia. Chegam enquanto o My Study estiver aberto, mesmo em
-        outra aba ou minimizado. No celular, instale o app na tela inicial.
-      </p>
       {mensagem && (
         <p className="config-dica" role="status">
           {mensagem}
         </p>
       )}
+    </section>
+  )
+}
+
+/**
+ * Plano de revisão das provas da faculdade: quanto estudar por dia e com
+ * quantos dias de antecedência.
+ */
+export function PlanoDeRevisao() {
+  const { revisao, revisaoMinutos, revisaoDias } = usePreferencias()
+
+  return (
+    <section
+      className="secao-caixa config-secao"
+      aria-labelledby="config-revisao-titulo"
+    >
+      <div className="config-linha">
+        <h2 id="config-revisao-titulo">Revisão antes das provas</h2>
+        <label className="config-interruptor">
+          <input
+            type="checkbox"
+            role="switch"
+            aria-labelledby="config-revisao-titulo"
+            checked={revisao}
+            onChange={(evento) =>
+              mudarPreferencia('revisao', evento.target.checked)
+            }
+          />
+          <span aria-hidden="true" />
+        </label>
+      </div>
+      {revisao && (
+        <div className="config-revisao">
+          <label>
+            Tempo por dia
+            <select
+              value={revisaoMinutos}
+              onChange={(evento) =>
+                mudarPreferencia('revisaoMinutos', Number(evento.target.value))
+              }
+            >
+              {MINUTOS_POR_DIA.map((minutos) => (
+                <option key={minutos} value={minutos}>
+                  {formatarMinutos(minutos)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Começar
+            <select
+              value={revisaoDias}
+              onChange={(evento) =>
+                mudarPreferencia('revisaoDias', Number(evento.target.value))
+              }
+            >
+              {DIAS_ANTES.map((dias) => (
+                <option key={dias} value={dias}>
+                  {dias} dias antes
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      <p className="config-dica">
+        Aparece na Agenda e no painel de provas; provas próximas dividem o
+        tempo.
+      </p>
     </section>
   )
 }

@@ -5,12 +5,12 @@ const MODOS_DE_USO = [
   {
     id: 'entregas',
     nome: 'Faculdade',
-    dica: 'entregas, provas, faltas e notas do semestre',
+    dica: 'entregas, provas, faltas e notas',
   },
   {
     id: 'estudo',
     nome: 'Estudo para prova',
-    dica: 'concurso, vestibular ou escola: cronograma, revisões e acompanhamento',
+    dica: 'cronograma, revisões e acompanhamento',
   },
 ]
 
@@ -28,14 +28,10 @@ export default function ModoDeUso({ aoTrocar }) {
       aria-labelledby="config-modo-titulo"
     >
       <h2 id="config-modo-titulo">Modo de uso</h2>
-      <p>
-        Muda o menu e as telas. Os dados de cada modo continuam guardados ao
-        trocar.
-      </p>
-      <fieldset className="config-temas">
+      <fieldset className="config-cantinho">
         <legend className="so-leitor">Modo de uso</legend>
         {MODOS_DE_USO.map((modo) => (
-          <label key={modo.id} className="config-tema">
+          <label key={modo.id} className="config-cantinho-opcao">
             <input
               type="radio"
               name="modo-de-uso"
@@ -51,11 +47,15 @@ export default function ModoDeUso({ aoTrocar }) {
                 navegar(modo.id === 'estudo' ? '/estudo' : '/dashboard')
               }}
             />
-            {modo.nome}
-            <span className="config-tema-dica">({modo.dica})</span>
+            <span>
+              <strong>{modo.nome}</strong> <small>{modo.dica}</small>
+            </span>
           </label>
         ))}
       </fieldset>
+      <p className="config-dica">
+        Muda o menu e as telas; os dados de cada modo ficam guardados.
+      </p>
     </section>
   )
 }

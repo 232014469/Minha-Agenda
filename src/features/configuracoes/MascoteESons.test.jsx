@@ -25,12 +25,12 @@ describe('Mascote e sons', () => {
     expect(screen.getByRole('radio', { name: 'Gatinho marrom' })).toBeChecked()
 
     fireEvent.click(screen.getByRole('radio', { name: 'Gatinho preto' }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /Bordões/ }))
-    fireEvent.click(screen.getByRole('checkbox', { name: /Miados/ }))
+    fireEvent.click(screen.getByRole('switch', { name: /Bordões/ }))
+    fireEvent.click(screen.getByRole('switch', { name: /Miados/ }))
 
     expect(screen.getByRole('radio', { name: 'Gatinho preto' })).toBeChecked()
     // Sem sons, os bordões ficam desligados também
-    expect(screen.getByRole('checkbox', { name: /Bordões/ })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: /Bordões/ })).toBeDisabled()
     // Só as preferências desta seção (as outras não importam aqui)
     expect(lerPreferencias()).toMatchObject({
       mascote: 'gato05',
@@ -41,11 +41,11 @@ describe('Mascote e sons', () => {
     })
   })
 
-  it('escolhe o que fica no alto do menu; sem o gatinho, as opções dele desligam', () => {
+  it('escolhe o que fica no alto do menu; sem o gatinho, as opções dele somem', () => {
     render(<MascoteESons />)
 
     expect(
-      screen.getByRole('radio', { name: /^Gatinho bichinho/ }),
+      screen.getByRole('radio', { name: /^Gatinho bichinho virtual/ }),
     ).toBeChecked()
 
     fireEvent.click(screen.getByRole('radio', { name: /^Hoje/ }))
@@ -56,9 +56,9 @@ describe('Mascote e sons', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: /^Relógio de estudo/ }))
     expect(lerPreferencias().cantinho).toBe('relogio')
-    expect(screen.getByRole('radio', { name: 'Gatinho marrom' })).toBeDisabled()
-    expect(screen.getByRole('checkbox', { name: /Miados/ })).toBeDisabled()
-    // Só sobraram as chaves de miados e bordões
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    // Sem o gatinho, a escolha dele e os miados nem aparecem
+    expect(screen.queryByRole('radio', { name: 'Gatinho marrom' })).toBeNull()
+    expect(screen.queryByRole('switch', { name: /Miados/ })).toBeNull()
+    expect(screen.getAllByRole('switch')).toHaveLength(1)
   })
 })

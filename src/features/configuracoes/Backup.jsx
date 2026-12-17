@@ -54,9 +54,8 @@ export default function Backup() {
     >
       <h2 id="backup-titulo">Backup</h2>
       <p>
-        Uma cópia de todos os seus dados, de todos os semestres, num arquivo.
-        Baixe de vez em quando: se algo for apagado por engano (a sincronização
-        apaga nos outros aparelhos também), é por aqui que você recupera.
+        Uma cópia de tudo num arquivo. Baixe de vez em quando: é por aqui que
+        você recupera algo apagado por engano.
       </p>
       <div className="config-acoes">
         <button type="button" onClick={() => baixarBackup(todos)}>

@@ -14,10 +14,33 @@ import {
   usePreferencias,
 } from '../../shared/preferencias'
 
+/** Uma chave de liga e desliga, com o nome à esquerda. */
+function Interruptor({ id, nome, dica, ligado, aoMudar }) {
+  return (
+    <div className="config-linha">
+      <span className="config-linha-nome">
+        <span id={id}>{nome}</span>
+        {dica && <small>{dica}</small>}
+      </span>
+      <label className="config-interruptor">
+        <input
+          type="checkbox"
+          role="switch"
+          aria-labelledby={id}
+          checked={ligado}
+          onChange={(evento) => aoMudar(evento.target.checked)}
+        />
+        <span aria-hidden="true" />
+      </label>
+    </div>
+  )
+}
+
 /**
- * Escolha da cor e da aparência (claro ou escuro) do app, neste aparelho, e
- * se o céu do topo é animado, os cartões são de vidro líquido e o tamanho
- * do texto.
+ * Aparência do app neste aparelho, em linhas compactas: claro, escuro ou
+ * automático; a cor (só as bolinhas, o nome fica para o leitor de tela e
+ * ao passar o mouse); o tamanho do texto; e os efeitos (céu animado e
+ * vidro líquido).
  */
 export default function Tema() {
   const { ceu, vidro, fonte } = usePreferencias()
@@ -36,100 +59,95 @@ export default function Tema() {
     return () => window.removeEventListener(EVENTO_TEMA_RECEBIDO, reler)
   }, [])
 
-  function escolher(id) {
-    setAtual(aplicarTema(id))
-  }
-
   return (
     <section
-      className="secao-caixa config-secao"
-      aria-labelledby="config-tema-titulo"
+      className="secao-caixa config-secao config-aparencia"
+      aria-label="Aparência"
     >
-      <h2 id="config-tema-titulo">Tema</h2>
-      <p>
-        A cor do menu, das abas e das barras de progresso, e se o app fica claro
-        (com sol) ou escuro (com estrelas).
-      </p>
-      <fieldset className="config-temas">
-        <legend className="so-leitor">Aparência</legend>
-        {MODOS.map((opcao) => (
-          <label key={opcao.id} className="config-tema">
-            <input
-              type="radio"
-              name="modo"
-              value={opcao.id}
-              checked={modo === opcao.id}
-              onChange={() => setModo(aplicarModo(opcao.id))}
-            />
-            <span aria-hidden="true">{opcao.icone}</span>
-            {opcao.nome}
-            {opcao.dica && (
-              <span className="config-tema-dica">({opcao.dica})</span>
-            )}
-          </label>
-        ))}
+      <fieldset className="config-linha">
+        <legend className="config-linha-nome">Modo</legend>
+        <span className="config-segmentos">
+          {MODOS.map((opcao) => (
+            <label key={opcao.id} title={opcao.dica ?? opcao.nome}>
+              <input
+                type="radio"
+                name="modo"
+                aria-label={
+                  opcao.dica ? `${opcao.nome} (${opcao.dica})` : opcao.nome
+                }
+                value={opcao.id}
+                checked={modo === opcao.id}
+                onChange={() => setModo(aplicarModo(opcao.id))}
+              />
+              {opcao.id === 'auto' ? 'Auto' : opcao.nome}
+            </label>
+          ))}
+        </span>
       </fieldset>
-      <fieldset className="config-temas">
-        <legend className="so-leitor">Cor do tema</legend>
-        {TEMAS.map((tema) => (
-          <label
-            key={tema.id}
-            className={`config-tema config-tema-${tema.id}`}
-            data-tema={tema.id}
-          >
-            <input
-              type="radio"
-              name="tema"
-              value={tema.id}
-              checked={atual === tema.id}
-              onChange={() => escolher(tema.id)}
-            />
-            <span className="config-tema-amostra" aria-hidden="true" />
-            {tema.nome}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset className="config-temas config-fontes">
-        <legend>Tamanho do texto</legend>
-        {FONTES.map((opcao) => (
-          <label key={opcao.id} className="config-tema config-fonte">
-            <input
-              type="radio"
-              name="fonte"
-              value={opcao.id}
-              checked={fonte === opcao.id}
-              onChange={() => mudarPreferencia('fonte', opcao.id)}
-            />
-            <span
-              className="config-fonte-amostra"
-              style={{ fontSize: `${opcao.escala}em` }}
-              aria-hidden="true"
+
+      <fieldset className="config-linha">
+        <legend className="config-linha-nome">Cor</legend>
+        <span className="config-cores">
+          {TEMAS.map((tema) => (
+            <label
+              key={tema.id}
+              className={`config-cor config-tema-${tema.id}`}
+              data-tema={tema.id}
+              title={tema.nome}
             >
-              Aa
-            </span>
-            {opcao.nome}
-          </label>
-        ))}
+              <input
+                type="radio"
+                name="tema"
+                value={tema.id}
+                aria-label={tema.nome}
+                checked={atual === tema.id}
+                onChange={() => setAtual(aplicarTema(tema.id))}
+              />
+              <span className="config-tema-amostra" aria-hidden="true" />
+            </label>
+          ))}
+        </span>
       </fieldset>
-      <label className="config-chave-liga">
-        <input
-          type="checkbox"
-          checked={ceu}
-          onChange={(evento) => mudarPreferencia('ceu', evento.target.checked)}
-        />
-        Céu animado (sol, nuvens, chuva e lua; desligado, à noite ficam só as
-        estrelas)
-      </label>
-      <label className="config-chave-liga">
-        <input
-          type="checkbox"
-          checked={vidro}
-          onChange={(evento) =>
-            mudarPreferencia('vidro', evento.target.checked)
-          }
-        />
-        Liquid glass
-      </label>
+
+      <fieldset className="config-linha">
+        <legend className="config-linha-nome">Texto</legend>
+        <span className="config-segmentos">
+          {FONTES.map((opcao) => (
+            <label key={opcao.id} title={opcao.nome}>
+              <input
+                type="radio"
+                name="fonte"
+                value={opcao.id}
+                aria-label={opcao.nome}
+                checked={fonte === opcao.id}
+                onChange={() => mudarPreferencia('fonte', opcao.id)}
+              />
+              <span
+                className="config-fonte-amostra"
+                style={{ fontSize: `${opcao.escala}em` }}
+                aria-hidden="true"
+              >
+                Aa
+              </span>
+            </label>
+          ))}
+        </span>
+      </fieldset>
+
+      <Interruptor
+        id="config-ceu"
+        nome="Céu animado"
+        dica="sol, nuvens, chuva e lua"
+        ligado={ceu}
+        aoMudar={(ligado) => mudarPreferencia('ceu', ligado)}
+      />
+      <Interruptor
+        id="config-vidro"
+        nome="Vidro líquido"
+        dica="cartões meio transparentes"
+        ligado={vidro}
+        aoMudar={(ligado) => mudarPreferencia('vidro', ligado)}
+      />
     </section>
   )
 }

@@ -125,10 +125,8 @@ export default function Sincronizacao() {
       ) : (
         <>
           <p>
-            Crie uma chave para levar suas matérias, tarefas, lembrete, tema,
-            preferências e o bichinho para outros aparelhos. Não precisa de
-            conta nem senha: os dados viajam criptografados e só abrem com a
-            chave.
+            Use os mesmos dados em outros aparelhos com uma chave, sem conta nem
+            senha. Tudo viaja criptografado.
           </p>
           {entrando ? (
             <form className="config-entrar" onSubmit={entrar}>

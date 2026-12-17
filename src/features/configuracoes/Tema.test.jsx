@@ -84,7 +84,7 @@ describe('Tema', () => {
   it('liga e desliga o céu animado', () => {
     render(<Tema />)
 
-    const ceu = screen.getByRole('checkbox', { name: /Céu animado/ })
+    const ceu = screen.getByRole('switch', { name: /Céu animado/ })
 
     // Quem chega começa sem céu animado (tema sóbrio)
     expect(ceu).not.toBeChecked()
@@ -95,7 +95,7 @@ describe('Tema', () => {
   it('liga e desliga o liquid glass', () => {
     render(<Tema />)
 
-    const vidro = screen.getByRole('checkbox', { name: 'Liquid glass' })
+    const vidro = screen.getByRole('switch', { name: 'Vidro líquido' })
 
     expect(vidro).not.toBeChecked()
     fireEvent.click(vidro)

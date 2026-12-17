@@ -95,7 +95,9 @@ describe('Semestre', () => {
 
     expect(engrenagem).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Backup' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Modo de uso' }),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: /Olá|Bom|Boa/ }),
     ).toBeInTheDocument()
