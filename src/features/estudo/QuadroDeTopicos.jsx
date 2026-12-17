@@ -3,8 +3,10 @@ import { Link } from 'react-router'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import {
   apagarNota,
+  apagarParte,
   chaveDoDia,
   registrarNota,
+  registrarParte,
   topicosComSituacao,
 } from './estudo'
 import { alterarEstudo, useEstudo } from './estudoStore'
@@ -19,6 +21,11 @@ const COLUNAS = [
     dica: 'Ainda não estudados',
   },
   {
+    id: 'emEstudo',
+    nome: 'Em estudo',
+    dica: 'Começados, ainda sem concluir (sem nível)',
+  },
+  {
     id: 'revisao',
     nome: 'Em revisão',
     dica: 'Nível médio abaixo de Avançado',
@@ -31,12 +38,15 @@ const COLUNAS = [
 ]
 
 /**
- * Janela de um tópico: marcar o nível de domínio fora do cronograma (estudou por
- * conta) e ver as notas que já teve.
+ * Janela de um tópico: registrar o que estudou fora do cronograma (por
+ * conta): concluído, com o nível, ou só uma parte (fica em estudo, sem
+ * nível); e ver os registros que já teve.
  */
 function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
   const [nota, setNota] = useState(null)
   const [dia, setDia] = useState(hoje)
+  // Revisão só depois do estudo concluído
+  const primeiraVez = topico.notas.length === 0
 
   return (
     <JanelaNaPagina
@@ -55,16 +65,15 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
               {topico.nome}
             </h2>
             <p className="estudo-janela-materia">
-              Nível {textoDoNivel(topico.dominio)} ·{' '}
-              {quandoRevisar(topico.proxima, hoje)}
+              {topico.status === 'emEstudo'
+                ? 'Em estudo: começado, ainda sem concluir'
+                : `Nível ${textoDoNivel(topico.dominio)} · ${quandoRevisar(topico.proxima, hoje)}`}
             </p>
           </header>
 
           <section className="estudo-janela-parte">
             <h3>
-              {topico.status === 'novo'
-                ? 'Registrar o estudo'
-                : 'Registrar uma revisão'}
+              {primeiraVez ? 'Registrar o estudo' : 'Registrar uma revisão'}
             </h3>
             <label className="campo" htmlFor="topico-dia">
               Dia
@@ -80,7 +89,7 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
               id="topico-nota"
               valor={nota}
               aoMudar={setNota}
-              estudo={topico.status === 'novo'}
+              estudo={primeiraVez}
             />
             <div className="estudo-acoes">
               <button
@@ -95,10 +104,60 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
                   )
                 }
               >
-                Registrar
+                Terminei: registrar
               </button>
+              {primeiraVez && (
+                <button
+                  type="button"
+                  className="estudo-botao"
+                  disabled={!dia || dia > hoje}
+                  onClick={() =>
+                    fechar(() =>
+                      alterarEstudo((atual) =>
+                        registrarParte(atual, { dia, topico: topico.id }),
+                      ),
+                    )
+                  }
+                >
+                  Estudei só uma parte
+                </button>
+              )}
             </div>
           </section>
+
+          {topico.status === 'emEstudo' && (
+            <section className="estudo-janela-parte">
+              <h3>Partes estudadas</h3>
+              <ul className="estudo-notas-do-topico">
+                {[...topico.partes].reverse().map((item) => (
+                  <li key={`${item.dia}${item.hora}`}>
+                    <span>
+                      {formatarDia(item.dia)}
+                      {item.hora && ` · ${item.hora}`}
+                    </span>
+                    <strong>uma parte</strong>
+                    <button
+                      type="button"
+                      className="estudo-icone-botao"
+                      aria-label={`Apagar a parte de ${formatarDia(item.dia)}`}
+                      title="Apagar"
+                      onClick={() =>
+                        alterarEstudo((atual) =>
+                          apagarParte(atual, {
+                            dia: item.dia,
+                            hora: item.hora,
+                            topico: topico.id,
+                          }),
+                        )
+                      }
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {topico.notas.length > 0 && (
             <section className="estudo-janela-parte">
@@ -175,8 +234,8 @@ export default function QuadroDeTopicos() {
       <h1 className="titulo-pagina">Quadro</h1>
       <p className="subtitulo-pagina">
         Seus tópicos, do que falta estudar ao que você já domina. Clique num
-        tópico para registrar o estudo ou uma revisão feitos fora do cronograma
-        (a revisão vem sempre depois do estudo).
+        tópico para registrar o que estudou fora do cronograma: concluído, com o
+        nível, ou só uma parte (a revisão vem sempre depois do estudo).
       </p>
 
       {!estado.materias.length ? (
@@ -245,7 +304,7 @@ export default function QuadroDeTopicos() {
                       <span className="estudo-topico-materia">
                         {topico.materia.nome}
                       </span>
-                      {topico.status !== 'novo' && (
+                      {topico.notas.length > 0 && (
                         <span className="estudo-topico-rodape">
                           <span
                             className="estudo-dominio"

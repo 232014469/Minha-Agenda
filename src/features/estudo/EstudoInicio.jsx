@@ -81,12 +81,11 @@ export default function EstudoInicio() {
     (bloco) => bloco.dia <= hoje && !bloco.livre && !bloco.avulso,
   )
   const feitosNaSemana = ateHoje.filter((bloco) => bloco.feito).length
-  // Cada tópico da fila com o domínio marcado conta como um registro
-  const notasDaSemana = semana.flatMap(
-    (bloco) =>
-      bloco.fila
-        ?.filter((item) => item.nota !== undefined)
-        .map((item) => item.nota) ?? [],
+  // Cada tópico concluído (com nível) conta; as partes não têm nível
+  const notasDaSemana = semana.flatMap((periodo) =>
+    periodo.registros
+      .filter((registro) => registro.tipo === 'concluido')
+      .map((registro) => registro.nota),
   )
   const mediaDaSemana = notasDaSemana.length
     ? Math.round(
@@ -102,7 +101,7 @@ export default function EstudoInicio() {
     (opcao) => opcao.id === estado.objetivo.tipo,
   )
 
-  // A janela aberta acompanha o bloco (fila e notas mudam com ela aberta)
+  // A janela aberta acompanha o período (os registros mudam com ela aberta)
   const blocoAberto = aberto
     ? semana.find((bloco) => idDoBloco(bloco) === aberto.id)
     : null
@@ -128,8 +127,9 @@ export default function EstudoInicio() {
           <header>
             <h2 id="estudo-hoje">Hoje</h2>
             <p>
-              Ao terminar um bloco, clique nele e marque como ficou o seu
-              domínio.
+              Clique no período para ver por onde seguir e registrar o que
+              estudou: o tópico que terminou (com o nível) ou a parte que deu
+              tempo.
             </p>
           </header>
           {deHoje.length ? (
@@ -146,7 +146,7 @@ export default function EstudoInicio() {
             </div>
           ) : (
             <p className="estudo-dia-vazio">
-              Nenhum bloco hoje.{' '}
+              Nenhum horário de estudo hoje.{' '}
               <Link to="/estudo/cronograma">Ver o cronograma</Link>
             </p>
           )}
@@ -158,7 +158,7 @@ export default function EstudoInicio() {
           </header>
           <div className="estudo-numeros compacto">
             <div className="estudo-numero">
-              <span className="estudo-numero-rotulo">Blocos cumpridos</span>
+              <span className="estudo-numero-rotulo">Períodos com estudo</span>
               <strong>
                 {feitosNaSemana} de {ateHoje.length}
               </strong>
@@ -189,7 +189,7 @@ export default function EstudoInicio() {
         <section className="secao-caixa" aria-labelledby="estudo-vencidas">
           <header>
             <h2 id="estudo-vencidas">Revisões vencidas</h2>
-            <p>Entram primeiro nos próximos blocos.</p>
+            <p>Puxam a matéria do dia e vêm primeiro nas sugestões.</p>
           </header>
           {desempenho.vencidas.length ? (
             <ul className="estudo-lista">

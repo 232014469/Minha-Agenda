@@ -262,10 +262,18 @@ export default function Desempenho() {
                         </td>
                         <td>
                           <span className={`estudo-tipo-nota ${item.tipo}`}>
-                            {item.tipo === 'estudo' ? 'Estudo' : 'Revisão'}
+                            {item.tipo === 'estudo'
+                              ? 'Estudo'
+                              : item.tipo === 'parcial'
+                                ? 'Parte'
+                                : 'Revisão'}
                           </span>
                         </td>
-                        <td>{nomeDoNivel(item.nota)}</td>
+                        <td>
+                          {item.nota === null
+                            ? 'em estudo'
+                            : nomeDoNivel(item.nota)}
+                        </td>
                       </tr>
                     ),
                   )}

@@ -54,6 +54,7 @@ function Destaque({ valor, texto, detalhe }) {
 const partesDoConteudo = (andamento) => [
   { nome: 'Dominado', valor: andamento.dominados, classe: 'forte' },
   { nome: 'Em revisão', valor: andamento.revisao, classe: 'medio' },
+  { nome: 'Em estudo', valor: andamento.emEstudo, classe: 'leve' },
   { nome: 'A estudar', valor: andamento.novos, classe: 'vazio' },
 ]
 
@@ -71,7 +72,7 @@ function PainelGeral({ andamento }) {
         detalhe={`${andamento.estudados} de ${andamento.total} tópicos`}
       />
       <BarraEmPartes
-        rotulo="Todo o conteúdo: dominado, em revisão e a estudar"
+        rotulo="Todo o conteúdo: dominado, em revisão, em estudo e a estudar"
         partes={partesDoConteudo(andamento)}
       />
       {andamento.estudados > 0 && (
@@ -125,6 +126,7 @@ function PainelRevisado({ andamento }) {
 
 const SITUACAO = {
   novo: 'A estudar',
+  emEstudo: 'Em estudo',
   revisao: 'Em revisão',
   dominado: 'Dominado',
 }
@@ -158,7 +160,7 @@ function PainelDaMateria({ item }) {
         </div>
       </div>
       <BarraEmPartes
-        rotulo={`${item.materia.nome}: dominado, em revisão e a estudar`}
+        rotulo={`${item.materia.nome}: dominado, em revisão, em estudo e a estudar`}
         partes={partesDoConteudo(andamento)}
       />
       <ul className="estudo-lista estudo-topicos-da-materia">
@@ -183,7 +185,11 @@ function PainelDaMateria({ item }) {
                   : undefined
               }
             >
-              {topico.dominio === null ? '—' : nomeDoNivel(topico.dominio)}
+              {topico.status === 'emEstudo'
+                ? 'em estudo'
+                : topico.dominio === null
+                  ? '—'
+                  : nomeDoNivel(topico.dominio)}
             </strong>
           </li>
         ))}

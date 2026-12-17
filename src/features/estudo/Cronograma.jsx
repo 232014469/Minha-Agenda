@@ -5,7 +5,7 @@ import RostoDoBalanco from '../../shared/components/RostoDoBalanco'
 import {
   NIVEIS,
   balancoDoEstudo,
-  blocosPorMateria,
+  diasPorMateria,
   chaveDoDia,
   montarCronograma,
   idDoBloco,
@@ -15,18 +15,19 @@ import {
 import { alterarEstudo, useEstudo } from './estudoStore'
 import HorariosLivres from './HorariosLivres'
 import { CartaoDoBloco, JanelaDoBloco, MarcaDaMateria } from './JanelaDoBloco'
+import { ehFimDeSemana, feriadoDe } from './feriados'
 import { formatarDia } from './textos'
 import './Estudo.css'
 
 const TEXTO_DO_BALANCO = {
-  tudo: 'Todos os blocos do dia registrados',
-  faltou: 'Ficou bloco sem registrar',
-  bravo: 'Menos da metade dos blocos registrados',
+  tudo: 'Estudo registrado em todos os períodos do dia',
+  faltou: 'Ficou período sem registro',
+  bravo: 'Menos da metade dos períodos com registro',
 }
 
 /**
  * Como o rodízio preenche os horários, em linguagem simples (dá para
- * esconder), e quantos blocos cada matéria recebeu na semana mostrada.
+ * esconder), e em quantos dias cada matéria aparece na semana mostrada.
  */
 function ComoFoiMontado({ porMateria }) {
   return (
@@ -36,46 +37,59 @@ function ComoFoiMontado({ porMateria }) {
         {porMateria.length > 0 && (
           <span className="estudo-como-resumo">
             {porMateria
-              .map((item) => `${item.materia.nome} ${item.blocos}`)
+              .map(
+                (item) =>
+                  `${item.materia.nome} ${item.dias} ${item.dias === 1 ? 'dia' : 'dias'}`,
+              )
               .join(' · ')}
           </span>
         )}
       </summary>
       <div className="estudo-como-corpo">
-        <p>Cada horário livre recebe um tópico, nesta ordem de prioridade:</p>
+        <p>
+          <strong>Cada dia de estudo é de uma matéria só</strong>, em todos os
+          seus horários: com pouco tempo, espalhar várias matérias não rende. A
+          matéria do dia é a que mais precisa de você, olhando, nesta ordem:
+        </p>
         <ol>
           <li>
-            <strong>Revisões vencidas</strong>, das mais atrasadas para as
-            menos, e as de nível mais baixo primeiro.
+            <strong>Revisões vencidas</strong> dela (e quão atrasadas estão).
           </li>
           <li>
-            <strong>Primeiro estudo</strong> dos tópicos ainda não vistos: das
-            matérias mais importantes para as menos, na ordem do edital.
+            <strong>Tópico em estudo</strong> para continuar (começado e não
+            terminado).
           </li>
           <li>
-            <strong>Reforço</strong> dos tópicos que ainda estão em nível baixo
-            (abaixo de Avançado), mesmo sem revisão vencida.
+            <strong>Há quantos dias</strong> ela não é estudada, para todas
+            terem vez.
+          </li>
+          <li>
+            <strong>A importância</strong> dela no edital e os tópicos que ainda
+            faltam ver.
           </li>
         </ol>
         <p>
-          No mesmo dia, as matérias se alternam e nenhum tópico se repete. Um
-          tópico só volta quando a revisão dele vence, conforme o nível que você
-          marcou:{' '}
+          Dentro da matéria, a sugestão de por onde seguir é: revisões vencidas,
+          o que está em estudo, os próximos tópicos do edital e reforço dos de
+          nível baixo. Ao terminar um tópico você marca o nível, e ele volta
+          para revisão em:{' '}
           {NIVEIS.map(
             (opcao) =>
-              `${opcao.nome} em ${opcao.dias} ${opcao.dias === 1 ? 'dia' : 'dias'}`,
+              `${opcao.nome} ${opcao.dias} ${opcao.dias === 1 ? 'dia' : 'dias'}`,
           ).join(', ')}
-          . O que você muda à mão num bloco vale por cima do automático.
+          . Se estudou só uma parte, ele fica em estudo e volta primeiro na
+          próxima vez da matéria. A matéria que você escolhe à mão para um dia
+          vale por cima do automático.
         </p>
         {porMateria.length > 0 && (
           <>
-            <p className="estudo-rotulo">Blocos de cada matéria nesta semana</p>
+            <p className="estudo-rotulo">Dias de cada matéria nesta semana</p>
             <ul className="estudo-como-materias">
               {porMateria.map((item) => (
                 <li key={item.materia.id}>
                   <MarcaDaMateria materia={item.materia} />
                   {item.materia.nome}
-                  <strong>{item.blocos}</strong>
+                  <strong>{item.dias}</strong>
                 </li>
               ))}
             </ul>
@@ -87,9 +101,10 @@ function ComoFoiMontado({ porMateria }) {
 }
 
 /**
- * Cronograma da semana: os blocos fixos, preenchidos pelo rodízio (o que
- * menos domina e as revisões vencidas vêm primeiro). Clicar num bloco
- * registra a nota ou muda o que estudar.
+ * Cronograma da semana: os horários de estudo, cada dia com uma matéria
+ * escolhida pelo rodízio e as sugestões de por onde seguir nela. Fins de
+ * semana e feriados ficam sinalizados (dá para estudar neles normalmente).
+ * Clicar num período registra o que foi estudado ou muda a matéria do dia.
  */
 export default function Cronograma() {
   const estado = useEstudo()
@@ -108,7 +123,7 @@ export default function Cronograma() {
   )
   const semHorarios = estado.horarios.semana.every((horas) => !horas.length)
 
-  // A janela aberta acompanha o bloco (fila e notas mudam com ela aberta)
+  // A janela aberta acompanha o período (os registros mudam com ela aberta)
   const blocoAberto = aberto
     ? blocos.find((bloco) => idDoBloco(bloco) === aberto.id)
     : null
@@ -178,18 +193,22 @@ export default function Cronograma() {
         )
       )}
 
-      <ComoFoiMontado porMateria={blocosPorMateria(blocos)} />
+      <ComoFoiMontado porMateria={diasPorMateria(blocos)} />
 
       <div className="estudo-semana">
         {dias.map((dia) => {
           const doDia = blocos.filter((bloco) => bloco.dia === dia)
           const balanco = balancoDoEstudo(blocos, dia, hoje)
+          const feriado = feriadoDe(dia)
+          const fimDeSemana = ehFimDeSemana(dia)
 
           return (
             <section
               key={dia}
-              className={`estudo-dia${dia === hoje ? ' dia-de-hoje' : ''}${dia < hoje ? ' ja-passou' : ''}`}
-              aria-label={formatarDia(dia)}
+              className={`estudo-dia${dia === hoje ? ' dia-de-hoje' : ''}${dia < hoje ? ' ja-passou' : ''}${
+                feriado ? ' feriado' : fimDeSemana ? ' fim-de-semana' : ''
+              }`}
+              aria-label={`${formatarDia(dia)}${feriado ? `, ${feriado.nome}` : ''}`}
             >
               <h2>
                 {formatarDia(dia)}
@@ -204,6 +223,13 @@ export default function Cronograma() {
                   </span>
                 )}
               </h2>
+              {(feriado || fimDeSemana) && (
+                <p className="estudo-dia-sinal">
+                  {feriado
+                    ? `${feriado.nome}${feriado.facultativo ? ' (ponto facultativo)' : ' (feriado)'}`
+                    : 'Fim de semana'}
+                </p>
+              )}
               {doDia.length ? (
                 doDia.map((bloco) => (
                   <CartaoDoBloco
@@ -215,7 +241,7 @@ export default function Cronograma() {
                   />
                 ))
               ) : (
-                <p className="estudo-dia-vazio">Sem blocos</p>
+                <p className="estudo-dia-vazio">Sem horário de estudo</p>
               )}
             </section>
           )

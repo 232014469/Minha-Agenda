@@ -294,6 +294,123 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Sugestões de por onde seguir, no cartão do período */
+.estudo-bloco-sugestoes {
+  display: grid;
+  gap: 5px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-bloco-sugestoes li {
+  display: grid;
+  gap: 2px;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.estudo-bloco-sugestoes .estudo-bloco-tipo {
+  margin-top: 0;
+}
+
+.estudo-bloco-tipo.continuar {
+  background: color-mix(in srgb, var(--tema) 24%, transparent);
+  color: var(--tema-escuro);
+}
+
+/* O que foi estudado, no cartão: o nível embaixo do nome (coluna estreita) */
+.estudo-bloco-fila li.com-nota {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  row-gap: 0;
+}
+
+.estudo-bloco-fila li.com-nota .estudo-marca {
+  margin-top: 4px;
+}
+
+.estudo-bloco-fila li.com-nota strong {
+  grid-column: 2;
+  color: var(--cor-texto-suave);
+}
+
+.estudo-bloco-livre {
+  color: var(--cor-texto-suave);
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+.estudo-bloco-fila li.parcial strong {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.estudo-bloco-fila strong {
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+/* O que foi estudado, na janela do período */
+.estudo-registros {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-registros li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.estudo-registros li > span {
+  display: grid;
+}
+
+.estudo-registros small {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+}
+
+.estudo-registros .estudo-link {
+  margin-left: 0;
+}
+
+/* Fins de semana e feriados: sinalizados (dá para estudar normalmente) */
+.estudo-dia-sinal {
+  margin: -2px 0 2px;
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.estudo-dia.fim-de-semana:not(.dia-de-hoje) {
+  background: color-mix(in srgb, var(--cor-apagada) 70%, var(--cor-papel));
+}
+
+.estudo-dia.feriado:not(.dia-de-hoje) {
+  border-style: dashed;
+  border-color: var(--cor-borda-forte);
+  background: color-mix(in srgb, var(--cor-alerta) 5%, var(--cor-papel));
+}
+
+.estudo-dia.feriado .estudo-dia-sinal {
+  color: var(--cor-alerta);
+}
+
+.estudo-tipo-nota.parcial {
+  background: transparent;
+  outline: 1px dashed var(--cor-borda-forte);
+}
+
 /* ---------- Nível de domínio (no lugar da nota) ---------- */
 .estudo-niveis {
   display: grid;
@@ -707,7 +824,7 @@
 
 .estudo-quadro {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   align-items: start;
 }
@@ -890,6 +1007,10 @@
   background: color-mix(in srgb, var(--tema) 45%, var(--cor-superficie));
 }
 
+.estudo-partes .leve {
+  background: color-mix(in srgb, var(--tema) 20%, var(--cor-superficie));
+}
+
 .estudo-partes .vazio {
   background: var(--cor-trilho);
 }
@@ -948,6 +1069,11 @@
   background: var(--cor-trilho);
   outline: 1px solid var(--cor-borda-forte);
   outline-offset: -1px;
+}
+
+.estudo-situacao.emEstudo {
+  background: color-mix(in srgb, var(--tema) 20%, var(--cor-superficie));
+  outline: 0;
 }
 
 .estudo-situacao.revisao {
