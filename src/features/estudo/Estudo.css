@@ -620,6 +620,140 @@
   text-transform: capitalize;
 }
 
+/* ---------- Progresso do conteúdo (Acompanhamento) ---------- */
+.estudo-progresso-painel {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.estudo-destaque {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.estudo-destaque strong {
+  font-size: 2.4rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.estudo-destaque span {
+  display: grid;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.estudo-destaque small {
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* Barra em partes: do mais forte (tema) ao vazio (trilho) */
+.estudo-partes {
+  display: grid;
+  gap: 10px;
+}
+
+.estudo-partes-barra {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--cor-trilho);
+}
+
+.estudo-partes-barra span {
+  flex-basis: 0;
+  min-width: 3px;
+}
+
+.estudo-partes .forte {
+  background: var(--tema);
+}
+
+.estudo-partes .medio {
+  background: color-mix(in srgb, var(--tema) 45%, var(--cor-superficie));
+}
+
+.estudo-partes .vazio {
+  background: var(--cor-trilho);
+}
+
+.estudo-partes-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+}
+
+.estudo-partes-legenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.estudo-partes-legenda strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.estudo-partes-legenda small {
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+}
+
+.estudo-partes-cor {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.estudo-partes-cor.vazio {
+  outline: 1px solid var(--cor-borda-forte);
+  outline-offset: -1px;
+}
+
+.estudo-partes-nota {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+}
+
+.estudo-numeros.estudo-numeros-materia {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Situação de cada tópico, nas mesmas cores da barra */
+.estudo-situacao {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--cor-trilho);
+  outline: 1px solid var(--cor-borda-forte);
+  outline-offset: -1px;
+}
+
+.estudo-situacao.revisao {
+  background: color-mix(in srgb, var(--tema) 45%, var(--cor-superficie));
+  outline: 0;
+}
+
+.estudo-situacao.dominado {
+  background: var(--tema);
+  outline: 0;
+}
+
+.estudo-topicos-da-materia strong.abaixo {
+  color: var(--cor-texto-suave);
+}
+
 /* ---------- Números, barras e colunas (Início e Desempenho) ---------- */
 .estudo-numeros {
   display: grid;
@@ -676,59 +810,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 8px;
-}
-
-.estudo-barras {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.estudo-barras li {
-  display: grid;
-  grid-template-columns: minmax(90px, 32%) 1fr auto;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.8rem;
-}
-
-.estudo-barras-nome {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.estudo-barras-trilho {
-  position: relative;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--cor-trilho);
-}
-
-.estudo-barras-trilho > span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 999px;
-  background: var(--tema);
-}
-
-.estudo-barras-valor {
-  display: grid;
-  min-width: 3.5ch;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.estudo-barras-valor small,
-.estudo-colunas-rotulo small {
-  color: var(--cor-texto-suave);
-  font-size: 0.66rem;
-  font-weight: 400;
 }
 
 .estudo-colunas {

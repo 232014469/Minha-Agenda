@@ -11,6 +11,7 @@ import {
   dominioDe,
   estadoVazio,
   montarCronograma,
+  porcento,
   registrarNota,
   segundaDe,
   somarTempo,
@@ -464,6 +465,19 @@ describe('desempenho', () => {
       total: 3,
     })
     expect(resultado.fracos.map((topico) => topico.id)).toEqual(['m1', 'p2'])
+    expect(resultado.conteudo).toMatchObject({
+      total: 5,
+      novos: 2,
+      estudados: 3,
+      revisados: 0,
+      soUmaVez: 3,
+      dominados: 1,
+      revisao: 2,
+    })
+    expect(resultado.porMateria[1].andamento).toMatchObject({
+      total: 2,
+      estudados: 1,
+    })
     expect(resultado.semanas).toHaveLength(8)
     expect(resultado.semanas[7]).toMatchObject({
       inicio: '2026-12-14',
@@ -471,7 +485,27 @@ describe('desempenho', () => {
     })
     expect(resultado.historico[0].topico.id).toBe('m1')
     expect(diasParaAProva(estado, HOJE)).toBe(75)
-    expect(textoDoDesempenho(estado, HOJE)).toContain('Português: domínio 7,5')
+    const texto = textoDoDesempenho(estado, HOJE)
+
+    expect(texto).toContain(
+      'Conteúdo estudado: 60% (3 de 5 tópicos; 1 dominado)',
+    )
+    expect(texto).toContain('Português: 67% estudado, 0% revisado, domínio 7,5')
+  })
+
+  it('revisado é o estudado que voltou a ter nota depois', () => {
+    let estado = estadoDeExemplo()
+
+    estado = registrarNota(estado, { dia: '2026-12-01', topico: 'p1', nota: 5 })
+    estado = registrarNota(estado, { dia: '2026-12-08', topico: 'p1', nota: 7 })
+    estado = registrarNota(estado, { dia: '2026-12-10', topico: 'p2', nota: 6 })
+
+    const { conteudo } = desempenhoDoEstudo(estado, HOJE)
+
+    expect(conteudo).toMatchObject({ estudados: 2, revisados: 1, soUmaVez: 1 })
+    expect(porcento(conteudo.estudados, conteudo.total)).toBe(40)
+    expect(porcento(conteudo.revisados, conteudo.estudados)).toBe(50)
+    expect(porcento(1, 0)).toBe(0)
   })
 
   it('a semana começa na segunda', () => {

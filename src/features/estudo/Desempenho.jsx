@@ -8,6 +8,7 @@ import {
 } from './estudo'
 import { useEstudo } from './estudoStore'
 import { MarcaDaMateria } from './JanelaDoBloco'
+import ProgressoDoConteudo from './ProgressoDoConteudo'
 import { formatarDia, quandoRevisar, virgula } from './textos'
 import './Estudo.css'
 
@@ -35,8 +36,16 @@ export default function Desempenho() {
   const [todos, setTodos] = useState(false)
   const [copiado, setCopiado] = useState(false)
   const dados = useMemo(() => desempenhoDoEstudo(estado, hoje), [estado, hoje])
-  const { geral, porMateria, fracos, vencidas, semanas, historico, tempo } =
-    dados
+  const {
+    conteudo,
+    geral,
+    porMateria,
+    fracos,
+    vencidas,
+    semanas,
+    historico,
+    tempo,
+  } = dados
 
   const maiorSemana = Math.max(1, ...semanas.map((semana) => semana.minutos))
 
@@ -108,39 +117,7 @@ export default function Desempenho() {
 
       <div className="estudo-desempenho-grade">
         <div className="estudo-coluna-larga">
-          <section
-            className="secao-caixa"
-            aria-labelledby="desempenho-materias"
-          >
-            <header>
-              <h2 id="desempenho-materias">Domínio por matéria</h2>
-              <p>Média dos tópicos já estudados, de 0 a 10.</p>
-            </header>
-            <ul className="estudo-barras">
-              {porMateria.map((item) => (
-                <li key={item.materia.id}>
-                  <span className="estudo-barras-nome">
-                    <MarcaDaMateria materia={item.materia} />
-                    {item.materia.nome}
-                  </span>
-                  <span
-                    className="estudo-barras-trilho"
-                    role="img"
-                    aria-label={`${item.materia.nome}: domínio ${virgula(item.dominio)} de 10`}
-                    title={`${item.estudados} de ${item.total} tópicos estudados · ${item.dominados} dominados`}
-                  >
-                    <span style={{ width: `${(item.dominio ?? 0) * 10}%` }} />
-                  </span>
-                  <span className="estudo-barras-valor">
-                    {virgula(item.dominio)}
-                    <small>
-                      {item.estudados}/{item.total}
-                    </small>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <ProgressoDoConteudo conteudo={conteudo} porMateria={porMateria} />
 
           <section className="secao-caixa" aria-labelledby="desempenho-fracos">
             <header>

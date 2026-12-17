@@ -839,6 +839,36 @@ export function apagarTopico(estado, idDoTopico) {
 
 /* ---------- Desempenho (relatório) ---------- */
 
+/** Porcentagem inteira (0 quando não há base). */
+export const porcento = (parte, todo) =>
+  todo ? Math.round((parte / todo) * 100) : 0
+
+/**
+ * O andamento de um conjunto de tópicos (todos, ou os de uma matéria):
+ * - `total`, `novos` (a estudar), `revisao`, `dominados`;
+ * - `estudados`: com pelo menos uma nota;
+ * - `revisados`: estudados e revisados depois (duas notas ou mais);
+ * - `soUmaVez`: estudados uma vez só, ainda sem revisão;
+ * - `vencidos`: com a revisão para hoje ou atrasada;
+ * - `dominio`: média do domínio dos estudados.
+ */
+export function andamentoDoConteudo(topicos) {
+  const estudados = topicos.filter((topico) => topico.status !== 'novo')
+  const revisados = estudados.filter((topico) => topico.notas.length >= 2)
+
+  return {
+    total: topicos.length,
+    novos: topicos.length - estudados.length,
+    revisao: topicos.filter((topico) => topico.status === 'revisao').length,
+    dominados: topicos.filter((topico) => topico.status === 'dominado').length,
+    estudados: estudados.length,
+    revisados: revisados.length,
+    soUmaVez: estudados.length - revisados.length,
+    vencidos: estudados.filter((topico) => topico.vencida).length,
+    dominio: media(estudados.map((topico) => topico.dominio)),
+  }
+}
+
 const media = (valores) =>
   valores.length
     ? Math.round(
@@ -850,8 +880,9 @@ const media = (valores) =>
 /**
  * Para a aba Acompanhamento:
  * - `geral`: { media, notas, estudados, topicos, dominados };
- * - `porMateria`: [{ materia, dominio (média dos tópicos já estudados),
- *   estudados, dominados, total, notas }];
+ * - `conteudo`: o andamento de todo o conteúdo (ver andamentoDoConteudo);
+ * - `porMateria`: [{ materia, topicos, andamento, dominio (média dos
+ *   tópicos já estudados), estudados, dominados, total, notas }];
  * - `fracos`: os tópicos estudados de menor domínio (até 6);
  * - `vencidas`: tópicos com revisão para hoje ou atrasada;
  * - `semanas`: as últimas 8 semanas (de segunda), com a média das notas,
@@ -872,6 +903,8 @@ export function desempenhoDoEstudo(estado, hoje) {
 
     return {
       materia,
+      topicos: daMateria,
+      andamento: andamentoDoConteudo(daMateria),
       dominio: media(comNota.map((topico) => topico.dominio)),
       estudados: comNota.length,
       dominados: daMateria.filter((topico) => topico.status === 'dominado')
@@ -908,6 +941,7 @@ export function desempenhoDoEstudo(estado, hoje) {
   )
 
   return {
+    conteudo: andamentoDoConteudo(topicos),
     geral: {
       media: media(estado.notas.map((nota) => nota[3])),
       notas: estado.notas.length,
@@ -955,17 +989,21 @@ export function textoDoTempo(minutos) {
 
 /** O relatório em texto, para copiar e colar. */
 export function textoDoDesempenho(estado, hoje) {
-  const { geral, porMateria, fracos, tempo } = desempenhoDoEstudo(estado, hoje)
+  const { conteudo, geral, porMateria, fracos, tempo } = desempenhoDoEstudo(
+    estado,
+    hoje,
+  )
   const linhas = [
     `Acompanhamento${estado.objetivo.nome ? ` — ${estado.objetivo.nome}` : ''}`,
     `Média geral: ${virgula(geral.media)} (${geral.notas} ${geral.notas === 1 ? 'revisão' : 'revisões'})`,
-    `Tópicos estudados: ${geral.estudados} de ${geral.topicos} (${geral.dominados} dominados)`,
+    `Conteúdo estudado: ${porcento(conteudo.estudados, conteudo.total)}% (${conteudo.estudados} de ${conteudo.total} tópicos; ${conteudo.dominados} ${conteudo.dominados === 1 ? 'dominado' : 'dominados'})`,
+    `Revisado: ${porcento(conteudo.revisados, conteudo.estudados)}% do que foi estudado (${conteudo.revisados} de ${conteudo.estudados} tópicos)`,
     `Tempo de estudo: ${textoDoTempo(tempo.semana)} nesta semana, ${textoDoTempo(tempo.total)} no total`,
     '',
     'Por matéria:',
     ...porMateria.map(
       (item) =>
-        `- ${item.materia.nome}: domínio ${virgula(item.dominio)}, ${item.estudados}/${item.total} tópicos estudados`,
+        `- ${item.materia.nome}: ${porcento(item.andamento.estudados, item.andamento.total)}% estudado, ${porcento(item.andamento.revisados, item.andamento.estudados)}% revisado, domínio ${virgula(item.dominio)}`,
     ),
   ]
 
