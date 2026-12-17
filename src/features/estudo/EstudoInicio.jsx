@@ -5,6 +5,7 @@ import {
   chaveDoDia,
   desempenhoDoEstudo,
   diasParaAProva,
+  nivelMedio,
   textoDoTempo,
   montarCronograma,
   idDoBloco,
@@ -13,7 +14,7 @@ import {
 } from './estudo'
 import { useEstudo } from './estudoStore'
 import { CartaoDoBloco, JanelaDoBloco, MarcaDaMateria } from './JanelaDoBloco'
-import { quandoRevisar, textoDaContagem, virgula } from './textos'
+import { nomeDoNivel, quandoRevisar, textoDaContagem, virgula } from './textos'
 import './Estudo.css'
 
 /** Primeiros passos de quem acabou de escolher o modo estudo. */
@@ -52,7 +53,7 @@ function PrimeirosPassos({ temMaterias, temHorarios }) {
 
 /**
  * Início do modo estudo: o objetivo e quanto falta para a prova, os blocos
- * de hoje (para registrar a nota), as revisões vencidas, os pontos fracos
+ * de hoje (para marcar o nível de domínio), as revisões vencidas, os pontos fracos
  * e o resumo da semana.
  */
 export default function EstudoInicio() {
@@ -80,7 +81,7 @@ export default function EstudoInicio() {
     (bloco) => bloco.dia <= hoje && !bloco.livre && !bloco.avulso,
   )
   const feitosNaSemana = ateHoje.filter((bloco) => bloco.feito).length
-  // Cada tópico da fila com nota conta como uma revisão
+  // Cada tópico da fila com o domínio marcado conta como um registro
   const notasDaSemana = semana.flatMap(
     (bloco) =>
       bloco.fila
@@ -126,7 +127,10 @@ export default function EstudoInicio() {
         >
           <header>
             <h2 id="estudo-hoje">Hoje</h2>
-            <p>Clique num bloco ao terminar para registrar a nota.</p>
+            <p>
+              Ao terminar um bloco, clique nele e marque como ficou o seu
+              domínio.
+            </p>
           </header>
           {deHoje.length ? (
             <div className="estudo-blocos-de-hoje">
@@ -168,11 +172,15 @@ export default function EstudoInicio() {
               </span>
             </div>
             <div className="estudo-numero">
-              <span className="estudo-numero-rotulo">Média das notas</span>
-              <strong>{virgula(mediaDaSemana)}</strong>
+              <span className="estudo-numero-rotulo">Nível médio</span>
+              <strong>
+                {mediaDaSemana === null
+                  ? '—'
+                  : `${virgula(nivelMedio(mediaDaSemana))} de 5`}
+              </strong>
               <span className="estudo-numero-detalhe">
                 {notasDaSemana.length}{' '}
-                {notasDaSemana.length === 1 ? 'nota' : 'notas'}
+                {notasDaSemana.length === 1 ? 'registro' : 'registros'}
               </span>
             </div>
           </div>
@@ -195,7 +203,7 @@ export default function EstudoInicio() {
                       {quandoRevisar(topico.proxima, hoje)}
                     </small>
                   </span>
-                  <strong>{virgula(topico.dominio)}</strong>
+                  <strong>{nomeDoNivel(topico.dominio)}</strong>
                 </li>
               ))}
             </ul>
@@ -221,13 +229,13 @@ export default function EstudoInicio() {
                     {topico.nome}
                     <small>{topico.materia.nome}</small>
                   </span>
-                  <strong>{virgula(topico.dominio)}</strong>
+                  <strong>{nomeDoNivel(topico.dominio)}</strong>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="estudo-dia-vazio">
-              Aparecem aqui depois das primeiras notas.
+              Aparecem aqui depois dos primeiros estudos.
             </p>
           )}
         </section>

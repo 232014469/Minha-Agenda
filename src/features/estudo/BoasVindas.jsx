@@ -18,7 +18,7 @@ const OPCOES = [
     id: 'estudo',
     titulo: 'Estudar para uma prova',
     texto:
-      'Concurso, vestibular ou escola: cronograma fixo com rodízio dos tópicos, revisões com nota e relatório de desempenho.',
+      'Concurso, vestibular ou escola: seus horários de estudo preenchidos com o conteúdo, revisões no tempo certo e acompanhamento do seu domínio.',
   },
 ]
 

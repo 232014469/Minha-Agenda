@@ -10,7 +10,12 @@ import {
   diasParaAProva,
   dominioDe,
   estadoVazio,
+  NIVEIS,
+  blocosPorMateria,
   montarCronograma,
+  nivelDaNota,
+  nivelMedio,
+  notaDoNivel,
   porcento,
   registrarNota,
   segundaDe,
@@ -120,6 +125,37 @@ describe('horas livres viram blocos', () => {
   })
 })
 
+describe('níveis de domínio', () => {
+  it('cada nível fica guardado como nota e as notas antigas viram nível', () => {
+    expect(NIVEIS.map((item) => item.nome)).toEqual([
+      'Iniciante',
+      'Básico',
+      'Intermediário',
+      'Avançado',
+      'Dominado',
+    ])
+    expect(notaDoNivel(4)).toBe(8)
+    expect([0, 2, 3, 5, 6, 7, 8, 9, 10].map(nivelDaNota)).toEqual([
+      1, 1, 2, 3, 3, 4, 4, 5, 5,
+    ])
+    expect(nivelMedio(7.5)).toBe(3.8)
+    expect(nivelMedio(null)).toBeNull()
+  })
+
+  it('o nível marcado diz quando o tópico volta', () => {
+    const volta = (nivel) =>
+      situacaoDoTopico([{ dia: HOJE, nota: notaDoNivel(nivel) }], HOJE).proxima
+
+    expect([1, 2, 3, 4, 5].map(volta)).toEqual([
+      '2026-12-17',
+      '2026-12-18',
+      '2026-12-20',
+      '2026-12-23',
+      '2026-12-30',
+    ])
+  })
+})
+
 describe('domínio e revisões', () => {
   it('as notas mais novas valem mais', () => {
     expect(dominioDe([])).toBeNull()
@@ -143,7 +179,7 @@ describe('domínio e revisões', () => {
     })
     expect(ruim).toMatchObject({
       status: 'revisao',
-      proxima: '2026-12-11',
+      proxima: '2026-12-12',
       vencida: true,
     })
     expect(situacaoDoTopico([], HOJE).status).toBe('novo')
@@ -163,6 +199,35 @@ describe('cronograma (rodízio)', () => {
     // Não repete a matéria em seguida no mesmo dia
     expect(blocos[1].materia.id).toBe('mat')
     expect(blocos.every((bloco) => bloco.tipo === 'novo')).toBe(true)
+  })
+
+  it('cada tópico do bloco diz por que o rodízio o escolheu', () => {
+    let estado = estadoDeExemplo()
+
+    estado = registrarNota(estado, {
+      dia: '2026-12-13',
+      hora: '19:00',
+      topico: 'm2',
+      nota: notaDoNivel(1),
+    })
+
+    const blocos = montarCronograma(estado, { de: HOJE, ate: HOJE, hoje: HOJE })
+    const [revisao, novo] = blocos.map((bloco) => bloco.fila[0].motivo)
+
+    expect(revisao).toEqual({
+      curto: 'Revisão atrasada',
+      longo: 'Revisão atrasada há 2 dias',
+    })
+    expect(novo).toEqual({
+      curto: 'Primeiro estudo',
+      longo: 'Primeiro estudo · matéria muito importante',
+    })
+    expect(
+      blocosPorMateria(blocos).map((item) => [item.materia.id, item.blocos]),
+    ).toEqual([
+      ['mat', 1],
+      ['port', 1],
+    ])
   })
 
   it('revisão vencida vem antes dos tópicos novos', () => {
@@ -534,7 +599,7 @@ describe('desempenho', () => {
     expect(texto).toContain(
       'Conteúdo estudado: 60% (3 de 5 tópicos; 1 dominado)',
     )
-    expect(texto).toContain('Português: 67% estudado, 0% revisado, domínio 7,5')
+    expect(texto).toContain('Português: 67% estudado, 0% revisado, nível 3,8')
   })
 
   it('revisado é o estudado que voltou a ter nota depois', () => {

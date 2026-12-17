@@ -39,9 +39,41 @@ export const DURACOES = [30, 45, 60, 90, 120]
 
 export const DIAS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
-/** Domínio a partir do qual o tópico conta como dominado. */
+/**
+ * Nível de domínio que a pessoa marca ao terminar um tópico (no lugar de
+ * uma nota). Por dentro fica guardado de 0 a 10 (nível × 2), como as notas
+ * de antes, que assim viram o nível mais próximo sem mudar nada guardado.
+ * `dias`: em quanto tempo o tópico volta para revisão.
+ */
+export const NIVEIS = [
+  { nivel: 1, nome: 'Iniciante', dias: 1 },
+  { nivel: 2, nome: 'Básico', dias: 2 },
+  { nivel: 3, nome: 'Intermediário', dias: 4 },
+  { nivel: 4, nome: 'Avançado', dias: 7 },
+  { nivel: 5, nome: 'Dominado', dias: 14 },
+]
+
+/** O valor guardado (0 a 10) de um nível. */
+export const notaDoNivel = (nivel) => nivel * 2
+
+/** O nível (1 a 5) de um valor guardado (as notas antigas também). */
+export function nivelDaNota(nota) {
+  return Math.min(5, Math.max(1, Math.round(nota / 2)))
+}
+
+/** O domínio (0 a 10) em nível médio, de 1 a 5, com uma casa. */
+export function nivelMedio(dominio) {
+  if (dominio === null || dominio === undefined) return null
+
+  return Math.max(1, Math.round((dominio / 2) * 10) / 10)
+}
+
+/** Domínio a partir do qual o tópico conta como dominado (nível Avançado). */
 export const DOMINADO = 8
-/** Abaixo disso, o tópico ganha blocos de reforço mesmo sem revisão vencida. */
+/**
+ * Abaixo disso (nível médio 3,5), o tópico ganha blocos de reforço mesmo
+ * sem revisão vencida.
+ */
 const FRACO = 7
 /** Quantas notas ficam guardadas (as mais antigas saem). */
 export const MAXIMO_DE_NOTAS = 700
@@ -403,10 +435,7 @@ export function dominioDe(notasDoTopico = []) {
 
 /** Daqui a quantos dias o tópico volta para revisão, pela última nota. */
 export function intervaloDaNota(nota) {
-  if (nota >= 9) return 14
-  if (nota >= 7) return 7
-  if (nota >= 5) return 3
-  return 1
+  return NIVEIS[nivelDaNota(nota) - 1].dias
 }
 
 /**
@@ -482,12 +511,15 @@ function urgencia(topico, dia) {
 
 /**
  * Depois de planejar um tópico, o rodízio faz de conta que ele foi estudado
- * com a nota de agora (um novo, com 5): assim ele só volta quando a
+ * um nível acima do de agora (um novo, como Intermediário): assim ele só volta quando a
  * revisão vencer, e os outros têm vez.
  */
 function fazDeContaQueEstudou(topico, dia) {
+  // Um novo, como Intermediário; os outros, um nível acima do que estão
   const nota =
-    topico.dominio === null ? 5 : Math.min(10, Math.round(topico.dominio + 1))
+    topico.dominio === null
+      ? notaDoNivel(3)
+      : Math.min(10, Math.round(topico.dominio + 2))
   const notas = [...topico.notas, { dia, hora: '', nota }]
 
   return {
@@ -535,6 +567,43 @@ function tipoDoTopico(topico, dia) {
   return topico.proxima <= dia ? 'revisao' : 'reforco'
 }
 
+const IMPORTANCIA = {
+  3: 'matéria muito importante',
+  2: 'matéria importante',
+  1: 'na ordem do edital',
+}
+
+/**
+ * Por que o rodízio pôs o tópico no bloco, em palavras: `curto` (para o
+ * cartão) e `longo` (para a janela do bloco).
+ */
+export function motivoDoTopico(topico, dia) {
+  if (topico.status === 'novo') {
+    return {
+      curto: 'Primeiro estudo',
+      longo: `Primeiro estudo · ${IMPORTANCIA[topico.materia.peso]}`,
+    }
+  }
+
+  const nivel = virgula(nivelMedio(topico.dominio))
+
+  if (topico.proxima <= dia) {
+    const atraso = diasEntre(topico.proxima, dia)
+
+    return atraso > 0
+      ? {
+          curto: 'Revisão atrasada',
+          longo: `Revisão atrasada há ${atraso} ${atraso === 1 ? 'dia' : 'dias'}`,
+        }
+      : { curto: 'Revisão', longo: 'Revisão do dia' }
+  }
+
+  return {
+    curto: 'Reforço',
+    longo: `Reforço: nível ${nivel}, ainda baixo`,
+  }
+}
+
 /**
  * Os blocos dos dias de `de` a `ate` (inclusive). Cada bloco:
  * `{ chave, dia, hora, fila, topico, materia, tipo, manual, livre, nota,
@@ -577,6 +646,7 @@ export function montarCronograma(estado, { de, ate, hoje }) {
       materia: primeiro.materia,
       // O do próximo tópico sem nota (feito quando todos têm)
       tipo: pendente ? pendente.tipo : 'feito',
+      motivo: pendente?.motivo ?? null,
       nota: primeiro.nota,
       feito: !pendente,
     }
@@ -708,6 +778,7 @@ export function montarCronograma(estado, { de, ate, hoje }) {
           topico,
           materia: topico.materia,
           tipo: notasDoBloco.has(id) ? 'feito' : tipoDoTopico(topico, dia),
+          motivo: notasDoBloco.has(id) ? null : motivoDoTopico(topico, dia),
           nota: notasDoBloco.get(id),
         }
       })
@@ -764,6 +835,28 @@ export function montarCronograma(estado, { de, ate, hoje }) {
  */
 export function idDoBloco(bloco) {
   return bloco.avulso ? `${bloco.chave} ${bloco.topico?.id}` : bloco.chave
+}
+
+/**
+ * Quantos blocos cada matéria recebeu (só os planejados, não os livres nem
+ * os à parte), da que tem mais para a que tem menos.
+ */
+export function blocosPorMateria(blocos) {
+  const contagem = new Map()
+
+  for (const bloco of blocos) {
+    if (!bloco.materia || bloco.avulso || bloco.livre) continue
+
+    const atual = contagem.get(bloco.materia.id) ?? {
+      materia: bloco.materia,
+      blocos: 0,
+    }
+
+    atual.blocos += 1
+    contagem.set(bloco.materia.id, atual)
+  }
+
+  return [...contagem.values()].sort((a, b) => b.blocos - a.blocos)
 }
 
 /** Os blocos de um dia (para a tela do dia e o balanço). */
@@ -915,7 +1008,9 @@ export const porcento = (parte, todo) =>
  * - `revisados`: estudados e revisados depois (duas notas ou mais);
  * - `soUmaVez`: estudados uma vez só, ainda sem revisão;
  * - `vencidos`: com a revisão para hoje ou atrasada;
- * - `dominio`: média do domínio dos estudados.
+ * - `dominio`: média do domínio dos estudados (0 a 10) e `nivel`, o mesmo
+ *   em nível médio (1 a 5);
+ * - `porNivel`: quantos estudados estão em cada nível, do 1 ao 5.
  */
 export function andamentoDoConteudo(topicos) {
   const estudados = topicos.filter((topico) => topico.status !== 'novo')
@@ -931,6 +1026,13 @@ export function andamentoDoConteudo(topicos) {
     soUmaVez: estudados.length - revisados.length,
     vencidos: estudados.filter((topico) => topico.vencida).length,
     dominio: media(estudados.map((topico) => topico.dominio)),
+    nivel: nivelMedio(media(estudados.map((topico) => topico.dominio))),
+    // Quantos tópicos estudados estão em cada nível (1 a 5)
+    porNivel: NIVEIS.map(
+      ({ nivel }) =>
+        estudados.filter((topico) => nivelDaNota(topico.dominio) === nivel)
+          .length,
+    ),
   }
 }
 
@@ -999,6 +1101,7 @@ export function desempenhoDoEstudo(estado, hoje) {
     return {
       inicio,
       media: media(daSemana.map((nota) => nota[3])),
+      nivel: nivelMedio(media(daSemana.map((nota) => nota[3]))),
       quantas: daSemana.length,
       minutos,
     }
@@ -1012,6 +1115,7 @@ export function desempenhoDoEstudo(estado, hoje) {
     conteudo: andamentoDoConteudo(topicos),
     geral: {
       media: media(estado.notas.map((nota) => nota[3])),
+      nivel: nivelMedio(media(estado.notas.map((nota) => nota[3]))),
       notas: estado.notas.length,
       estudos: estudados.length,
       revisoes: estado.notas.length - estudados.length,
@@ -1078,7 +1182,7 @@ export function textoDoDesempenho(estado, hoje) {
   )
   const linhas = [
     `Acompanhamento${estado.objetivo.nome ? ` — ${estado.objetivo.nome}` : ''}`,
-    `Média geral: ${virgula(geral.media)} (${geral.estudos} ${geral.estudos === 1 ? 'estudo' : 'estudos'} e ${geral.revisoes} ${geral.revisoes === 1 ? 'revisão' : 'revisões'})`,
+    `Nível médio: ${virgula(geral.nivel)} de 5 (${geral.estudos} ${geral.estudos === 1 ? 'estudo' : 'estudos'} e ${geral.revisoes} ${geral.revisoes === 1 ? 'revisão' : 'revisões'})`,
     `Conteúdo estudado: ${porcento(conteudo.estudados, conteudo.total)}% (${conteudo.estudados} de ${conteudo.total} tópicos; ${conteudo.dominados} ${conteudo.dominados === 1 ? 'dominado' : 'dominados'})`,
     `Revisado: ${porcento(conteudo.revisados, conteudo.estudados)}% do que foi estudado (${conteudo.revisados} de ${conteudo.estudados} tópicos)`,
     `Tempo de estudo: ${textoDoTempo(tempo.semana)} nesta semana, ${textoDoTempo(tempo.total)} no total`,
@@ -1086,7 +1190,7 @@ export function textoDoDesempenho(estado, hoje) {
     'Por matéria:',
     ...porMateria.map(
       (item) =>
-        `- ${item.materia.nome}: ${porcento(item.andamento.estudados, item.andamento.total)}% estudado, ${porcento(item.andamento.revisados, item.andamento.estudados)}% revisado, domínio ${virgula(item.dominio)}`,
+        `- ${item.materia.nome}: ${porcento(item.andamento.estudados, item.andamento.total)}% estudado, ${porcento(item.andamento.revisados, item.andamento.estudados)}% revisado, nível ${virgula(nivelMedio(item.dominio))}`,
     ),
   ]
 
@@ -1096,7 +1200,7 @@ export function textoDoDesempenho(estado, hoje) {
       'Pontos fracos:',
       ...fracos.map(
         (topico) =>
-          `- ${topico.nome} (${topico.materia.nome}): ${virgula(topico.dominio)}`,
+          `- ${topico.nome} (${topico.materia.nome}): ${NIVEIS[nivelDaNota(topico.dominio) - 1].nome}`,
       ),
     )
   }

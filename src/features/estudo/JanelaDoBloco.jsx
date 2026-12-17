@@ -2,12 +2,20 @@ import { useState } from 'react'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import {
   MAXIMO_NA_FILA,
+  NIVEIS,
   ajustarBloco,
   apagarNota,
+  nivelDaNota,
+  notaDoNivel,
   registrarNota,
 } from './estudo'
 import { alterarEstudo } from './estudoStore'
-import { TIPOS_DO_BLOCO, formatarDia, virgula } from './textos'
+import {
+  TIPOS_DO_BLOCO,
+  formatarDia,
+  nomeDoNivel,
+  textoDoNivel,
+} from './textos'
 
 /** Bolinha na cor da matéria. */
 export function MarcaDaMateria({ materia }) {
@@ -21,27 +29,47 @@ export function MarcaDaMateria({ materia }) {
   )
 }
 
-/** A nota de 0 a 10 (de meio em meio ponto), num controle deslizante. */
-export function CampoDeNota({ valor, aoMudar, id, estudo = false }) {
+/**
+ * O nível de domínio do tópico depois do estudo (ou da revisão): cinco
+ * botões, do Iniciante ao Dominado. `valor` e `aoMudar` usam o valor
+ * guardado (nível × 2); null é nenhum escolhido ainda.
+ */
+export function EscolherNivel({ valor, aoMudar, id, estudo = false }) {
+  const atual = valor === null ? null : nivelDaNota(valor)
+
   return (
-    <div className="estudo-campo-nota">
-      <label htmlFor={id}>
-        {/* A primeira nota de um tópico é o estudo; as outras, revisões */}
-        {estudo ? 'Nota do estudo' : 'Nota da revisão'} (0 a 10)
-      </label>
-      <div>
-        <input
-          id={id}
-          type="range"
-          min="0"
-          max="10"
-          step="0.5"
-          value={valor}
-          onChange={(evento) => aoMudar(Number(evento.target.value))}
-        />
-        <output htmlFor={id}>{virgula(valor)}</output>
+    <fieldset className="estudo-niveis" aria-describedby={`${id}-dica`}>
+      <legend>
+        {/* A primeira vez é o estudo; as outras, revisões */}
+        {estudo
+          ? 'Como ficou o seu domínio depois do estudo?'
+          : 'Como ficou o seu domínio depois da revisão?'}
+      </legend>
+      <div className="estudo-niveis-opcoes">
+        {NIVEIS.map((opcao) => (
+          <label
+            key={opcao.nivel}
+            className={`estudo-nivel nivel-${opcao.nivel}`}
+            title={`Volta para revisão em ${opcao.dias} ${opcao.dias === 1 ? 'dia' : 'dias'}`}
+          >
+            <input
+              type="radio"
+              name={id}
+              value={opcao.nivel}
+              checked={atual === opcao.nivel}
+              onChange={() => aoMudar(notaDoNivel(opcao.nivel))}
+            />
+            <span className="estudo-nivel-numero">{opcao.nivel}</span>
+            {opcao.nome}
+          </label>
+        ))}
       </div>
-    </div>
+      <p id={`${id}-dica`} className="estudo-niveis-dica">
+        {atual === null
+          ? 'Quanto mais domínio, mais tempo até a próxima revisão.'
+          : `Volta para revisão em ${NIVEIS[atual - 1].dias} ${NIVEIS[atual - 1].dias === 1 ? 'dia' : 'dias'}.`}
+      </p>
+    </fieldset>
   )
 }
 
@@ -118,31 +146,39 @@ export function CartaoDoBloco({ bloco, aoAbrir, comDia = false }) {
             >
               <span className="estudo-marca" aria-hidden="true" />
               <span>{item.topico.nome}</span>
-              {item.nota !== undefined && <strong>{virgula(item.nota)}</strong>}
+              {item.nota !== undefined && (
+                <strong title={nomeDoNivel(item.nota)}>
+                  {nivelDaNota(item.nota)}/5
+                </strong>
+              )}
             </li>
           ))}
         </ol>
       )}
       {fila.length === 1 &&
         (fila[0].nota !== undefined ? (
-          <span className="estudo-bloco-nota">
-            Nota {virgula(fila[0].nota)}
-          </span>
+          <span className="estudo-bloco-nota">{nomeDoNivel(fila[0].nota)}</span>
         ) : (
-          <span className={`estudo-bloco-tipo ${fila[0].tipo}`}>
-            {TIPOS_DO_BLOCO[fila[0].tipo]}
+          <span
+            className={`estudo-bloco-tipo ${fila[0].tipo}`}
+            title={fila[0].motivo?.longo}
+          >
+            {fila[0].motivo?.curto ?? TIPOS_DO_BLOCO[fila[0].tipo]}
           </span>
         ))}
       {fila.length > 1 && !bloco.feito && (
-        <span className={`estudo-bloco-tipo ${bloco.tipo}`}>
-          {TIPOS_DO_BLOCO[bloco.tipo]}
+        <span
+          className={`estudo-bloco-tipo ${bloco.tipo}`}
+          title={bloco.motivo?.longo}
+        >
+          {bloco.motivo?.curto ?? TIPOS_DO_BLOCO[bloco.tipo]}
         </span>
       )}
     </button>
   )
 }
 
-/** Um tópico da fila na janela do bloco: a nota dele e os controles. */
+/** Um tópico da fila na janela do bloco: o nível dele e os controles. */
 function ItemDaFila({
   item,
   posicao,
@@ -153,7 +189,7 @@ function ItemDaFila({
   aoMover,
   aoTirar,
 }) {
-  const [nota, setNota] = useState(7)
+  const [nota, setNota] = useState(null)
   const podeRegistrar = bloco.dia <= hoje
   const id = `nota-${item.topico.id}`
 
@@ -165,10 +201,14 @@ function ItemDaFila({
           <strong>{item.topico.nome}</strong>
           <small>
             {item.materia.nome}
-            {item.nota === undefined && ` · ${TIPOS_DO_BLOCO[item.tipo]}`}
             {item.topico.dominio !== null &&
-              ` · domínio ${virgula(item.topico.dominio)}`}
+              ` · nível ${textoDoNivel(item.topico.dominio)}`}
           </small>
+          {item.motivo && (
+            <small className="estudo-fila-motivo">
+              Por que agora: {item.motivo.longo}
+            </small>
+          )}
         </span>
         {podeMudar && item.nota === undefined && (
           <span className="estudo-fila-controles">
@@ -208,7 +248,7 @@ function ItemDaFila({
       {podeRegistrar &&
         (item.nota !== undefined ? (
           <p className="estudo-fila-nota">
-            Nota <strong>{virgula(item.nota)}</strong>
+            Nível <strong>{nomeDoNivel(item.nota)}</strong>
             <button
               type="button"
               className="estudo-link"
@@ -227,7 +267,7 @@ function ItemDaFila({
           </p>
         ) : (
           <div className="estudo-fila-registrar">
-            <CampoDeNota
+            <EscolherNivel
               id={id}
               valor={nota}
               aoMudar={setNota}
@@ -236,6 +276,7 @@ function ItemDaFila({
             <button
               type="button"
               className="estudo-botao principal"
+              disabled={nota === null}
               onClick={() =>
                 alterarEstudo((atual) =>
                   registrarNota(atual, {
@@ -257,9 +298,9 @@ function ItemDaFila({
 
 /**
  * Janela de um bloco: a fila do que estudar nele (o rodízio sugere um
- * tópico; dá para acrescentar outros, mudar a ordem e tirar), a nota de
- * cada tópico (de hoje ou de um dia que passou), deixar o horário livre ou
- * voltar ao rodízio automático. Cada tópico tem a sua nota e a sua revisão.
+ * tópico; dá para acrescentar outros, mudar a ordem e tirar), o nível de
+ * domínio de cada tópico (de hoje ou de um dia que passou), deixar o horário livre ou
+ * voltar ao rodízio automático. Cada tópico tem o seu nível e a sua revisão.
  */
 export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
   const fila = bloco.fila ?? []
@@ -267,7 +308,7 @@ export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
   const podeMudar = bloco.dia >= hoje && !bloco.avulso
   const passou = bloco.dia < hoje
   const [outro, setOutro] = useState('')
-  const [notaDoOutro, setNotaDoOutro] = useState(7)
+  const [notaDoOutro, setNotaDoOutro] = useState(null)
   // A fila é de uma matéria só: com tópicos nela, só se acrescenta dessa
   // matéria (outra matéria é outro bloco)
   const materiaDaFila = fila[0]?.materia
@@ -295,7 +336,7 @@ export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
   return (
     <JanelaNaPagina
       origem={origem}
-      largura={420}
+      largura={460}
       rotulo="Bloco de estudo"
       className="estudo-janela"
       aoFechar={aoFechar}
@@ -320,8 +361,8 @@ export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
             {fila.length > 0 && !passou && (
               <p className="estudo-janela-materia">
                 {bloco.dia === hoje
-                  ? 'Ao terminar cada tópico, dê a nota dele: cada um volta para revisão no seu tempo.'
-                  : 'Monte a fila do bloco; a nota de cada tópico é dada no dia.'}
+                  ? 'Ao terminar cada tópico, marque como ficou o seu domínio: cada um volta para revisão no seu tempo.'
+                  : 'Monte a fila do bloco; o domínio de cada tópico você marca no dia.'}
               </p>
             )}
           </header>
@@ -384,7 +425,7 @@ export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
                 valor={outro}
                 aoMudar={setOutro}
               />
-              <CampoDeNota
+              <EscolherNivel
                 estudo={
                   Boolean(outro) &&
                   !estado.notas.some((nota) => nota[2] === outro)
@@ -397,7 +438,7 @@ export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
                 <button
                   type="button"
                   className="estudo-botao principal"
-                  disabled={!outro}
+                  disabled={!outro || notaDoOutro === null}
                   onClick={() => {
                     alterarEstudo((atual) =>
                       registrarNota(atual, {
@@ -408,9 +449,10 @@ export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
                       }),
                     )
                     setOutro('')
+                    setNotaDoOutro(null)
                   }}
                 >
-                  Registrar nota
+                  Registrar
                 </button>
               </div>
             </section>

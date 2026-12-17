@@ -8,34 +8,34 @@ import {
   topicosComSituacao,
 } from './estudo'
 import { alterarEstudo, useEstudo } from './estudoStore'
-import { CampoDeNota, MarcaDaMateria } from './JanelaDoBloco'
-import { formatarDia, quandoRevisar, virgula } from './textos'
+import { EscolherNivel, MarcaDaMateria } from './JanelaDoBloco'
+import { formatarDia, nomeDoNivel, quandoRevisar, textoDoNivel } from './textos'
 import './Estudo.css'
 
 const COLUNAS = [
   {
     id: 'novo',
     nome: 'A estudar',
-    dica: 'Ainda sem nota',
+    dica: 'Ainda não estudados',
   },
   {
     id: 'revisao',
     nome: 'Em revisão',
-    dica: 'Domínio abaixo de 8',
+    dica: 'Nível médio abaixo de Avançado',
   },
   {
     id: 'dominado',
     nome: 'Dominado',
-    dica: 'Domínio 8 ou mais (volta para revisão espaçada)',
+    dica: 'Avançado ou Dominado (volta para revisão espaçada)',
   },
 ]
 
 /**
- * Janela de um tópico: registrar uma nota fora do cronograma (estudou por
+ * Janela de um tópico: marcar o nível de domínio fora do cronograma (estudou por
  * conta) e ver as notas que já teve.
  */
 function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
-  const [nota, setNota] = useState(7)
+  const [nota, setNota] = useState(null)
   const [dia, setDia] = useState(hoje)
 
   return (
@@ -55,7 +55,7 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
               {topico.nome}
             </h2>
             <p className="estudo-janela-materia">
-              Domínio {virgula(topico.dominio)} ·{' '}
+              Nível {textoDoNivel(topico.dominio)} ·{' '}
               {quandoRevisar(topico.proxima, hoje)}
             </p>
           </header>
@@ -76,7 +76,7 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
                 onChange={(evento) => setDia(evento.target.value)}
               />
             </label>
-            <CampoDeNota
+            <EscolherNivel
               id="topico-nota"
               valor={nota}
               aoMudar={setNota}
@@ -86,7 +86,7 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
               <button
                 type="button"
                 className="estudo-botao principal"
-                disabled={!dia || dia > hoje}
+                disabled={!dia || dia > hoje || nota === null}
                 onClick={() =>
                   fechar(() =>
                     alterarEstudo((atual) =>
@@ -95,14 +95,14 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
                   )
                 }
               >
-                Registrar nota
+                Registrar
               </button>
             </div>
           </section>
 
           {topico.notas.length > 0 && (
             <section className="estudo-janela-parte">
-              <h3>Notas anteriores</h3>
+              <h3>Registros anteriores</h3>
               <ul className="estudo-notas-do-topico">
                 {[...topico.notas].reverse().map((item) => (
                   <li key={`${item.dia}${item.hora}`}>
@@ -110,11 +110,11 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
                       {formatarDia(item.dia)}
                       {item.hora && ` · ${item.hora}`}
                     </span>
-                    <strong>{virgula(item.nota)}</strong>
+                    <strong>{nomeDoNivel(item.nota)}</strong>
                     <button
                       type="button"
                       className="estudo-icone-botao"
-                      aria-label={`Apagar a nota de ${formatarDia(item.dia)}`}
+                      aria-label={`Apagar o registro de ${formatarDia(item.dia)}`}
                       title="Apagar"
                       onClick={() =>
                         alterarEstudo((atual) =>
@@ -250,13 +250,13 @@ export default function QuadroDeTopicos() {
                           <span
                             className="estudo-dominio"
                             role="img"
-                            aria-label={`Domínio ${virgula(topico.dominio)} de 10`}
+                            aria-label={`Nível ${textoDoNivel(topico.dominio)} de 5`}
                           >
                             <span
                               style={{ width: `${topico.dominio * 10}%` }}
                             />
                           </span>
-                          <strong>{virgula(topico.dominio)}</strong>
+                          <strong>{textoDoNivel(topico.dominio)}</strong>
                           <span
                             className={topico.vencida ? 'estudo-atrasada' : ''}
                           >

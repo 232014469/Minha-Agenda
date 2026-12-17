@@ -1,8 +1,8 @@
-import { diaDe, diasEntre } from './estudo'
+import { NIVEIS, diaDe, diasEntre, nivelDaNota, nivelMedio } from './estudo'
 
 /** Nome curto de cada tipo de bloco do cronograma. */
 export const TIPOS_DO_BLOCO = {
-  novo: 'Estudo',
+  novo: 'Primeiro estudo',
   revisao: 'Revisão',
   reforco: 'Reforço',
   feito: 'Feito',
@@ -55,4 +55,14 @@ export function textoDaDuracao(minutos) {
   const resto = minutos % 60
 
   return `${Math.floor(minutos / 60)} h${resto ? ` ${resto}` : ''}`
+}
+
+/** O nome do nível de um valor guardado (8 → "Avançado"). */
+export function nomeDoNivel(nota) {
+  return NIVEIS[nivelDaNota(nota) - 1].nome
+}
+
+/** O domínio (0 a 10) como nível médio: "3,8"; sem estudo, "—". */
+export function textoDoNivel(dominio) {
+  return virgula(nivelMedio(dominio))
 }

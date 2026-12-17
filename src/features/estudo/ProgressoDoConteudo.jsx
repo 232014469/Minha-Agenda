@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { DOMINADO, porcento } from './estudo'
+import { DOMINADO, NIVEIS, porcento } from './estudo'
 import { MarcaDaMateria } from './JanelaDoBloco'
-import { virgula } from './textos'
+import { nomeDoNivel, virgula } from './textos'
 
 /**
  * Uma barra dividida em partes (do mais forte ao vazio), com a legenda de
@@ -74,6 +74,22 @@ function PainelGeral({ andamento }) {
         rotulo="Todo o conteúdo: dominado, em revisão e a estudar"
         partes={partesDoConteudo(andamento)}
       />
+      {andamento.estudados > 0 && (
+        <div className="estudo-por-nivel">
+          <p className="estudo-rotulo">Tópicos estudados por nível</p>
+          <ol>
+            {NIVEIS.map((opcao, indice) => (
+              <li key={opcao.nivel}>
+                <span className={`estudo-nivel-numero nivel-${opcao.nivel}`}>
+                  {opcao.nivel}
+                </span>
+                {opcao.nome}
+                <strong>{andamento.porNivel[indice]}</strong>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
     </>
   )
 }
@@ -136,9 +152,9 @@ function PainelDaMateria({ item }) {
           <span className="estudo-numero-detalhe">do estudado</span>
         </div>
         <div className="estudo-numero">
-          <span className="estudo-numero-rotulo">Domínio médio</span>
-          <strong>{virgula(andamento.dominio)}</strong>
-          <span className="estudo-numero-detalhe">de 0 a 10</span>
+          <span className="estudo-numero-rotulo">Nível médio</span>
+          <strong>{virgula(andamento.nivel)}</strong>
+          <span className="estudo-numero-detalhe">de 1 a 5</span>
         </div>
       </div>
       <BarraEmPartes
@@ -167,7 +183,7 @@ function PainelDaMateria({ item }) {
                   : undefined
               }
             >
-              {virgula(topico.dominio)}
+              {topico.dominio === null ? '—' : nomeDoNivel(topico.dominio)}
             </strong>
           </li>
         ))}

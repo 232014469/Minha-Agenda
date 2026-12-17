@@ -294,6 +294,214 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- Nível de domínio (no lugar da nota) ---------- */
+.estudo-niveis {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.estudo-niveis legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.estudo-niveis-opcoes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.estudo-nivel {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 7px 2px 6px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 8px;
+  background: var(--cor-superficie);
+  font-size: 0.66rem;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Nomes longos (Intermediário) quebram com hífen em vez de cortar */
+.estudo-nivel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+@media (max-width: 480px) {
+  .estudo-nivel {
+    padding: 6px 1px 5px;
+    font-size: 0.6rem;
+  }
+}
+
+.estudo-nivel input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.estudo-nivel:hover {
+  border-color: var(--tema-escuro);
+}
+
+.estudo-nivel:has(input:checked) {
+  border-color: var(--tema-escuro);
+  background: color-mix(in srgb, var(--tema) 14%, var(--cor-superficie));
+  font-weight: 700;
+}
+
+.estudo-nivel:has(input:focus-visible) {
+  outline: 3px solid var(--cor-lilas-escuro);
+  outline-offset: 2px;
+}
+
+/* O número de cada nível: mais cheio quanto maior o domínio */
+.estudo-nivel-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tema) var(--cheio), var(--cor-trilho));
+  color: var(--cor-texto);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.nivel-1 {
+  --cheio: 0%;
+}
+.nivel-2 {
+  --cheio: 25%;
+}
+.nivel-3 {
+  --cheio: 50%;
+}
+.nivel-4,
+.nivel-5 {
+  --cheio: 80%;
+}
+.nivel-5 .estudo-nivel-numero,
+.estudo-nivel-numero.nivel-5 {
+  --cheio: 100%;
+}
+.nivel-4 .estudo-nivel-numero,
+.nivel-5 .estudo-nivel-numero,
+.estudo-nivel-numero.nivel-4,
+.estudo-nivel-numero.nivel-5 {
+  color: var(--tema-texto);
+}
+
+.estudo-niveis-dica {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+}
+
+.estudo-fila-motivo {
+  margin-top: 3px;
+  color: var(--tema-escuro) !important;
+  font-weight: 700;
+}
+
+/* Tópicos estudados por nível (Acompanhamento, aba Geral) */
+.estudo-por-nivel ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-por-nivel li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border-radius: 8px;
+  background: var(--cor-apagada);
+  font-size: 0.66rem;
+  text-align: center;
+}
+
+.estudo-por-nivel strong {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Como o cronograma é montado (pode esconder) */
+.estudo-como {
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-papel);
+}
+
+.estudo-como summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.estudo-como-resumo {
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.estudo-como-corpo {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px 14px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.estudo-como-corpo p,
+.estudo-como-corpo ol {
+  margin: 0;
+}
+
+.estudo-como-corpo ol {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.4em;
+}
+
+.estudo-como-materias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estudo-como-materias li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* ---------- Janelas ---------- */
 .estudo-janela {
   position: relative;
@@ -460,9 +668,11 @@
 
 .estudo-fila-registrar {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
   gap: 10px;
+}
+
+.estudo-fila-registrar > .estudo-botao {
+  justify-self: end;
 }
 
 .estudo-fila-nota {
