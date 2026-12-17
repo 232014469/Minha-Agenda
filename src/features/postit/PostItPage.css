@@ -341,10 +341,10 @@
     0 6px 12px -4px rgb(var(--sombra) / 0.28);
 }
 
-/* Aberto pelo quadro "Esta semana": cresce, balança e brilha */
+/* Aberto pelo quadro "Esta semana": cresce, balança e brilha em vermelho */
 .postit.postit-destacado {
   z-index: 3;
-  outline: 3px solid var(--cor-texto);
+  outline: 3px solid var(--cor-alerta);
   outline-offset: 3px;
   animation: postit-destaque 0.8s ease-in-out 4;
 }
@@ -361,7 +361,8 @@
   }
 
   50% {
-    box-shadow: 0 0 0 10px color-mix(in srgb, var(--tema) 35%, transparent);
+    box-shadow: 0 0 0 10px
+      color-mix(in srgb, var(--cor-alerta) 35%, transparent);
   }
 
   70% {
