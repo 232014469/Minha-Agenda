@@ -22,10 +22,13 @@ export function MarcaDaMateria({ materia }) {
 }
 
 /** A nota de 0 a 10 (de meio em meio ponto), num controle deslizante. */
-export function CampoDeNota({ valor, aoMudar, id }) {
+export function CampoDeNota({ valor, aoMudar, id, estudo = false }) {
   return (
     <div className="estudo-campo-nota">
-      <label htmlFor={id}>Nota da revisão (0 a 10)</label>
+      <label htmlFor={id}>
+        {/* A primeira nota de um tópico é o estudo; as outras, revisões */}
+        {estudo ? 'Nota do estudo' : 'Nota da revisão'} (0 a 10)
+      </label>
       <div>
         <input
           id={id}
@@ -224,7 +227,12 @@ function ItemDaFila({
           </p>
         ) : (
           <div className="estudo-fila-registrar">
-            <CampoDeNota id={id} valor={nota} aoMudar={setNota} />
+            <CampoDeNota
+              id={id}
+              valor={nota}
+              aoMudar={setNota}
+              estudo={item.topico.status === 'novo'}
+            />
             <button
               type="button"
               className="estudo-botao principal"
@@ -365,6 +373,10 @@ export function JanelaDoBloco({ bloco, origem, estado, hoje, aoFechar }) {
                 aoMudar={setOutro}
               />
               <CampoDeNota
+                estudo={
+                  Boolean(outro) &&
+                  !estado.notas.some((nota) => nota[2] === outro)
+                }
                 id="bloco-nota-outro"
                 valor={notaDoOutro}
                 aoMudar={setNotaDoOutro}

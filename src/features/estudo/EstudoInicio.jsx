@@ -172,7 +172,7 @@ export default function EstudoInicio() {
               <strong>{virgula(mediaDaSemana)}</strong>
               <span className="estudo-numero-detalhe">
                 {notasDaSemana.length}{' '}
-                {notasDaSemana.length === 1 ? 'revisão' : 'revisões'}
+                {notasDaSemana.length === 1 ? 'nota' : 'notas'}
               </span>
             </div>
           </div>

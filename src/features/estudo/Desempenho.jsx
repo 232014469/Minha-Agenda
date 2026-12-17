@@ -26,7 +26,7 @@ function Numero({ rotulo, valor, detalhe }) {
 }
 
 /**
- * Acompanhamento do estudo: a média das revisões, o domínio de cada
+ * Acompanhamento do estudo: a média das notas, o progresso do conteúdo,
  * matéria, a evolução nas últimas semanas, os pontos fracos e o histórico
  * das notas. No modo estudo fica no lugar da Comunidade.
  */
@@ -63,7 +63,7 @@ export default function Desempenho() {
       <div className="estudo-pagina">
         <h1 className="titulo-pagina">Acompanhamento</h1>
         <p className="subtitulo-pagina">
-          Seu acompanhamento aparece aqui depois das primeiras revisões.
+          Seu acompanhamento aparece aqui depois das primeiras notas.
         </p>
         <p className="estudo-aviso">
           Use o relógio de estudo no alto do menu e registre a nota de cada
@@ -80,8 +80,8 @@ export default function Desempenho() {
       <h1 className="titulo-pagina">Acompanhamento</h1>
       <div className="estudo-barra">
         <p className="subtitulo-pagina">
-          Suas notas de revisão viram o mapa do que você já domina e do que
-          precisa de mais estudo.
+          Suas notas de estudo e de revisão viram o mapa do que você já domina e
+          do que precisa de mais estudo.
         </p>
         <button type="button" className="estudo-botao" onClick={copiar}>
           {copiado ? 'Relatório copiado' : 'Copiar relatório em texto'}
@@ -90,9 +90,9 @@ export default function Desempenho() {
 
       <div className="estudo-numeros">
         <Numero
-          rotulo="Média das revisões"
+          rotulo="Média das notas"
           valor={virgula(geral.media)}
-          detalhe={`${geral.notas} ${geral.notas === 1 ? 'nota' : 'notas'}`}
+          detalhe={`${geral.estudos} ${geral.estudos === 1 ? 'estudo' : 'estudos'} · ${geral.revisoes} ${geral.revisoes === 1 ? 'revisão' : 'revisões'}`}
         />
         <Numero
           rotulo="Tempo de estudo"
@@ -154,7 +154,7 @@ export default function Desempenho() {
             <header>
               <h2 id="desempenho-semanas">Últimas 8 semanas</h2>
               <p>
-                Média das notas de cada semana, de 0 a 10, e quantas revisões
+                Média das notas de cada semana, de 0 a 10, e quantas notas
                 foram.
               </p>
             </header>
@@ -164,8 +164,8 @@ export default function Desempenho() {
                   key={semana.inicio}
                   title={
                     semana.quantas
-                      ? `Semana de ${formatarDia(semana.inicio)}: média ${virgula(semana.media)} em ${semana.quantas} ${semana.quantas === 1 ? 'revisão' : 'revisões'}`
-                      : `Semana de ${formatarDia(semana.inicio)}: sem revisões`
+                      ? `Semana de ${formatarDia(semana.inicio)}: média ${virgula(semana.media)} em ${semana.quantas} ${semana.quantas === 1 ? 'nota' : 'notas'}`
+                      : `Semana de ${formatarDia(semana.inicio)}: sem notas`
                   }
                 >
                   <span className="estudo-colunas-valor">
@@ -181,7 +181,7 @@ export default function Desempenho() {
                     {semana.inicio.slice(8, 10)}/{semana.inicio.slice(5, 7)}
                     <small>
                       {semana.quantas
-                        ? `${semana.quantas} ${semana.quantas === 1 ? 'rev.' : 'revs.'}`
+                        ? `${semana.quantas} ${semana.quantas === 1 ? 'nota' : 'notas'}`
                         : '—'}
                     </small>
                   </span>
@@ -235,12 +235,10 @@ export default function Desempenho() {
             aria-labelledby="desempenho-historico"
           >
             <header>
-              <h2 id="desempenho-historico">Histórico das revisões</h2>
+              <h2 id="desempenho-historico">Histórico das notas</h2>
             </header>
             {!historico.length && (
-              <p className="estudo-dia-vazio">
-                Nenhuma revisão registrada ainda.
-              </p>
+              <p className="estudo-dia-vazio">Nenhuma nota registrada ainda.</p>
             )}
             {historico.length > 0 && (
               <table className="estudo-tabela">
@@ -248,6 +246,7 @@ export default function Desempenho() {
                   <tr>
                     <th scope="col">Dia</th>
                     <th scope="col">Tópico</th>
+                    <th scope="col">Tipo</th>
                     <th scope="col">Nota</th>
                   </tr>
                 </thead>
@@ -259,6 +258,11 @@ export default function Desempenho() {
                         <td>
                           {item.topico?.nome}
                           <small>{item.topico?.materia.nome}</small>
+                        </td>
+                        <td>
+                          <span className={`estudo-tipo-nota ${item.tipo}`}>
+                            {item.tipo === 'estudo' ? 'Estudo' : 'Revisão'}
+                          </span>
                         </td>
                         <td>{virgula(item.nota)}</td>
                       </tr>

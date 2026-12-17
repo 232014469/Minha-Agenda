@@ -389,8 +389,8 @@ export default function MateriasDeEstudo() {
       <h1 className="titulo-pagina">Matérias</h1>
       <p className="subtitulo-pagina">
         O que você vai estudar: cada matéria com os tópicos do edital ou da
-        ementa. O domínio de cada tópico sobe ou desce com as notas das
-        revisões.
+        ementa. A primeira nota de um tópico é o estudo; as seguintes, as
+        revisões. O domínio sobe ou desce com elas.
       </p>
 
       <div className="estudo-materias-grade">

@@ -484,6 +484,7 @@ describe('desempenho', () => {
       quantas: 2,
     })
     expect(resultado.historico[0].topico.id).toBe('m1')
+    expect(resultado.geral).toMatchObject({ estudos: 3, revisoes: 0 })
     expect(diasParaAProva(estado, HOJE)).toBe(75)
     const texto = textoDoDesempenho(estado, HOJE)
 
@@ -503,6 +504,16 @@ describe('desempenho', () => {
     const { conteudo } = desempenhoDoEstudo(estado, HOJE)
 
     expect(conteudo).toMatchObject({ estudados: 2, revisados: 1, soUmaVez: 1 })
+
+    // A primeira nota de cada tópico é o estudo; só a seguinte é revisão
+    const { historico, geral } = desempenhoDoEstudo(estado, HOJE)
+
+    expect(historico.map((item) => [item.topico.id, item.tipo])).toEqual([
+      ['p2', 'estudo'],
+      ['p1', 'revisao'],
+      ['p1', 'estudo'],
+    ])
+    expect(geral).toMatchObject({ estudos: 2, revisoes: 1 })
     expect(porcento(conteudo.estudados, conteudo.total)).toBe(40)
     expect(porcento(conteudo.revisados, conteudo.estudados)).toBe(50)
     expect(porcento(1, 0)).toBe(0)

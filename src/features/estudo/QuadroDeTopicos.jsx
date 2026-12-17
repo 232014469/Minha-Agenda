@@ -61,7 +61,11 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
           </header>
 
           <section className="estudo-janela-parte">
-            <h3>Registrar uma revisão</h3>
+            <h3>
+              {topico.status === 'novo'
+                ? 'Registrar o estudo'
+                : 'Registrar uma revisão'}
+            </h3>
             <label className="campo" htmlFor="topico-dia">
               Dia
               <input
@@ -72,7 +76,12 @@ function JanelaDoTopico({ topico, origem, hoje, aoFechar }) {
                 onChange={(evento) => setDia(evento.target.value)}
               />
             </label>
-            <CampoDeNota id="topico-nota" valor={nota} aoMudar={setNota} />
+            <CampoDeNota
+              id="topico-nota"
+              valor={nota}
+              aoMudar={setNota}
+              estudo={topico.status === 'novo'}
+            />
             <div className="estudo-acoes">
               <button
                 type="button"
@@ -166,7 +175,8 @@ export default function QuadroDeTopicos() {
       <h1 className="titulo-pagina">Quadro</h1>
       <p className="subtitulo-pagina">
         Seus tópicos, do que falta estudar ao que você já domina. Clique num
-        tópico para registrar uma revisão feita fora do cronograma.
+        tópico para registrar o estudo ou uma revisão feitos fora do cronograma
+        (a revisão vem sempre depois do estudo).
       </p>
 
       {!estado.materias.length ? (

@@ -929,6 +929,22 @@
   text-align: right;
 }
 
+/* No histórico: a primeira nota do tópico (estudo) e as revisões */
+.estudo-tipo-nota {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--cor-apagada);
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estudo-tipo-nota.estudo {
+  background: color-mix(in srgb, var(--tema) 16%, transparent);
+  color: var(--tema-escuro);
+}
+
 /* Primeiros passos */
 .estudo-passos {
   display: grid;

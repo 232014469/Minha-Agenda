@@ -888,7 +888,10 @@ const media = (valores) =>
  * - `semanas`: as últimas 8 semanas (de segunda), com a média das notas,
  *   quantas foram e os minutos de estudo, da mais antiga para a mais nova;
  * - `tempo`: { hoje, semana, total } — minutos de estudo pelo relógio;
- * - `historico`: as notas, da mais nova para a mais antiga.
+ * - `historico`: as notas, da mais nova para a mais antiga, cada uma com o
+ *   `tipo` ("estudo", a primeira do tópico, ou "revisao").
+ * Em `geral`, `estudos` são as primeiras notas dos tópicos e `revisoes`, as
+ * outras.
  */
 export function desempenhoDoEstudo(estado, hoje) {
   const topicos = topicosComSituacao(estado, hoje)
@@ -945,6 +948,8 @@ export function desempenhoDoEstudo(estado, hoje) {
     geral: {
       media: media(estado.notas.map((nota) => nota[3])),
       notas: estado.notas.length,
+      estudos: estudados.length,
+      revisoes: estado.notas.length - estudados.length,
       estudados: estudados.length,
       topicos: topicos.length,
       dominados: topicos.filter((topico) => topico.status === 'dominado')
@@ -964,15 +969,28 @@ export function desempenhoDoEstudo(estado, hoje) {
       semana: semanas[semanas.length - 1].minutos,
       total: totalDeMinutos,
     },
-    historico: [...estado.notas]
-      .sort((a, b) => `${b[0]} ${b[1]}`.localeCompare(`${a[0]} ${a[1]}`))
-      .map(([dia, hora, id, nota]) => ({
-        dia,
-        hora,
-        nota,
-        topico: porId.get(id),
-      })),
+    historico: historicoDasNotas(estado.notas, porId),
   }
+}
+
+/**
+ * As notas, da mais nova para a mais antiga, cada uma com o `tipo`: a
+ * primeira nota de um tópico é o "estudo"; só as seguintes são "revisao"
+ * (não se revisa o que ainda não foi estudado).
+ */
+function historicoDasNotas(notas, porId) {
+  const vistos = new Set()
+  const emOrdem = [...notas]
+    .sort((a, b) => `${a[0]} ${a[1]}`.localeCompare(`${b[0]} ${b[1]}`))
+    .map(([dia, hora, id, nota]) => {
+      const tipo = vistos.has(id) ? 'revisao' : 'estudo'
+
+      vistos.add(id)
+
+      return { dia, hora, nota, tipo, topico: porId.get(id) }
+    })
+
+  return emOrdem.reverse()
 }
 
 const virgula = (numero) =>
@@ -995,7 +1013,7 @@ export function textoDoDesempenho(estado, hoje) {
   )
   const linhas = [
     `Acompanhamento${estado.objetivo.nome ? ` — ${estado.objetivo.nome}` : ''}`,
-    `Média geral: ${virgula(geral.media)} (${geral.notas} ${geral.notas === 1 ? 'revisão' : 'revisões'})`,
+    `Média geral: ${virgula(geral.media)} (${geral.estudos} ${geral.estudos === 1 ? 'estudo' : 'estudos'} e ${geral.revisoes} ${geral.revisoes === 1 ? 'revisão' : 'revisões'})`,
     `Conteúdo estudado: ${porcento(conteudo.estudados, conteudo.total)}% (${conteudo.estudados} de ${conteudo.total} tópicos; ${conteudo.dominados} ${conteudo.dominados === 1 ? 'dominado' : 'dominados'})`,
     `Revisado: ${porcento(conteudo.revisados, conteudo.estudados)}% do que foi estudado (${conteudo.revisados} de ${conteudo.estudados} tópicos)`,
     `Tempo de estudo: ${textoDoTempo(tempo.semana)} nesta semana, ${textoDoTempo(tempo.total)} no total`,

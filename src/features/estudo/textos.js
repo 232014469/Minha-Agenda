@@ -2,7 +2,7 @@ import { diaDe, diasEntre } from './estudo'
 
 /** Nome curto de cada tipo de bloco do cronograma. */
 export const TIPOS_DO_BLOCO = {
-  novo: 'Novo',
+  novo: 'Estudo',
   revisao: 'Revisão',
   reforco: 'Reforço',
   feito: 'Feito',
