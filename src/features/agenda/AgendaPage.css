@@ -369,12 +369,23 @@ button.agenda-dia-numero:focus-visible {
 /* Cada dia do mês abre ampliado ao tocar ou clicar. */
 .agenda-dia-fundo {
   position: fixed;
-  inset: 0;
+  /* Só a página: o menu lateral (250px) fica de fora, nítido e claro */
+  inset: 0 0 0 calc(250px * var(--escala));
   z-index: 50;
   display: grid;
   place-items: center;
   padding: 20px;
   background: rgb(40 28 20 / 0.45);
+  /* Um leve desfoque na página atrás da janela (o menu fica nítido) */
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 760px) {
+  /* No celular, a barra de abas embaixo fica de fora */
+  .agenda-dia-fundo {
+    inset: 0 0 68px;
+  }
 }
 
 .agenda-dia-janela {
