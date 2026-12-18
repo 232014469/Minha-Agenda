@@ -1408,7 +1408,7 @@ function Quadro({ grupo, membros, membroDe, eu, mudar }) {
       {janela && (
         <JanelaNaPagina
           origem={janela.origem}
-          largura={400}
+          largura={460}
           rotulo={janela.cartao.id ? 'Tarefa' : 'Nova tarefa'}
           className="comu-janela"
           aoFechar={() => setJanela(null)}

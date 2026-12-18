@@ -972,7 +972,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
       {janela && (
         <JanelaNaPagina
           origem={janela.origem}
-          largura={380}
+          largura={janela.tipo.endsWith('sprint') ? 380 : 460}
           rotulo={janela.tipo.endsWith('sprint') ? 'Sprint' : 'Tarefa'}
           className="comu-janela"
           aoFechar={() => setJanela(null)}
@@ -1294,19 +1294,44 @@ export function TarefaDoGantt({
         })
       }}
     >
-      <h2>
-        {pai
-          ? nova
-            ? 'Nova subtarefa'
-            : 'Subtarefa'
-          : nova
-            ? marco
-              ? 'Novo marco'
-              : 'Nova tarefa'
-            : 'Tarefa'}
-      </h2>
+      <div className="gantt-form-topo">
+        <h2>
+          {pai
+            ? nova
+              ? 'Nova subtarefa'
+              : 'Subtarefa'
+            : nova
+              ? marco
+                ? 'Novo marco'
+                : 'Nova tarefa'
+              : marco
+                ? 'Marco'
+                : 'Tarefa'}
+        </h2>
+        {/* Tarefa (com começo e prazo) ou marco (só a data, ◆) */}
+        <div className="gantt-tipo" role="radiogroup" aria-label="Tipo">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!marco}
+            onClick={() => setMarco(false)}
+          >
+            Tarefa
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={marco}
+            title="Só a data de entrega"
+            onClick={() => setMarco(true)}
+          >
+            <span aria-hidden="true">◆</span> Marco
+          </button>
+        </div>
+      </div>
+
       <label>
-        {marco ? 'Marco' : 'Tarefa'}
+        Nome
         <input
           type="text"
           value={titulo}
@@ -1318,98 +1343,128 @@ export function TarefaDoGantt({
           onChange={(evento) => setTitulo(evento.target.value)}
         />
       </label>
-      <label className="comu-marcar">
-        <input
-          type="checkbox"
-          checked={marco}
-          onChange={(evento) => setMarco(evento.target.checked)}
-        />
-        Marco (só a data de entrega, ◆)
-      </label>
-      <div className="gantt-datas">
-        {!marco && (
+
+      <section className="gantt-bloco" aria-label="Quando">
+        <h3>Quando</h3>
+        <div className={`gantt-datas${marco ? ' so-uma' : ''}`}>
+          {!marco && (
+            <label>
+              Começa
+              <input
+                type="date"
+                value={inicio}
+                min={periodo?.de}
+                max={prazo || periodo?.ate || undefined}
+                onChange={(evento) => setInicio(evento.target.value)}
+              />
+            </label>
+          )}
           <label>
-            Começa
+            {marco ? 'Data' : prazoObrigatorio ? 'Prazo' : 'Prazo (opcional)'}
             <input
               type="date"
-              value={inicio}
+              value={prazo}
               min={periodo?.de}
-              max={prazo || periodo?.ate || undefined}
-              onChange={(evento) => setInicio(evento.target.value)}
+              max={periodo?.ate}
+              onChange={(evento) => setPrazo(evento.target.value)}
             />
           </label>
-        )}
-        <label>
-          {marco ? 'Data' : prazoObrigatorio ? 'Prazo' : 'Prazo (opcional)'}
-          <input
-            type="date"
-            value={prazo}
-            min={periodo?.de}
-            max={periodo?.ate}
-            onChange={(evento) => setPrazo(evento.target.value)}
-          />
-        </label>
-      </div>
-      {periodo && (
-        <p className={`comu-nota${foraDoPeriodo ? ' comu-erro' : ''}`}>
-          {foraDoPeriodo
-            ? 'Fora do período da tarefa principal: '
-            : 'Dentro do período da tarefa principal: '}
-          {curta(periodo.de)} a {curta(periodo.ate)}.
-          {foraDoPeriodo && (
-            <>
-              {' '}
-              <button
-                type="button"
-                className="comu-link"
-                onClick={() => {
-                  const ajustada = encaixarNoPeriodo(
-                    {
-                      inicio: marco ? '' : inicio,
-                      prazo: `${prazo || periodo.ate}T23:59:00`,
-                    },
-                    periodo,
-                  )
+        </div>
+        {periodo && (
+          <p className={`comu-nota${foraDoPeriodo ? ' comu-erro' : ''}`}>
+            {foraDoPeriodo
+              ? 'Fora do período da tarefa principal: '
+              : 'Dentro do período da tarefa principal: '}
+            {curta(periodo.de)} a {curta(periodo.ate)}.
+            {foraDoPeriodo && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  className="comu-link"
+                  onClick={() => {
+                    const ajustada = encaixarNoPeriodo(
+                      {
+                        inicio: marco ? '' : inicio,
+                        prazo: `${prazo || periodo.ate}T23:59:00`,
+                      },
+                      periodo,
+                    )
 
-                  setInicio(marco ? '' : ajustada.inicio)
-                  setPrazo(ajustada.prazo.slice(0, 10))
-                }}
+                    setInicio(marco ? '' : ajustada.inicio)
+                    setPrazo(ajustada.prazo.slice(0, 10))
+                  }}
+                >
+                  Encaixar
+                </button>
+              </>
+            )}
+          </p>
+        )}
+        {invalida && (
+          <p className="comu-nota comu-erro" role="alert">
+            O começo tem que ser antes do prazo.
+          </p>
+        )}
+      </section>
+
+      <section className="gantt-bloco" aria-label="Quem faz">
+        <EscolherQuemFaz
+          membros={membros}
+          responsaveis={responsaveis}
+          aoMudar={setResponsaveis}
+          cartoes={cartoes}
+          periodo={sprintDoPrazo(sprints, prazo)}
+          ignorar={cartao.id}
+        />
+      </section>
+
+      {(principais.length > 0 || (comDependencias && outras.length > 0)) && (
+        <section className="gantt-bloco" aria-label="No cronograma">
+          <h3>No cronograma</h3>
+          {principais.length > 0 && (
+            <label>
+              Parte de
+              <select
+                value={pai}
+                onChange={(evento) => setPai(evento.target.value)}
               >
-                Encaixar
-              </button>
-            </>
+                <option value="">Nenhuma (é uma tarefa principal)</option>
+                {principais.map((outra) => (
+                  <option key={outra.id} value={outra.id}>
+                    {outra.titulo}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
-        </p>
+          {comDependencias && outras.length > 0 && (
+            <fieldset className="gantt-depende">
+              <legend>
+                Depende de <small>(o que tem que acabar antes)</small>
+              </legend>
+              <div className="gantt-depende-opcoes">
+                {outras.map((outra) => (
+                  <label
+                    key={outra.id}
+                    className={depende.includes(outra.id) ? 'marcada' : ''}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={depende.includes(outra.id)}
+                      onChange={() =>
+                        setDepende((atuais) => alternar(atuais, outra.id))
+                      }
+                    />
+                    <span>{outra.titulo}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </section>
       )}
-      {invalida && (
-        <p className="comu-nota comu-erro" role="alert">
-          O começo tem que ser antes do prazo.
-        </p>
-      )}
-      {principais.length > 0 && (
-        <label>
-          Parte de
-          <select
-            value={pai}
-            onChange={(evento) => setPai(evento.target.value)}
-          >
-            <option value="">— nenhuma (é uma tarefa principal)</option>
-            {principais.map((outra) => (
-              <option key={outra.id} value={outra.id}>
-                {outra.titulo}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <EscolherQuemFaz
-        membros={membros}
-        responsaveis={responsaveis}
-        aoMudar={setResponsaveis}
-        cartoes={cartoes}
-        periodo={sprintDoPrazo(sprints, prazo)}
-        ignorar={cartao.id}
-      />
+
       <label>
         Descrição
         <textarea
@@ -1421,23 +1476,6 @@ export function TarefaDoGantt({
           onChange={(evento) => setDescricao(evento.target.value)}
         />
       </label>
-      {comDependencias && outras.length > 0 && (
-        <fieldset className="gantt-depende">
-          <legend>Depende de (vem antes)</legend>
-          {outras.map((outra) => (
-            <label key={outra.id}>
-              <input
-                type="checkbox"
-                checked={depende.includes(outra.id)}
-                onChange={() =>
-                  setDepende((atuais) => alternar(atuais, outra.id))
-                }
-              />
-              <span>{outra.titulo}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
       <div className="comu-form-botoes">
         {aoApagar && (
           <button
