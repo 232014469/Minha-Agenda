@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useDados } from '../../dados/useDados'
+import { nomeDoSemestre } from '../../dados/armazenamento'
 import { useGruposDoSemestre } from './agendaDosGrupos'
 import Icone from '../../shared/layout/Icone'
 import MenuDeOpcoes from '../../shared/components/MenuDeOpcoes'
@@ -157,7 +158,7 @@ export default function ComunidadePage() {
   // Só os grupos do semestre escolhido: o de uma matéria acaba com ela
   const grupos = useGruposDoSemestre()
   const todosOsGrupos = useMeusGrupos()
-  const { todos } = useDados()
+  const { todos, semestre } = useDados()
   const materias = todos.materias
   const navegar = useNavigate()
   const [janela, setJanela] = useState(null)
@@ -197,40 +198,52 @@ export default function ComunidadePage() {
             className="secao-caixa comu-caixa"
             aria-labelledby="comu-grupos-titulo"
           >
-            <div className="comu-titulo-com-acoes">
+            <div className="comu-cabecalho">
               <h2 id="comu-grupos-titulo">Meus grupos</h2>
-              <button
-                type="button"
-                className="comu-icone-acao"
-                aria-label="Criar grupo"
-                title="Criar grupo"
-                onClick={abrir('criar')}
-              >
-                <span aria-hidden="true">＋</span>
-              </button>
-              <button
-                type="button"
-                className="comu-icone-acao"
-                aria-label="Entrar com código"
-                title="Entrar com código"
-                onClick={abrir('entrar')}
-              >
-                <span aria-hidden="true">🔑</span>
-              </button>
+              <div className="comu-cabecalho-acoes">
+                <button
+                  type="button"
+                  className="comu-acao"
+                  onClick={abrir('entrar')}
+                >
+                  <Icone nome="chave" tamanho={16} />
+                  Entrar com código
+                </button>
+                <button
+                  type="button"
+                  className="comu-acao comu-acao-principal"
+                  onClick={abrir('criar')}
+                >
+                  <Icone nome="mais" tamanho={16} />
+                  Novo grupo
+                </button>
+              </div>
             </div>
-            {!grupos.length && todosOsGrupos.length > 0 && (
-              <p className="comu-nota">
-                Nenhum grupo neste semestre. Os grupos de matérias de outros
-                semestres ficam lá: troque o semestre no alto da página para
-                vê-los, ou crie um novo com o ＋.
-              </p>
-            )}
-            {!todosOsGrupos.length && (
-              <p className="comu-nota">
-                Você ainda não está em nenhum grupo. Crie um com o ＋ para o
-                próximo trabalho e mande o código para a turma, ou entre com o
-                🔑 e o código que um colega mandou.
-              </p>
+            {!grupos.length && (
+              <div className="comu-vazio">
+                <span className="comu-vazio-icone">
+                  <Icone nome="pessoas" tamanho={26} />
+                </span>
+                {todosOsGrupos.length > 0 ? (
+                  <>
+                    <p className="comu-vazio-titulo">
+                      Nenhum grupo em {nomeDoSemestre(semestre)}
+                    </p>
+                    <p className="comu-vazio-texto">
+                      Os grupos de outros semestres continuam lá: é só trocar o
+                      semestre no alto da página.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="comu-vazio-titulo">Nenhum grupo ainda</p>
+                    <p className="comu-vazio-texto">
+                      Crie um para o próximo trabalho e mande o código para a
+                      turma, ou entre com o código de um colega.
+                    </p>
+                  </>
+                )}
+              </div>
             )}
             {grupos.length > 0 && (
               <ul className="comu-cartoes-grupo">
