@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
+import MenuDeOpcoes from '../../shared/components/MenuDeOpcoes'
 import {
   dependentesDe,
   diaDe,
@@ -571,30 +572,44 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     )
   }
 
+  // A pessoa escolhida no filtro (o nome aparece ao lado do ícone)
+  const filtrado = membros.find((membro) => membro.id === filtro)
+
   const cronograma = (
     <div className={`gantt-area${telaCheia ? ' gantt-tela-cheia' : ''}`}>
       {trocaDeVista}
       <div className="gantt-barra-de-cima">
-        <div className="gantt-filtro" role="group" aria-label="Mostrar">
-          <button
-            type="button"
-            aria-pressed={filtro === null}
-            onClick={() => setFiltro(null)}
-          >
-            Grupo todo
-          </button>
-          {membros.map((membro) => (
+        {/* Filtro por pessoa: só o ícone; escolhida alguém, o nome aparece
+            ao lado, com o × para voltar ao grupo todo */}
+        <div className="gantt-filtro">
+          <span className={`gantt-filtro-icone${filtro ? ' ativo' : ''}`}>
+            <MenuDeOpcoes
+              rotulo="Filtrar por pessoa"
+              icone="filtro"
+              tamanho={17}
+              valor={filtro ?? ''}
+              opcoes={[
+                { valor: '', titulo: 'Grupo todo' },
+                ...membros.map((membro) => ({
+                  valor: membro.id,
+                  titulo: membro.nome,
+                })),
+              ]}
+              aoMudar={(valor) => setFiltro(valor || null)}
+            />
+          </span>
+          {filtrado && (
             <button
-              key={membro.id}
               type="button"
-              className={`materia-cor-${membro.cor}`}
-              aria-pressed={filtro === membro.id}
-              onClick={() => setFiltro(membro.id)}
+              className={`gantt-filtro-ativo materia-cor-${filtrado.cor}`}
+              aria-label={`Tirar o filtro (${filtrado.nome})`}
+              onClick={() => setFiltro(null)}
             >
               <span className="gantt-bolinha" aria-hidden="true" />
-              {membro.nome}
+              {filtrado.nome}
+              <span aria-hidden="true">×</span>
             </button>
-          ))}
+          )}
         </div>
         <div className="gantt-zoom" role="group" aria-label="Zoom">
           <button

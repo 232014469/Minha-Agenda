@@ -12,17 +12,32 @@
   gap: 8px;
 }
 
+/* Filtro por pessoa: um ícone de funil (o nome escolhido aparece ao lado) */
 .gantt-filtro {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
 }
 
-.gantt-filtro button {
+.gantt-filtro-icone .menu-opcoes {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-papel);
+  color: var(--cor-texto-suave);
+}
+
+.gantt-filtro-icone.ativo .menu-opcoes {
+  border-color: transparent;
+  background: var(--tema);
+  color: var(--tema-texto);
+}
+
+.gantt-filtro-ativo {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
+  padding: 4px 10px 4px 12px;
   border: 1px solid var(--cor-borda);
   border-radius: 999px;
   background: var(--cor-papel);
@@ -32,10 +47,9 @@
   cursor: pointer;
 }
 
-.gantt-filtro button[aria-pressed='true'] {
-  border-color: var(--tema-escuro);
-  background: color-mix(in srgb, var(--tema) 28%, var(--cor-papel));
-  font-weight: 700;
+.gantt-filtro-ativo:hover,
+.gantt-filtro-ativo:focus-visible {
+  border-color: var(--cor-borda-forte);
 }
 
 .gantt-bolinha {
@@ -826,17 +840,6 @@ button.gantt-nome-texto:hover {
 /* ===== Celular ===== */
 @media (max-width: 700px) {
   /* Filtro de pessoas numa linha que rola de lado */
-  .gantt-filtro {
-    flex-wrap: nowrap;
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .gantt-filtro button {
-    flex: none;
-  }
-
   .gantt-zoom {
     width: 100%;
     justify-content: space-between;
