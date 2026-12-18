@@ -196,6 +196,48 @@ export function dependentesDe(id, cartoes) {
   return achados
 }
 
+/** Tudo de que a tarefa depende, direta ou indiretamente. */
+export function antecessoresDe(id, cartoes) {
+  const porId = new Map(cartoes.map((cartao) => [cartao.id, cartao]))
+  const achados = new Set()
+  const fila = [id]
+
+  while (fila.length) {
+    for (const anterior of porId.get(fila.shift())?.depende ?? []) {
+      if (!achados.has(anterior)) {
+        achados.add(anterior)
+        fila.push(anterior)
+      }
+    }
+  }
+
+  return achados
+}
+
+/**
+ * Ligar pelo Gantt: `para` passa a depender de `de` (ou deixa de depender,
+ * se já dependia). Não liga uma tarefa a ela mesma nem fecha um ciclo (`de`
+ * já depende, mesmo que por outras, de `para`).
+ * Devolve `{ resultado, depende }`, com a nova lista de `para`.
+ */
+export function ligarDependencia(cartoes, de, para) {
+  const alvo = cartoes.find((cartao) => cartao.id === para)
+  const atuais = alvo?.depende ?? []
+
+  if (!alvo || de === para) return { resultado: 'mesma', depende: atuais }
+  if (atuais.includes(de)) {
+    return {
+      resultado: 'desligada',
+      depende: atuais.filter((id) => id !== de),
+    }
+  }
+  if (antecessoresDe(de, cartoes).has(para)) {
+    return { resultado: 'ciclo', depende: atuais }
+  }
+
+  return { resultado: 'ligada', depende: [...atuais, de] }
+}
+
 /**
  * As setas de dependência entre as tarefas mostradas: de quem vem antes para
  * quem depende. `conflito`: a tarefa começa antes da outra terminar.

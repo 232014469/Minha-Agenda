@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  antecessoresDe,
   dependentesDe,
+  ligarDependencia,
   montarGantt,
   proximaSprint,
   setasDoGantt,
@@ -120,5 +122,33 @@ describe('Gantt do grupo', () => {
       'protótipo',
       'slides',
     ])
+  })
+})
+
+describe('ligar dependências pelo Gantt', () => {
+  const cartoes = [
+    { id: 'a', depende: [] },
+    { id: 'b', depende: ['a'] },
+    { id: 'c', depende: ['b'] },
+    { id: 'd' },
+  ]
+
+  it('sabe tudo de que uma tarefa depende', () => {
+    expect([...antecessoresDe('c', cartoes)].sort()).toEqual(['a', 'b'])
+  })
+
+  it('liga, desliga e não fecha ciclos', () => {
+    expect(ligarDependencia(cartoes, 'a', 'd')).toEqual({
+      resultado: 'ligada',
+      depende: ['a'],
+    })
+    // Já dependia: ligar de novo desfaz
+    expect(ligarDependencia(cartoes, 'a', 'b')).toEqual({
+      resultado: 'desligada',
+      depende: [],
+    })
+    // c depende de a (por b): a não pode depender de c
+    expect(ligarDependencia(cartoes, 'c', 'a').resultado).toBe('ciclo')
+    expect(ligarDependencia(cartoes, 'a', 'a').resultado).toBe('mesma')
   })
 })

@@ -449,71 +449,171 @@ button.gantt-nome-texto:hover {
 }
 
 /* Depende de: as outras tarefas em etiquetas, marcadas na cor do tema */
+/* Depende de (na janela): só as ligadas, com o × para tirar */
 .gantt-depende {
   display: grid;
   gap: 6px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 
-.gantt-depende legend {
-  margin-bottom: 6px;
-  padding: 0;
+.gantt-depende-titulo {
+  margin: 0;
   font-size: 0.78rem;
   font-weight: 700;
-}
-
-.gantt-depende legend small {
-  color: var(--cor-texto-suave);
-  font-weight: 400;
 }
 
 .gantt-depende-opcoes {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  max-height: 148px;
-  overflow-y: auto;
 }
 
-.comu-form .gantt-depende label {
-  position: relative;
+.gantt-depende-item {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   max-width: 100%;
-  padding: 4px 12px;
+  padding: 4px 10px 4px 12px;
   border: 1px solid var(--cor-borda-forte);
   border-radius: 999px;
+  background: none;
+  color: var(--cor-texto);
+  font: inherit;
   font-size: 0.76rem;
-  font-weight: 400;
   cursor: pointer;
 }
 
-.comu-form .gantt-depende label.marcada {
-  border-color: transparent;
-  background: var(--tema);
-  color: var(--tema-texto);
+.gantt-depende-item:hover,
+.gantt-depende-item:focus-visible {
+  border-color: var(--cor-alerta);
+  color: var(--cor-alerta);
 }
 
-.comu-form .gantt-depende label:has(input:focus-visible) {
-  outline: 2px solid var(--tema);
-  outline-offset: 2px;
-}
-
-/* A caixinha fica escondida: a etiqueta inteira é o botão */
-.comu-form .gantt-depende input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.gantt-depende span {
+.gantt-depende-item span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Ligar pelo Gantt: a seta aparece no fim da barra ao passar o mouse */
+.gantt-ligar {
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  justify-self: end;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tema);
+  color: var(--tema-texto);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+  translate: calc(100% + 3px) 0;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  /* Some devagar: dá tempo de levar o mouse da barra até ela */
+  transition: opacity 0.15s ease 0.35s;
+}
+
+.gantt-ligar.marco {
+  translate: calc(100% - 2px) 0;
+}
+
+.gantt-ligar svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gantt-tarefa:not(.arrastando):hover + .gantt-ligar,
+.gantt-ligar:hover,
+.gantt-ligar:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.gantt-ligar:hover {
+  scale: 1.12;
+}
+
+/* Escolhendo a tarefa que vai depender: a de origem fica marcada, as que
+   podem receber a ligação ganham contorno e as que não podem esmaecem */
+.gantt-tarefa.ligando-origem {
+  outline: 2px solid var(--tema-escuro);
+  outline-offset: 2px;
+}
+
+.gantt-tarefa.ligando-alvo,
+.gantt-tarefa.ligando-ja {
+  cursor: crosshair !important;
+}
+
+.gantt-tarefa.ligando-alvo:hover {
+  outline: 2px dashed var(--tema-escuro);
+  outline-offset: 2px;
+}
+
+.gantt-tarefa.ligando-ja:hover {
+  outline: 2px dashed var(--cor-alerta);
+  outline-offset: 2px;
+}
+
+.gantt-tarefa.ligando-nao {
+  opacity: 0.35;
+  cursor: not-allowed !important;
+}
+
+.gantt-ligando-linha {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.gantt-ligando-linha line {
+  stroke: var(--tema-escuro);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+
+.gantt-ligando-linha circle {
+  fill: var(--tema-escuro);
+}
+
+/* O aviso flutua embaixo, sem empurrar o Gantt (as barras não saem do
+   lugar enquanto se escolhe onde clicar) */
+.gantt-ligando-dica {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 70;
+  max-width: min(36rem, calc(100vw - 32px));
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 12px;
+  background: var(--cor-papel);
+  color: var(--cor-texto);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+  font-size: 0.8rem;
+  translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gantt-ligar {
+    transition: none;
+  }
 }
 
 /* Adicionar pelo Gantt (como no rodapé dos gráficos de Gantt) */

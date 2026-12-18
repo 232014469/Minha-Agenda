@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import MenuDeOpcoes from '../../shared/components/MenuDeOpcoes'
 import {
+  antecessoresDe,
   dependentesDe,
   diaDe,
+  ligarDependencia,
   montarGantt,
   proximaSprint,
   setasDoGantt,
@@ -64,6 +66,10 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   const [filtro, setFiltro] = useState(null)
   const [fechados, setFechados] = useState(() => new Set())
   const [janela, setJanela] = useState(null)
+  // Ligando uma dependência pela seta da barra: `de` é a tarefa que vem
+  // antes; a linha tracejada vai do fim dela até o mouse (`linha`)
+  const [ligando, setLigando] = useState(null)
+  const [avisoDaLigacao, setAvisoDaLigacao] = useState('')
   // Arrastando uma barra: pelo começo, pelo fim ou inteira (pelo meio)
   const [arrasto, setArrasto] = useState(null)
   // No celular o cronograma é só para ver: mudar, só pelo computador
@@ -345,6 +351,86 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     return () => document.removeEventListener('keydown', tecla)
   }, [telaCheia])
 
+  // Esc desiste de ligar (antes de sair da tela cheia)
+  useEffect(() => {
+    if (!ligando) return undefined
+
+    function tecla(evento) {
+      if (evento.key !== 'Escape') return
+      evento.stopImmediatePropagation()
+      setLigando(null)
+    }
+
+    document.addEventListener('keydown', tecla, true)
+
+    return () => document.removeEventListener('keydown', tecla, true)
+  }, [ligando])
+
+  // O aviso do que foi ligado some sozinho depois de uns segundos
+  useEffect(() => {
+    if (!avisoDaLigacao || ligando) return undefined
+
+    const relogio = setTimeout(() => setAvisoDaLigacao(''), 5000)
+
+    return () => clearTimeout(relogio)
+  }, [avisoDaLigacao, ligando])
+
+  // Termina a ligação na tarefa clicada: ela passa a depender da de origem
+  // (ou deixa de depender, se já dependia)
+  function conectar(alvo) {
+    const de = ligando.de
+    const { resultado, depende } = ligarDependencia(
+      vivos(grupo.cartoes),
+      de,
+      alvo.id,
+    )
+    const nomeDe = vivos(grupo.cartoes).find((outro) => outro.id === de)?.titulo
+
+    setLigando(null)
+    if (resultado === 'mesma') return
+    if (resultado === 'ciclo') {
+      setAvisoDaLigacao(
+        `“${alvo.titulo}” já vem antes de “${nomeDe}”: as duas ficariam esperando uma pela outra.`,
+      )
+      return
+    }
+    setAvisoDaLigacao(
+      resultado === 'ligada'
+        ? `“${alvo.titulo}” agora depende de “${nomeDe}”.`
+        : `“${alvo.titulo}” não depende mais de “${nomeDe}”.`,
+    )
+    mudar((atual) => {
+      const cartao = atual.cartoes.find((outro) => outro.id === alvo.id)
+
+      return cartao
+        ? guardarItem(atual, 'cartoes', { ...cartao, depende })
+        : atual
+    })
+  }
+
+  // Durante a ligação: a linha tracejada segue o mouse
+  function seguirOMouse(evento) {
+    const elemento = quadro.current
+    const origem = elemento && caixaDaBarra(elemento, ligando.de)
+
+    if (!origem) return
+
+    const caixa = elemento.getBoundingClientRect()
+
+    setLigando(
+      (atual) =>
+        atual && {
+          ...atual,
+          linha: {
+            x1: origem.right,
+            y1: origem.top + origem.height / 2,
+            x2: evento.clientX - caixa.left,
+            y2: evento.clientY - caixa.top,
+          },
+        },
+    )
+  }
+
   // Ctrl (ou Cmd) + roda do mouse, ou pinça no trackpad: zoom contínuo
   useEffect(() => {
     zoomPelaRoda.current = (evento) => {
@@ -400,7 +486,9 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         className={`gantt-nome gantt-nome-tarefa${sub ? ' gantt-nome-sub' : ''}`}
         style={{ gridRow }}
         title={descricao}
-        onClick={abrir('tarefa', cartao)}
+        onClick={(evento) =>
+          ligando ? conectar(cartao) : abrir('tarefa', cartao)(evento)
+        }
       >
         {sub && <span className="gantt-sub-marca" aria-hidden="true" />}
         <QuemFaz quem={quem} />
@@ -420,7 +508,17 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         type="button"
         className={`gantt-tarefa ${pintura.className}${
           tarefa.marco ? ' marco' : ''
-        }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${soLeitura ? ' so-leitura' : ''}${sub ? ' sub' : ''}`}
+        }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${soLeitura ? ' so-leitura' : ''}${sub ? ' sub' : ''}${
+          ligando
+            ? ligando.de === cartao.id
+              ? ' ligando-origem'
+              : ligando.naoPode.has(cartao.id)
+                ? ' ligando-nao'
+                : (cartao.depende ?? []).includes(ligando.de)
+                  ? ' ligando-ja'
+                  : ' ligando-alvo'
+            : ''
+        }`}
         style={{
           ...pintura.style,
           gridRow,
@@ -433,7 +531,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         }
         aria-label={soLeitura ? descricao : `${descricao}. Mudar as datas`}
         onPointerDown={(evento) => {
-          if (soLeitura || evento.button !== 0) return
+          if (soLeitura || evento.button !== 0 || ligando) return
 
           const caixa = evento.currentTarget.getBoundingClientRect()
           const x = evento.clientX - caixa.left
@@ -456,7 +554,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           })
         }}
         onPointerMove={(evento) => {
-          if (soLeitura) return
+          if (soLeitura || ligando) return
           if (!arrastando) {
             // Nas pontas, o cursor mostra que dá para esticar
             const caixa = evento.currentTarget.getBoundingClientRect()
@@ -496,6 +594,10 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         }}
         onPointerCancel={() => setArrasto(null)}
         onClick={(evento) => {
+          if (ligando) {
+            conectar(cartao)
+            return
+          }
           // Pelo teclado (Enter/Espaço) ou, no celular, pelo toque
           if (soLeitura || evento.detail === 0) {
             abrir('tarefa', cartao)(evento)
@@ -514,6 +616,38 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           </span>
         )}
       </button>,
+      // A seta para ligar: aparece ao passar o mouse na barra; clicada,
+      // escolhe-se a tarefa que vai depender desta
+      !soLeitura && !ligando && (
+        <button
+          key={`ligar-${cartao.id}`}
+          type="button"
+          className={`gantt-ligar${tarefa.marco ? ' marco' : ''}`}
+          style={{
+            gridRow,
+            gridColumn: `${coluna(tarefa.ate)} / ${coluna(tarefa.ate) + 1}`,
+          }}
+          title="Ligar: clique depois na tarefa que depende desta"
+          aria-label={`Ligar “${cartao.titulo}” a uma tarefa que depende dela`}
+          onClick={(evento) => {
+            evento.stopPropagation()
+            setAvisoDaLigacao('')
+            setLigando({
+              de: cartao.id,
+              // Nem ela mesma nem o que vem antes dela (fecharia um ciclo)
+              naoPode: new Set([
+                cartao.id,
+                ...antecessoresDe(cartao.id, vivos(grupo.cartoes)),
+              ]),
+              linha: null,
+            })
+          }}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" />
+          </svg>
+        </button>
+      ),
       // Logo depois do fim da barra: as iniciais de quem faz e o nome da
       // tarefa (para não precisar olhar a coluna da esquerda). Se a próxima
       // barra da faixa vem colada, o nome vai dentro da barra
@@ -665,6 +799,37 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         </div>
       </div>
 
+      {(ligando || avisoDaLigacao) && (
+        <p className="gantt-ligando-dica" role="status">
+          {ligando ? (
+            <>
+              Clique na tarefa que depende de “
+              {vivos(grupo.cartoes).find((outro) => outro.id === ligando.de)
+                ?.titulo ?? ''}
+              ”. Se ela já depende, a ligação é desfeita.{' '}
+              <button
+                type="button"
+                className="comu-link"
+                onClick={() => setLigando(null)}
+              >
+                Cancelar (Esc)
+              </button>
+            </>
+          ) : (
+            <>
+              {avisoDaLigacao}{' '}
+              <button
+                type="button"
+                className="comu-link"
+                onClick={() => setAvisoDaLigacao('')}
+              >
+                Ok
+              </button>
+            </>
+          )}
+        </p>
+      )}
+
       <div className="gantt-rolagem" ref={rolagem}>
         <div
           className={`gantt${zoom !== null && zoom < 16 ? ' gantt-compacto' : ''}`}
@@ -673,7 +838,28 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             ...(zoom !== null && { '--dia': `${zoom}px` }),
           }}
           ref={quadro}
+          onPointerMove={ligando ? seguirOMouse : undefined}
+          onClick={(evento) => {
+            // Clicar fora das tarefas desiste de ligar
+            if (
+              ligando &&
+              !evento.target.closest('.gantt-tarefa, .gantt-nome-tarefa')
+            ) {
+              setLigando(null)
+            }
+          }}
         >
+          {ligando?.linha && (
+            <svg className="gantt-ligando-linha" aria-hidden="true">
+              <line
+                x1={ligando.linha.x1}
+                y1={ligando.linha.y1}
+                x2={ligando.linha.x2}
+                y2={ligando.linha.y2}
+              />
+              <circle cx={ligando.linha.x1} cy={ligando.linha.y1} r="4" />
+            </svg>
+          )}
           <SetasDeDependencia
             quadro={quadro}
             // Muda a cada dia arrastado, zoom ou sprint aberta/fechada:
@@ -979,7 +1165,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         a sprint (◆ = só a data de entrega).{' '}
         {soLeitura
           ? 'Toque numa tarefa ou sprint para ver os detalhes. No celular o cronograma é só para consulta: para criar ou mudar datas, use o computador.'
-          : 'Clique numa tarefa para mudar as datas, ou numa sprint para mudar o tamanho dela. Arraste a barra pelo meio para mudar tudo de lugar, ou pelas pontas para mudar o começo ou o fim. Tarefas criadas aqui entram no A fazer do Quadro.'}
+          : 'Clique numa tarefa para mudar as datas, ou numa sprint para mudar o tamanho dela. Arraste a barra pelo meio para mudar tudo de lugar, ou pelas pontas para mudar o começo ou o fim. Para uma tarefa depender de outra, passe o mouse na que vem antes, clique na seta → e depois na que depende dela. Tarefas criadas aqui entram no A fazer do Quadro.'}
         {gantt.semData > 0 &&
           ` ${gantt.semData} ${gantt.semData === 1 ? 'tarefa sem prazo não aparece' : 'tarefas sem prazo não aparecem'}.`}
       </p>
@@ -1284,9 +1470,6 @@ export function TarefaDoGantt({
     (prazo || (!prazoObrigatorio && !marco)) &&
     !invalida &&
     !foraDoPeriodo
-  const alternar = (lista, id) =>
-    lista.includes(id) ? lista.filter((outro) => outro !== id) : [...lista, id]
-
   return (
     <form
       className="comu-form"
@@ -1434,7 +1617,7 @@ export function TarefaDoGantt({
         />
       </section>
 
-      {(principais.length > 0 || (comDependencias && outras.length > 0)) && (
+      {(principais.length > 0 || (comDependencias && !nova)) && (
         <section className="gantt-bloco" aria-label="No cronograma">
           <h3>No cronograma</h3>
           {principais.length > 0 && (
@@ -1453,29 +1636,37 @@ export function TarefaDoGantt({
               </select>
             </label>
           )}
-          {comDependencias && outras.length > 0 && (
-            <fieldset className="gantt-depende">
-              <legend>
-                Depende de <small>(o que tem que acabar antes)</small>
-              </legend>
-              <div className="gantt-depende-opcoes">
-                {outras.map((outra) => (
-                  <label
-                    key={outra.id}
-                    className={depende.includes(outra.id) ? 'marcada' : ''}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={depende.includes(outra.id)}
-                      onChange={() =>
-                        setDepende((atuais) => alternar(atuais, outra.id))
-                      }
-                    />
-                    <span>{outra.titulo}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+          {comDependencias && !nova && (
+            <div className="gantt-depende">
+              <p className="gantt-depende-titulo">Depende de</p>
+              {depende.some((id) => outras.some((outra) => outra.id === id)) ? (
+                <div className="gantt-depende-opcoes">
+                  {outras
+                    .filter((outra) => depende.includes(outra.id))
+                    .map((outra) => (
+                      <button
+                        key={outra.id}
+                        type="button"
+                        className="gantt-depende-item"
+                        aria-label={`Tirar: ${outra.titulo}`}
+                        title="Tirar a dependência"
+                        onClick={() =>
+                          setDepende((atuais) =>
+                            atuais.filter((id) => id !== outra.id),
+                          )
+                        }
+                      >
+                        <span>{outra.titulo}</span>
+                        <span aria-hidden="true">×</span>
+                      </button>
+                    ))}
+                </div>
+              ) : null}
+              <p className="comu-nota">
+                Para ligar, passe o mouse na barra da tarefa que vem antes,
+                clique na seta → e depois na que depende dela.
+              </p>
+            </div>
           )}
         </section>
       )}
