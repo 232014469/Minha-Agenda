@@ -51,7 +51,7 @@ export function compromissosDosGrupos(grupos, materias = []) {
 }
 
 export function useCompromissosDosGrupos() {
-  const grupos = useMeusGrupos()
+  const grupos = useGruposDoSemestre()
   const { todos } = useDados()
 
   return useMemo(
@@ -81,7 +81,8 @@ export function minhasTarefasDosGrupos(grupos) {
 }
 
 /**
- * Tira as tarefas de grupo ligado a uma matéria de outro semestre: o grupo
+ * Tira os grupos (ou as tarefas de grupo) ligados a uma matéria de outro
+ * semestre: o grupo
  * fica no semestre da matéria e, terminado esse semestre, não aparece no
  * mural do seguinte. Grupo sem matéria ligada (ou ligado a uma matéria que
  * não existe mais) continua aparecendo.
@@ -95,6 +96,26 @@ export function soDoSemestre(itens, materiasDoSemestre, todasAsMaterias) {
       tem(materiasDoSemestre, item.materiaId) ||
       !tem(todasAsMaterias, item.materiaId),
   )
+}
+
+/**
+ * Os meus grupos do semestre escolhido: o grupo ligado a uma matéria acaba
+ * junto com ela e só aparece no semestre dela (na Comunidade, no Post it, na
+ * Agenda e no número de novidades do menu).
+ */
+export function useGruposDoSemestre() {
+  const grupos = useMeusGrupos()
+  const { materias, todos } = useDados()
+
+  return useMemo(
+    () => soDoSemestre(grupos, materias, todos.materias),
+    [grupos, materias, todos.materias],
+  )
+}
+
+/** Quantas novidades há nos grupos do semestre (para o menu). */
+export function useNovidadesDoSemestre() {
+  return useGruposDoSemestre().reduce((soma, item) => soma + item.novidades, 0)
 }
 
 /**

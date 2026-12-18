@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useDados } from '../../dados/useDados'
+import { useGruposDoSemestre } from './agendaDosGrupos'
 import Icone from '../../shared/layout/Icone'
 import MenuDeOpcoes from '../../shared/components/MenuDeOpcoes'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
@@ -153,7 +154,9 @@ function materiasParaLigar(materias, atual = null) {
  * para mover sem precisar abrir cada um.
  */
 export default function ComunidadePage() {
-  const grupos = useMeusGrupos()
+  // Só os grupos do semestre escolhido: o de uma matéria acaba com ela
+  const grupos = useGruposDoSemestre()
+  const todosOsGrupos = useMeusGrupos()
   const { todos } = useDados()
   const materias = todos.materias
   const navegar = useNavigate()
@@ -215,7 +218,14 @@ export default function ComunidadePage() {
                 <span aria-hidden="true">🔑</span>
               </button>
             </div>
-            {!grupos.length && (
+            {!grupos.length && todosOsGrupos.length > 0 && (
+              <p className="comu-nota">
+                Nenhum grupo neste semestre. Os grupos de matérias de outros
+                semestres ficam lá: troque o semestre no alto da página para
+                vê-los, ou crie um novo com o ＋.
+              </p>
+            )}
+            {!todosOsGrupos.length && (
               <p className="comu-nota">
                 Você ainda não está em nenhum grupo. Crie um com o ＋ para o
                 próximo trabalho e mande o código para a turma, ou entre com o
@@ -312,7 +322,7 @@ export default function ComunidadePage() {
                 <NovoGrupo
                   modo={janela.modo}
                   materias={materiasParaLigar(materias)}
-                  nomeSugerido={grupos.at(-1)?.meuNome ?? ''}
+                  nomeSugerido={todosOsGrupos.at(-1)?.meuNome ?? ''}
                   aoEntrar={(codigo) =>
                     fechar(() => navegar(`/comunidade/${codigo}`))
                   }

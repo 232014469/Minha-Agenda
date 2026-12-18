@@ -15,9 +15,8 @@ import {
 import {
   concluirNoGrupo,
   minhasTarefasDosGrupos,
-  soDoSemestre,
+  useGruposDoSemestre,
 } from '../comunidade/agendaDosGrupos'
-import { useMeusGrupos } from '../comunidade/meusGrupos'
 import { diasAte, formatarPrazoCurto } from '../inicio/inicioUtils'
 import './PostItPage.css'
 import SeloAvaliativa from '../../shared/components/SeloAvaliativa'
@@ -366,14 +365,8 @@ function PostItDoGrupo({ item, cor, area, aoMover }) {
  * post-it em branco aparece para você escrever a atividade e a data.
  */
 export default function PostItPage() {
-  const {
-    materias,
-    tarefas,
-    todos,
-    adicionarTarefa,
-    alterarStatus,
-    editarTarefa,
-  } = useDados()
+  const { materias, tarefas, adicionarTarefa, alterarStatus, editarTarefa } =
+    useDados()
   const [rascunhos, setRascunhos] = useState([])
   const [alvo, setAlvo] = useState(null)
   const [proximaChave, setProximaChave] = useState(1)
@@ -385,11 +378,7 @@ export default function PostItPage() {
   // As tarefas minhas nos grupos (👥): concluir aqui conclui no grupo. O
   // grupo ligado a uma matéria de outro semestre fica nele: terminado o
   // semestre, as tarefas dele não aparecem no mural do semestre seguinte
-  const doGrupo = soDoSemestre(
-    minhasTarefasDosGrupos(useMeusGrupos()),
-    materias,
-    todos.materias,
-  )
+  const doGrupo = minhasTarefasDosGrupos(useGruposDoSemestre())
   const ligadaA = (item) =>
     materias.find((materia) => String(materia.id) === item.materiaId)
 
