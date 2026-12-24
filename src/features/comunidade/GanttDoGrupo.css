@@ -907,30 +907,65 @@ button.gantt-nome-texto:hover {
 
 /* Cronograma | Relatório */
 .gantt-vistas {
-  /* À direita, logo abaixo do menu do grupo */
+  /* À direita, logo abaixo do menu do grupo. É uma navegação de segundo
+     nível: só texto, com um traço na cor do tema embaixo da escolhida, para
+     não brigar com as abas do grupo (Backlog, Quadro, Gantt) */
   display: inline-flex;
   justify-self: end;
-  padding: 3px;
-  border: 1px solid var(--cor-borda);
-  border-radius: 999px;
-  background: var(--cor-papel);
+  gap: 4px;
 }
 
 .gantt-vistas button {
-  padding: 4px 14px;
+  position: relative;
+  padding: 6px 10px 8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 8px;
   background: none;
   color: var(--cor-texto-suave);
   font: inherit;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.78rem;
   cursor: pointer;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.gantt-vistas button::after {
+  position: absolute;
+  right: 10px;
+  bottom: 2px;
+  left: 10px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tema);
+  content: '';
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.gantt-vistas button:hover {
+  background: var(--cor-hover);
+  color: var(--cor-texto);
 }
 
 .gantt-vistas button[aria-selected='true'] {
-  background: var(--cor-texto);
-  color: var(--cor-papel);
+  color: var(--cor-texto);
+  font-weight: 700;
+}
+
+.gantt-vistas button[aria-selected='true']::after {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gantt-vistas button,
+  .gantt-vistas button::after {
+    transition: none;
+  }
 }
 
 /* Zoom do cronograma */
