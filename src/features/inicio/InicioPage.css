@@ -79,6 +79,12 @@
   --cartao-cor: color-mix(in srgb, var(--tema) 85%, var(--cor-papel));
 }
 
+/* No tema amarelo, o cartão de faltas fica do mesmo amarelo da Próxima
+   prova */
+:root[data-tema='amarelo'] .inicio-cartoes > :nth-child(1) {
+  --cartao-cor: var(--tema);
+}
+
 /* No escuro, mais fechado, para o aviso vermelho de faltas continuar legível */
 :root[data-modo='escuro'] .inicio-cartoes > :nth-child(1) {
   --cartao-cor: color-mix(in srgb, var(--tema) 50%, var(--cor-papel));

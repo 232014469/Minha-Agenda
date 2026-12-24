@@ -80,10 +80,11 @@
   --tema-texto: #fff;
 }
 
+/* O amarelo do tema é o mesmo do cartão Próxima prova (--cor-amarelo) */
 [data-tema='amarelo'] {
-  --tema: #e8c46a;
+  --tema: #ffe2a0;
   --tema-escuro: #b8902e;
-  --tema-suave: #f0dfae;
+  --tema-suave: #fdefd0;
   --tema-texto: #432d1e;
 }
 
