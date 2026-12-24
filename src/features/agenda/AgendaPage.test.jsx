@@ -44,6 +44,7 @@ afterEach(() => {
 describe('Agenda sem matérias', () => {
   it('pede para cadastrar uma matéria antes de adicionar tarefas', () => {
     abrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar tarefa' }))
 
     expect(
       screen.getByRole('link', { name: 'Adicionar matéria' }),
@@ -101,6 +102,7 @@ describe('Agenda com dados', () => {
 
   it('cadastra uma nova tarefa e guarda no navegador', () => {
     abrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar tarefa' }))
 
     fireEvent.change(screen.getByLabelText('Matéria'), {
       target: { value: '1' },
@@ -116,10 +118,13 @@ describe('Agenda com dados', () => {
     const salvo = JSON.parse(localStorage.getItem(CHAVE))
 
     expect(salvo.tarefas.map((tarefa) => tarefa.titulo)).toContain('Prova 2')
+    // A janela de adicionar fecha sozinha depois de salvar
+    expect(screen.queryByLabelText('Título')).not.toBeInTheDocument()
   })
 
   it('oferece os novos tipos e salva o escolhido', () => {
     abrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar tarefa' }))
 
     const tipos = Array.from(
       screen.getByLabelText('Tipo').querySelectorAll('option'),
@@ -149,6 +154,7 @@ describe('Agenda com dados', () => {
 
   it('avisa quando faltam campos', () => {
     abrir()
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar tarefa' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
 

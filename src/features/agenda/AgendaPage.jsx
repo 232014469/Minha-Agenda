@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react'
 import { Link, useLocation } from 'react-router'
+import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import { TIPOS } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
 import {
@@ -649,7 +650,7 @@ function Filtro({ disciplinas, ocultas, corDe, aoAlternar, aoMostrarTodas }) {
   )
 }
 
-function AdicionarTarefa({ materias, aoAdicionar }) {
+function AdicionarTarefa({ materias, aoAdicionar, aoTerminar }) {
   const [materiaId, setMateriaId] = useState('')
   const [titulo, setTitulo] = useState('')
   const [tipo, setTipo] = useState(TIPOS[0])
@@ -659,8 +660,8 @@ function AdicionarTarefa({ materias, aoAdicionar }) {
 
   if (materias.length === 0) {
     return (
-      <section className="agenda-caixa agenda-adicionar">
-        <h2>Adicionar tarefas</h2>
+      <section className="agenda-adicionar">
+        <h2>Adicionar tarefa</h2>
         <p className="agenda-nota">
           Cadastre uma matéria primeiro, em{' '}
           <Link to="/adicionar-materia">Adicionar matéria</Link>.
@@ -687,11 +688,12 @@ function AdicionarTarefa({ materias, aoAdicionar }) {
     setTitulo('')
     setObservacao('')
     setAviso(null)
+    aoTerminar?.()
   }
 
   return (
-    <section className="agenda-caixa agenda-adicionar">
-      <h2>Adicionar tarefas</h2>
+    <section className="agenda-adicionar">
+      <h2>Adicionar tarefa</h2>
       <form onSubmit={enviar}>
         <label>
           Matéria
@@ -762,6 +764,8 @@ export default function AgendaPage() {
   const abrindo = Boolean(useLocation().state?.abrindo)
   const [vista, setVista] = useState('mes')
   const vistasRef = useRef(null)
+  // A janela de adicionar tarefa (aberta pelo ＋ da barra): de onde ela sai
+  const [adicionando, setAdicionando] = useState(null)
 
   // O destaque das vistas corre até o botão escolhido (posicionado direto no
   // elemento, medindo o botão; acompanha mudanças de tamanho)
@@ -999,6 +1003,21 @@ export default function AgendaPage() {
                 </button>
               </div>
             )}
+            {vista !== 'aulas' && (
+              <button
+                type="button"
+                className="agenda-filtro-botao agenda-mais"
+                aria-label="Adicionar tarefa"
+                title="Adicionar tarefa"
+                onClick={(evento) =>
+                  setAdicionando(evento.currentTarget.getBoundingClientRect())
+                }
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            )}
             <Filtro
               disciplinas={disciplinas}
               ocultas={ocultas}
@@ -1044,10 +1063,22 @@ export default function AgendaPage() {
           )}
         </div>
       </section>
-      {vista !== 'aulas' && (
-        <aside className="agenda-lateral">
-          <AdicionarTarefa materias={materias} aoAdicionar={adicionarTarefa} />
-        </aside>
+      {adicionando && (
+        <JanelaNaPagina
+          origem={adicionando}
+          largura={400}
+          rotulo="Adicionar tarefa"
+          className="agenda-janela-adicionar"
+          aoFechar={() => setAdicionando(null)}
+        >
+          {(fechar) => (
+            <AdicionarTarefa
+              materias={materias}
+              aoAdicionar={adicionarTarefa}
+              aoTerminar={() => fechar()}
+            />
+          )}
+        </JanelaNaPagina>
       )}
       {vista !== 'aulas' && <GraficoDeEntregas itens={visiveis} />}
     </div>

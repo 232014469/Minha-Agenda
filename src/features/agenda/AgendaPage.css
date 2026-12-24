@@ -20,10 +20,10 @@
 
 .agenda-grade {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 290px);
+  /* O calendário na largura toda: o Adicionar tarefa abre numa janela, pelo
+     ＋ da barra */
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
-  /* Calendário e coluna da direita com a mesma altura */
-  align-items: stretch;
 }
 
 .agenda-calendario,
@@ -40,15 +40,6 @@
   gap: 12px;
   min-width: 0;
   padding: 16px;
-}
-
-.agenda-lateral {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  /* Do mesmo tamanho do calendário: o gráfico ocupa o que sobra */
-  align-self: stretch;
-  min-width: 0;
 }
 
 .agenda-caixa {
@@ -880,11 +871,6 @@ button.agenda-dia-numero:focus-visible {
   .agenda-grade {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  /* Formulário de adicionar fica por último, como o botão do protótipo */
-  .agenda-lateral {
-    order: 1;
-  }
 }
 
 @media (max-width: 600px) {
@@ -1091,12 +1077,8 @@ button.agenda-dia-numero:focus-visible {
   animation-delay: 0.6s;
 }
 
-.agenda-abrindo .agenda-lateral > * {
-  animation: agenda-desdobra 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.22s backwards;
-}
-
-.agenda-abrindo .agenda-lateral > :nth-child(2) {
-  animation-delay: 0.32s;
+.agenda-abrindo .agenda-grafico {
+  animation: agenda-desdobra 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.32s backwards;
 }
 
 @keyframes agenda-desce {
@@ -1132,15 +1114,44 @@ button.agenda-dia-numero:focus-visible {
   .agenda-abrindo .subtitulo-pagina,
   .agenda-abrindo .agenda-calendario,
   .agenda-abrindo .agenda-tabela tbody tr,
-  .agenda-abrindo .agenda-lateral > * {
+  .agenda-abrindo .agenda-grafico {
     animation: none;
   }
 }
 
-/* O Adicionar tarefas estica até o fim do calendário */
-.agenda-lateral > .agenda-adicionar {
-  flex: 1;
-  align-content: start;
+/* O Adicionar tarefa, na janela aberta pelo ＋ */
+.janela.agenda-janela-adicionar {
+  padding: 22px 24px;
+  border-radius: 18px;
+  background: var(--cor-papel);
+  box-shadow: 0 16px 44px rgb(0 0 0 / 0.25);
+  color: var(--cor-texto);
+}
+
+.agenda-adicionar {
+  display: grid;
+  gap: 12px;
+}
+
+.agenda-adicionar h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+/* O ＋ da barra: o mesmo botão redondo do filtro, na cor do tema */
+.agenda-mais {
+  border-color: var(--tema);
+  background: var(--tema);
+  color: var(--tema-texto, #fff);
+}
+
+.agenda-mais:hover {
+  background: color-mix(in srgb, var(--tema) 85%, var(--cor-texto));
+}
+
+.agenda-filtro-botao.agenda-mais svg {
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
 /* Gráfico de entregas do semestre: embaixo, na largura toda */
