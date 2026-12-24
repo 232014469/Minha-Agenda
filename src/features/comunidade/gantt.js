@@ -255,3 +255,51 @@ export function setasDoGantt(tarefas) {
       })),
   )
 }
+
+/**
+ * O mês em semanas (de segunda a domingo) para a vista de calendário do
+ * Gantt. `tarefas`: [{ cartao, de, ate, marco }] com datas. Cada semana traz
+ * os 7 dias e as faixas das tarefas que passam por ela, cada uma numa linha
+ * (`linha`) que não se sobrepõe às outras: `coluna` (0 a 6) e `largura` em
+ * dias, e se a tarefa começa/termina dentro da semana.
+ */
+export function semanasDoMes(ano, mes, tarefas) {
+  const primeiro = new Date(ano, mes, 1)
+  const inicio = somarDias(primeiro, -((primeiro.getDay() + 6) % 7))
+  const ultimo = new Date(ano, mes + 1, 0)
+  const semanas = []
+
+  for (let comeco = inicio; comeco <= ultimo; comeco = somarDias(comeco, 7)) {
+    const fim = somarDias(comeco, 6)
+    const dias = Array.from({ length: 7 }, (_, indice) =>
+      somarDias(comeco, indice),
+    )
+    const linhas = []
+    const faixas = tarefas
+      .filter((tarefa) => tarefa.de <= fim && tarefa.ate >= comeco)
+      .sort((a, b) => a.de - b.de || b.ate - a.ate)
+      .map((tarefa) => {
+        const de = tarefa.de < comeco ? comeco : tarefa.de
+        const ate = tarefa.ate > fim ? fim : tarefa.ate
+        const coluna = diasEntre(comeco, de)
+        const largura = diasEntre(de, ate) + 1
+        let linha = linhas.findIndex((ocupada) => ocupada < coluna)
+
+        if (linha === -1) linha = linhas.length
+        linhas[linha] = coluna + largura - 1
+
+        return {
+          tarefa,
+          coluna,
+          largura,
+          linha,
+          comeca: tarefa.de >= comeco,
+          termina: tarefa.ate <= fim,
+        }
+      })
+
+    semanas.push({ dias, faixas, linhas: linhas.length })
+  }
+
+  return semanas
+}

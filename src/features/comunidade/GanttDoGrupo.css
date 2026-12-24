@@ -1404,3 +1404,192 @@ button.gantt-nome-texto:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* O Gantt em calendário: o mês em semanas, as tarefas em faixas */
+.gantt-cal {
+  display: grid;
+  gap: 6px;
+}
+
+.gantt-cal-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 4px;
+}
+
+.gantt-cal-navegacao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.gantt-cal-navegacao h3 {
+  min-width: 9.5em;
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.gantt-cal-navegacao h3 span {
+  color: var(--cor-texto-suave);
+}
+
+.gantt-cal-navegacao button {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gantt-cal-navegacao button:hover {
+  background: var(--cor-hover);
+}
+
+.gantt-cal-hoje {
+  font-size: 0.75rem;
+}
+
+.gantt-cal-dias-da-semana,
+.gantt-cal-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.gantt-cal-dias-da-semana span {
+  padding: 0 8px;
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Cada semana: a linha dos números e uma linha por faixa (no mínimo duas,
+   para a semana não ficar achatada) */
+.gantt-cal-semana {
+  grid-template-rows: 28px repeat(var(--linhas), 24px) 6px;
+  row-gap: 3px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.gantt-cal-dia {
+  grid-row: 1 / -1;
+  padding: 4px 8px;
+  border-left: 1px solid var(--cor-borda);
+}
+
+.gantt-cal-dia:first-child {
+  border-left: 0;
+}
+
+.gantt-cal-dia.fds {
+  background: color-mix(in srgb, var(--cor-texto) 3%, transparent);
+}
+
+.gantt-cal-dia.fora .gantt-cal-numero {
+  opacity: 0.4;
+}
+
+.gantt-cal-numero {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-family: var(--fonte-titulo);
+  font-size: 0.8rem;
+}
+
+.gantt-cal-dia.hoje .gantt-cal-numero {
+  background: var(--tema);
+  color: var(--tema-texto, #fff);
+  font-weight: 700;
+}
+
+/* A faixa da tarefa: na cor de quem faz; cantos redondos só onde ela
+   começa e termina (se passa para a outra semana, fica reta na ponta) */
+.gantt-cal-faixa {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0 2px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 0;
+  border-left: 3px solid var(--painel-forte, var(--cor-borda-forte));
+  background: var(--painel-fundo, var(--cor-apagada));
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gantt-cal-faixa:not(.comeca) {
+  margin-left: 0;
+  border-left: 0;
+}
+
+.gantt-cal-faixa:not(.termina) {
+  margin-right: 0;
+}
+
+.gantt-cal-faixa.comeca {
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+
+.gantt-cal-faixa.termina {
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+.gantt-cal-faixa.sem-cor {
+  border-left-style: dashed;
+}
+
+.gantt-cal-faixa.feita {
+  opacity: 0.55;
+}
+
+.gantt-cal-faixa.feita .gantt-cal-faixa-nome {
+  text-decoration: line-through;
+}
+
+.gantt-cal-faixa:hover,
+.gantt-cal-faixa:focus-visible {
+  outline: 2px solid var(--painel-forte, var(--tema));
+  outline-offset: 1px;
+}
+
+.gantt-cal-faixa-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 760px) {
+  .gantt-cal-dia {
+    padding: 2px 4px;
+  }
+
+  .gantt-cal-faixa {
+    padding: 0 4px;
+    font-size: 0.62rem;
+  }
+}

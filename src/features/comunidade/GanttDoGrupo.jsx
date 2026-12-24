@@ -7,6 +7,7 @@ import {
   dependentesDe,
   diaDe,
   ligarDependencia,
+  semanasDoMes,
   montarGantt,
   proximaSprint,
   setasDoGantt,
@@ -773,33 +774,89 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     ]
   }
 
-  const trocaDeVista = (
-    <div className="gantt-vistas" role="tablist" aria-label="Gantt">
-      {[
-        ['cronograma', 'Cronograma'],
-        ['relatorio', 'Relatório'],
-      ].map(([id, nome]) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={vista === id}
-          onClick={() => setVista(id)}
-        >
-          {nome}
-        </button>
-      ))}
-    </div>
-  )
+  // A janelinha de uma tarefa ou sprint (a mesma no cronograma e no
+  // calendário)
+  const janelaAberta = janela && (
+    <JanelaNaPagina
+      origem={janela.origem}
+      largura={janela.tipo.endsWith('sprint') ? 380 : 460}
+      rotulo={janela.tipo.endsWith('sprint') ? 'Sprint' : 'Tarefa'}
+      className="comu-janela"
+      aoFechar={() => setJanela(null)}
+    >
+      {(fechar) =>
+        janela.tipo.startsWith('ver-') ? (
+          <VerNoGantt
+            tipo={janela.tipo}
+            item={janela.item}
+            membroDe={membroDe}
+            todas={todas}
+            aoFechar={() => fechar()}
+          />
+        ) : janela.tipo === 'sprint' ? (
+          <EditarSprint
+            sprint={janela.item}
+            aoCancelar={() => fechar()}
+            aoSalvar={(sprint) =>
+              fechar(() =>
+                mudar((atual) =>
+                  guardarItem(atual, 'sprints', {
+                    ...sprint,
+                    id: sprint.id ?? novoId(),
+                  }),
+                ),
+              )
+            }
+            aoApagar={
+              janela.item.id
+                ? () =>
+                    fechar(() =>
+                      mudar((atual) =>
+                        apagarItem(atual, 'sprints', janela.item.id),
+                      ),
+                    )
+                : null
+            }
+          />
+        ) : (
+          <TarefaDoGantt
+            cartao={janela.item}
+            membros={membros}
+            principais={principaisPossiveis(janela.item, todas)}
+            cartoes={todas}
+            sprints={sprints}
+            outras={todas.filter(
+              (outra) =>
+                outra.id !== janela.item.id &&
+                (!janela.item.id ||
+                  !dependentesDe(janela.item.id, todas).has(outra.id)),
+            )}
+            aoCancelar={() => fechar()}
+            aoSalvar={(dados) =>
+              fechar(() =>
+                mudar((atual) => {
+                  const depois = janela.item.id
+                    ? { ...janela.item, ...dados }
+                    : {
+                        id: novoId(),
+                        coluna: 'afazer',
+                        autor: eu,
+                        ...dados,
+                      }
 
-  if (vista === 'relatorio') {
-    return (
-      <div className="gantt-area">
-        {trocaDeVista}
-        <RelatorioDoGantt grupo={grupo} membros={membros} membroDe={membroDe} />
-      </div>
-    )
-  }
+                  return acompanharPrincipal(
+                    guardarItem(atual, 'cartoes', depois),
+                    janela.item,
+                    depois,
+                  )
+                }),
+              )
+            }
+          />
+        )
+      }
+    </JanelaNaPagina>
+  )
 
   // A pessoa escolhida no filtro (o nome aparece ao lado do ícone)
   const filtrado = membros.find((membro) => membro.id === filtro)
@@ -838,6 +895,56 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
       )}
     </div>
   )
+
+  const trocaDeVista = (
+    <div className="gantt-vistas" role="tablist" aria-label="Gantt">
+      {[
+        ['cronograma', 'Cronograma'],
+        ['calendario', 'Calendário'],
+        ['relatorio', 'Relatório'],
+      ].map(([id, nome]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={vista === id}
+          onClick={() => setVista(id)}
+        >
+          {nome}
+        </button>
+      ))}
+    </div>
+  )
+
+  // Para quem se acha melhor num calendário: o mês com as tarefas em faixas
+  if (vista === 'calendario') {
+    return (
+      <div className="gantt-area">
+        {trocaDeVista}
+        <CalendarioDoGantt
+          tarefas={gantt.tarefas.map((tarefa) => ({
+            ...tarefa,
+            de: somarDias(gantt.inicio, tarefa.de),
+            ate: somarDias(gantt.inicio, tarefa.ate),
+          }))}
+          membros={grupo.membros}
+          filtro={filtroPorPessoa}
+          semData={gantt.semData}
+          aoAbrir={(cartao) => abrir('tarefa', cartao)}
+        />
+        {janelaAberta}
+      </div>
+    )
+  }
+
+  if (vista === 'relatorio') {
+    return (
+      <div className="gantt-area">
+        {trocaDeVista}
+        <RelatorioDoGantt grupo={grupo} membros={membros} membroDe={membroDe} />
+      </div>
+    )
+  }
 
   const cronograma = (
     <div className={`gantt-area${telaCheia ? ' gantt-tela-cheia' : ''}`}>
@@ -1257,92 +1364,167 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           ` ${gantt.semData} ${gantt.semData === 1 ? 'tarefa sem prazo não aparece' : 'tarefas sem prazo não aparecem'}.`}
       </p>
 
-      {janela && (
-        <JanelaNaPagina
-          origem={janela.origem}
-          largura={janela.tipo.endsWith('sprint') ? 380 : 460}
-          rotulo={janela.tipo.endsWith('sprint') ? 'Sprint' : 'Tarefa'}
-          className="comu-janela"
-          aoFechar={() => setJanela(null)}
-        >
-          {(fechar) =>
-            janela.tipo.startsWith('ver-') ? (
-              <VerNoGantt
-                tipo={janela.tipo}
-                item={janela.item}
-                membroDe={membroDe}
-                todas={todas}
-                aoFechar={() => fechar()}
-              />
-            ) : janela.tipo === 'sprint' ? (
-              <EditarSprint
-                sprint={janela.item}
-                aoCancelar={() => fechar()}
-                aoSalvar={(sprint) =>
-                  fechar(() =>
-                    mudar((atual) =>
-                      guardarItem(atual, 'sprints', {
-                        ...sprint,
-                        id: sprint.id ?? novoId(),
-                      }),
-                    ),
-                  )
-                }
-                aoApagar={
-                  janela.item.id
-                    ? () =>
-                        fechar(() =>
-                          mudar((atual) =>
-                            apagarItem(atual, 'sprints', janela.item.id),
-                          ),
-                        )
-                    : null
-                }
-              />
-            ) : (
-              <TarefaDoGantt
-                cartao={janela.item}
-                membros={membros}
-                principais={principaisPossiveis(janela.item, todas)}
-                cartoes={todas}
-                sprints={sprints}
-                outras={todas.filter(
-                  (outra) =>
-                    outra.id !== janela.item.id &&
-                    (!janela.item.id ||
-                      !dependentesDe(janela.item.id, todas).has(outra.id)),
-                )}
-                aoCancelar={() => fechar()}
-                aoSalvar={(dados) =>
-                  fechar(() =>
-                    mudar((atual) => {
-                      const depois = janela.item.id
-                        ? { ...janela.item, ...dados }
-                        : {
-                            id: novoId(),
-                            coluna: 'afazer',
-                            autor: eu,
-                            ...dados,
-                          }
-
-                      return acompanharPrincipal(
-                        guardarItem(atual, 'cartoes', depois),
-                        janela.item,
-                        depois,
-                      )
-                    }),
-                  )
-                }
-              />
-            )
-          }
-        </JanelaNaPagina>
-      )}
+      {janelaAberta}
     </div>
   )
 
   // Na tela cheia, sai do layout da página (por cima de tudo, até do menu)
   return telaCheia ? createPortal(cronograma, document.body) : cronograma
+}
+
+const MESES_DO_CALENDARIO = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+]
+
+/**
+ * O Gantt em calendário (para quem se acha melhor assim): o mês em semanas,
+ * cada tarefa numa faixa do começo ao prazo, na cor de quem faz; ◆ é marco.
+ * Clicar numa faixa abre a tarefa, como no cronograma.
+ */
+function CalendarioDoGantt({ tarefas, membros, filtro, semData, aoAbrir }) {
+  const hoje = new Date()
+  const [mostrado, setMostrado] = useState({
+    ano: hoje.getFullYear(),
+    mes: hoje.getMonth(),
+  })
+  const semanas = semanasDoMes(mostrado.ano, mostrado.mes, tarefas)
+  const chaveDeHoje = textoDoDia(hoje)
+  const noMesDeHoje =
+    mostrado.ano === hoje.getFullYear() && mostrado.mes === hoje.getMonth()
+
+  function andar(passo) {
+    setMostrado(({ ano, mes }) => {
+      const data = new Date(ano, mes + passo, 1)
+
+      return { ano: data.getFullYear(), mes: data.getMonth() }
+    })
+  }
+
+  return (
+    <div className="gantt-cal">
+      <div className="gantt-cal-barra">
+        {filtro}
+        <div className="gantt-cal-navegacao">
+          {!noMesDeHoje && (
+            <button
+              type="button"
+              className="gantt-cal-hoje"
+              onClick={() =>
+                setMostrado({ ano: hoje.getFullYear(), mes: hoje.getMonth() })
+              }
+            >
+              Hoje
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Mês anterior"
+            onClick={() => andar(-1)}
+          >
+            ‹
+          </button>
+          <h3 aria-live="polite">
+            {MESES_DO_CALENDARIO[mostrado.mes]} <span>{mostrado.ano}</span>
+          </h3>
+          <button
+            type="button"
+            aria-label="Próximo mês"
+            onClick={() => andar(1)}
+          >
+            ›
+          </button>
+        </div>
+      </div>
+
+      <div className="gantt-cal-dias-da-semana" aria-hidden="true">
+        {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((nome) => (
+          <span key={nome}>{nome}</span>
+        ))}
+      </div>
+
+      {semanas.map((semana) => (
+        <div
+          key={textoDoDia(semana.dias[0])}
+          className="gantt-cal-semana"
+          style={{ '--linhas': Math.max(semana.linhas, 2) }}
+        >
+          {semana.dias.map((dia, indice) => {
+            const chave = textoDoDia(dia)
+            const classes = ['gantt-cal-dia']
+
+            if (dia.getMonth() !== mostrado.mes) classes.push('fora')
+            if (chave === chaveDeHoje) classes.push('hoje')
+            if ([0, 6].includes(dia.getDay())) classes.push('fds')
+
+            return (
+              <div
+                key={chave}
+                className={classes.join(' ')}
+                style={{ gridColumn: indice + 1 }}
+              >
+                <span className="gantt-cal-numero">{dia.getDate()}</span>
+              </div>
+            )
+          })}
+          {semana.faixas.map(
+            ({ tarefa, coluna, largura, linha, comeca, termina }) => {
+              const { cartao } = tarefa
+              const quem = quemFaz(cartao, membros)
+              const cor = quem.membros[0]?.cor
+              const datas = tarefa.marco
+                ? curta(textoDoDia(tarefa.ate))
+                : `${curta(textoDoDia(tarefa.de))} a ${curta(textoDoDia(tarefa.ate))}`
+
+              return (
+                <button
+                  key={`${cartao.id}-${coluna}`}
+                  type="button"
+                  className={`gantt-cal-faixa${cor ? ` materia-cor-${cor}` : ' sem-cor'}${
+                    comeca ? ' comeca' : ''
+                  }${termina ? ' termina' : ''}${
+                    cartao.coluna === 'feito' ? ' feita' : ''
+                  }${tarefa.marco ? ' marco' : ''}`}
+                  style={{
+                    gridRow: linha + 2,
+                    gridColumn: `${coluna + 1} / span ${largura}`,
+                  }}
+                  title={`${cartao.titulo} · ${datas}${
+                    quem.membros.length
+                      ? ` · ${quem.membros.map((membro) => membro.nome).join(', ')}`
+                      : ''
+                  }`}
+                  onClick={(evento) => aoAbrir(cartao)(evento)}
+                >
+                  {tarefa.marco && <span aria-hidden="true">◆ </span>}
+                  {/* O nome vai onde a faixa começa (ou no começo da semana) */}
+                  <span className="gantt-cal-faixa-nome">{cartao.titulo}</span>
+                </button>
+              )
+            },
+          )}
+        </div>
+      ))}
+
+      <p className="comu-nota">
+        Cada faixa vai do começo da tarefa até o prazo, na cor de quem faz (◆ =
+        só a data de entrega). Clique numa faixa para ver ou mudar a tarefa;
+        para mudar as datas arrastando, use o Cronograma.
+        {semData > 0 &&
+          ` ${semData} ${semData === 1 ? 'tarefa sem prazo não aparece' : 'tarefas sem prazo não aparecem'}.`}
+      </p>
+    </div>
+  )
 }
 
 /** Criar ou mudar uma sprint: nome, começo e fim (do tamanho que quiser). */

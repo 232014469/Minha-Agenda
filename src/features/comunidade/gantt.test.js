@@ -3,6 +3,7 @@ import {
   antecessoresDe,
   dependentesDe,
   ligarDependencia,
+  semanasDoMes,
   montarGantt,
   proximaSprint,
   setasDoGantt,
@@ -150,5 +151,49 @@ describe('ligar dependências pelo Gantt', () => {
     // c depende de a (por b): a não pode depender de c
     expect(ligarDependencia(cartoes, 'c', 'a').resultado).toBe('ciclo')
     expect(ligarDependencia(cartoes, 'a', 'a').resultado).toBe('mesma')
+  })
+})
+
+describe('o Gantt em calendário', () => {
+  const tarefa = (id, de, ate) => ({
+    cartao: { id },
+    de: new Date(2026, 11, de),
+    ate: new Date(2026, 11, ate),
+  })
+
+  it('divide o mês em semanas e cada tarefa em faixas sem se encostar', () => {
+    // Dezembro de 2026 começa numa terça: a 1ª semana vem de 30/11
+    const semanas = semanasDoMes(2026, 11, [
+      tarefa('a', 3, 9),
+      tarefa('b', 4, 5),
+      tarefa('c', 7, 7),
+    ])
+
+    expect(semanas).toHaveLength(5)
+    expect(semanas[0].dias[0]).toEqual(new Date(2026, 10, 30))
+
+    const primeira = semanas[0].faixas
+
+    // a: de quinta (3) a domingo (6), segue na semana seguinte
+    expect(primeira[0]).toMatchObject({
+      coluna: 3,
+      largura: 4,
+      linha: 0,
+      comeca: true,
+      termina: false,
+    })
+    // b fica na linha de baixo (a ocupa os mesmos dias)
+    expect(primeira[1]).toMatchObject({ coluna: 4, largura: 2, linha: 1 })
+
+    const segunda = semanas[1].faixas
+
+    expect(segunda[0]).toMatchObject({
+      coluna: 0,
+      largura: 3,
+      comeca: false,
+      termina: true,
+    })
+    // c (7/12) cabe na linha 1, livre nessa semana
+    expect(segunda[1]).toMatchObject({ coluna: 0, largura: 1, linha: 1 })
   })
 })
