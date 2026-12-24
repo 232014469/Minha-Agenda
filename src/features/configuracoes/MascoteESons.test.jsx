@@ -62,3 +62,26 @@ describe('Mascote e sons', () => {
     expect(screen.getAllByRole('switch')).toHaveLength(1)
   })
 })
+
+describe('no tema Sóbrio', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.tema
+  })
+
+  it('não oferece o gatinho nem os bordões', () => {
+    document.documentElement.dataset.tema = 'sobrio'
+    render(<MascoteESons />)
+
+    expect(
+      screen.queryByRole('radio', { name: /Gatinho/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('switch', { name: /Bordões/ }),
+    ).not.toBeInTheDocument()
+    // Quem tinha o gatinho vê o lembrete marcado no lugar
+    expect(screen.getByRole('radio', { name: /Lembrete/ })).toBeChecked()
+    expect(
+      screen.getByText(/No tema Sóbrio não há gatinho/),
+    ).toBeInTheDocument()
+  })
+})

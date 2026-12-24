@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  EVENTO_TEMA_APLICADO,
   lerPreferencias,
   mudarPreferencia,
+  preferenciasNaTela,
   recarregarPreferencias,
+  tocaBordoes,
   trocarModo,
 } from './preferencias'
 
@@ -158,5 +161,42 @@ describe('preferências do aparelho', () => {
 
     trocarModo('entregas')
     expect(lerPreferencias().cantinho).toBe('lembrete')
+  })
+})
+
+describe('no tema Sóbrio (o de entrada)', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.tema
+    window.dispatchEvent(new Event(EVENTO_TEMA_APLICADO))
+  })
+
+  it('não tem gatinho nem bordões, mas a escolha guardada volta depois', () => {
+    mudarPreferencia('cantinho', 'gatinho')
+    mudarPreferencia('bordoes', true)
+    mudarPreferencia('objetivo', 'entregas')
+
+    document.documentElement.dataset.tema = 'sobrio'
+    expect(preferenciasNaTela()).toMatchObject({
+      cantinho: 'lembrete',
+      bordoes: false,
+    })
+    // No modo estudo, o cantinho no lugar do gatinho é o relógio
+    mudarPreferencia('objetivo', 'estudo')
+    expect(preferenciasNaTela().cantinho).toBe('relogio')
+    expect(tocaBordoes(preferenciasNaTela())).toBe(false)
+
+    document.documentElement.dataset.tema = 'verde'
+    expect(preferenciasNaTela()).toMatchObject({
+      cantinho: 'gatinho',
+      bordoes: true,
+    })
+    expect(lerPreferencias().cantinho).toBe('gatinho')
+  })
+
+  it('os outros cantinhos ficam como estão', () => {
+    mudarPreferencia('cantinho', 'hoje')
+    document.documentElement.dataset.tema = 'sobrio'
+
+    expect(preferenciasNaTela().cantinho).toBe('hoje')
   })
 })

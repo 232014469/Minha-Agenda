@@ -209,6 +209,54 @@ function assinar(ouvinte) {
   return () => ouvintes.delete(ouvinte)
 }
 
+/** Se o tema da página é o Sóbrio (o de entrada). */
+function temaSobrio() {
+  return (
+    typeof document !== 'undefined' &&
+    document.documentElement.dataset.tema === 'sobrio'
+  )
+}
+
+/**
+ * As preferências como valem na tela. No tema Sóbrio (o de entrada) não há
+ * gatinho nem bordões: quem tinha o gatinho vê o lembrete (ou o relógio de
+ * estudo, no modo estudo) e os bordões ficam quietos. A escolha guardada
+ * não muda, e volta ao trocar de tema.
+ */
+let valendo = { de: null, sobrio: false, preferencias: null }
+
+export function preferenciasNaTela() {
+  const sobrio = temaSobrio()
+
+  if (valendo.de !== atuais || valendo.sobrio !== sobrio) {
+    valendo = {
+      de: atuais,
+      sobrio,
+      preferencias: sobrio
+        ? {
+            ...atuais,
+            bordoes: false,
+            cantinho:
+              atuais.cantinho === 'gatinho'
+                ? atuais.objetivo === 'estudo'
+                  ? 'relogio'
+                  : 'lembrete'
+                : atuais.cantinho,
+          }
+        : atuais,
+    }
+  }
+
+  return valendo.preferencias
+}
+
+/** O tema trocou (ver config/tema.js): a tela relê as preferências. */
+export const EVENTO_TEMA_APLICADO = 'my-study:tema-aplicado'
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(EVENTO_TEMA_APLICADO, avisar)
+}
+
 export function usePreferencias() {
-  return useSyncExternalStore(assinar, lerPreferencias)
+  return useSyncExternalStore(assinar, preferenciasNaTela)
 }

@@ -1,5 +1,6 @@
 import { EVENTO_EXTRAS_RECEBIDOS, marcarExtra } from '../sync/extras'
 import { jaUsavaOApp } from '../shared/primeiraVez'
+import { EVENTO_TEMA_APLICADO } from '../shared/preferencias'
 import { APP } from './app'
 
 /** Temas do app: a cor do menu ativo, das abas, das barras e das manchas. */
@@ -42,6 +43,8 @@ export function aplicarTema(id) {
 
   document.documentElement.dataset.tema = tema
   pintarBarra()
+  // No Sóbrio não há gatinho nem bordões (ver preferenciasNaTela)
+  window.dispatchEvent(new Event(EVENTO_TEMA_APLICADO))
 
   try {
     const anterior = localStorage.getItem(CHAVE)

@@ -39,6 +39,11 @@ function Interruptor({ id, nome, dica, ligado, desligado, aoMudar }) {
 export default function MascoteESons() {
   const { mascote, sons, bordoes, cantinho } = usePreferencias()
   const gatinho = cantinho === 'gatinho'
+  // No tema Sóbrio (o de entrada) não há gatinho nem bordões
+  const sobrio = document.documentElement.dataset.tema === 'sobrio'
+  const opcoes = sobrio
+    ? OPCOES_DO_CANTINHO.filter((opcao) => opcao.id !== 'gatinho')
+    : OPCOES_DO_CANTINHO
 
   return (
     <section
@@ -48,7 +53,7 @@ export default function MascoteESons() {
       <h2 id="config-mascote-titulo">No alto do menu</h2>
       <fieldset className="config-cantinho">
         <legend className="so-leitor">No alto do menu</legend>
-        {OPCOES_DO_CANTINHO.map((opcao) => (
+        {opcoes.map((opcao) => (
           <label key={opcao.id} className="config-cantinho-opcao">
             <input
               type="radio"
@@ -89,25 +94,32 @@ export default function MascoteESons() {
         </fieldset>
       )}
 
-      <div className="config-linhas">
-        {gatinho && (
+      {sobrio ? (
+        <p className="config-dica">
+          No tema Sóbrio não há gatinho nem bordões. Escolha outro tema para
+          ligar.
+        </p>
+      ) : (
+        <div className="config-linhas">
+          {gatinho && (
+            <Interruptor
+              id="config-miados"
+              nome="Miados"
+              dica="ao clicar no gatinho"
+              ligado={sons}
+              aoMudar={(ligado) => mudarPreferencia('sons', ligado)}
+            />
+          )}
           <Interruptor
-            id="config-miados"
-            nome="Miados"
-            dica="ao clicar no gatinho"
-            ligado={sons}
-            aoMudar={(ligado) => mudarPreferencia('sons', ligado)}
+            id="config-bordoes"
+            nome="Bordões da Wanessa Wolf"
+            dica="ao concluir, ao anotar falta e em atraso"
+            ligado={bordoes}
+            desligado={gatinho && !sons}
+            aoMudar={(ligado) => mudarPreferencia('bordoes', ligado)}
           />
-        )}
-        <Interruptor
-          id="config-bordoes"
-          nome="Bordões da Wanessa Wolf"
-          dica="ao concluir, ao anotar falta e em atraso"
-          ligado={bordoes}
-          desligado={gatinho && !sons}
-          aoMudar={(ligado) => mudarPreferencia('bordoes', ligado)}
-        />
-      </div>
+        </div>
+      )}
     </section>
   )
 }
