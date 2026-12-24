@@ -635,25 +635,54 @@
 }
 
 /* Botão no Dashboard */
+/* Botão no Dashboard: só o ✨, redondinho; no fim do mês ganha o nome
+   ("Retrospectiva de dezembro disponível") */
 .inicio-retro {
-  margin-left: 8px;
-  padding: 2px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
   border: 1px solid var(--cor-borda-forte);
   border-radius: 999px;
-  background: linear-gradient(
-    100deg,
-    var(--cor-lilas-claro),
-    var(--cor-amarelo-claro)
-  );
+  background: transparent;
   color: var(--cor-texto);
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.15s;
 }
 
-.inicio-retro:hover {
-  border-color: var(--cor-texto);
+.inicio-retro:hover,
+.inicio-retro[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--cor-texto) 6%, transparent);
+}
+
+.inicio-retro.com-nome {
+  padding: 0 12px 0 10px;
+  border-color: transparent;
+  background: linear-gradient(
+    100deg,
+    var(--cor-lilas-claro),
+    var(--cor-amarelo-claro)
+  );
+  animation: retro-chega 0.5s ease-out;
+}
+
+@keyframes retro-chega {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inicio-retro.com-nome {
+    animation: none;
+  }
 }
 
 @keyframes retro-aparece {

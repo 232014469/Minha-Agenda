@@ -304,3 +304,28 @@ export function mesesDoSemestre(tarefas, agora = new Date()) {
 
   return meses
 }
+
+/**
+ * O mês cuja retrospectiva está "chegando": nos 3 últimos dias do mês, o
+ * próprio mês; nos 5 primeiros do mês seguinte, o que acabou. Fora disso,
+ * null (o botão fica só no ✨). Só vale para um mês da lista `meses`.
+ */
+export function mesEmDestaque(meses, agora = new Date()) {
+  const ultimoDia = new Date(agora.getFullYear(), agora.getMonth() + 1, 0)
+  const dia = agora.getDate()
+  let alvo = null
+
+  if (dia > ultimoDia.getDate() - 3) {
+    alvo = { ano: agora.getFullYear(), mes: agora.getMonth() }
+  } else if (dia <= 5) {
+    const anterior = new Date(agora.getFullYear(), agora.getMonth() - 1, 1)
+
+    alvo = { ano: anterior.getFullYear(), mes: anterior.getMonth() }
+  }
+
+  return (
+    (alvo &&
+      meses.find((mes) => mes.ano === alvo.ano && mes.mes === alvo.mes)) ??
+    null
+  )
+}

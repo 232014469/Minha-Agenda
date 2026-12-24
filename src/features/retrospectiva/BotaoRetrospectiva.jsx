@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { nomeDoSemestre } from '../../dados/armazenamento'
 import Retrospectiva from './Retrospectiva'
 import {
+  mesEmDestaque,
   mesesDoSemestre,
   nomeDoMes,
   semestreFinalizado,
@@ -23,6 +24,14 @@ export default function BotaoRetrospectiva({ materias, tarefas, semestre }) {
     semestreFinalizado(tarefas, agora) ||
     (materias.length > 0 && materias.every((materia) => materia.finalizada))
   const meses = mesesDoSemestre(tarefas, agora)
+  // No fim do mês (e nos primeiros dias do seguinte) o botão ganha nome e
+  // abre direto a do mês; no resto do tempo é só o ✨
+  const destaque = finalizado ? null : mesEmDestaque(meses, agora)
+  const rotulo = finalizado
+    ? 'Retrospectiva do semestre disponível'
+    : destaque
+      ? `Retrospectiva de ${nomeDoMes(destaque).split(' de ')[0].toLowerCase()} disponível`
+      : null
 
   // Clicar fora (ou Esc) fecha a listinha
   useEffect(() => {
@@ -69,16 +78,19 @@ export default function BotaoRetrospectiva({ materias, tarefas, semestre }) {
     <span className="retro-escolha" ref={caixa}>
       <button
         type="button"
-        className="inicio-retro"
-        aria-haspopup={finalizado || !meses.length ? undefined : 'menu'}
-        aria-expanded={finalizado || !meses.length ? undefined : escolhendo}
+        className={`inicio-retro${rotulo ? ' com-nome' : ''}`}
+        aria-label={rotulo ? undefined : 'Retrospectiva'}
+        title={rotulo ? undefined : 'Retrospectiva do mês'}
+        aria-haspopup={rotulo || !meses.length ? undefined : 'menu'}
+        aria-expanded={rotulo || !meses.length ? undefined : escolhendo}
         onClick={() => {
           if (finalizado || !meses.length) abrirSemestre()
+          else if (destaque) abrirMes(destaque)
           else setEscolhendo((aberto) => !aberto)
         }}
       >
-        <span aria-hidden="true">✨</span>{' '}
-        {finalizado ? 'Retrospectiva do semestre' : 'Retrospectiva'}
+        <span aria-hidden="true">✨</span>
+        {rotulo && <span>{rotulo}</span>}
       </button>
 
       {escolhendo && (

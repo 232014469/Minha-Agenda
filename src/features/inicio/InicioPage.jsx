@@ -304,12 +304,15 @@ export default function InicioPage() {
         <span className="inicio-data">{dataPorExtenso(agora)}</span>
         <span aria-hidden="true"> · </span>
         <span>Semestre {nomeDoSemestre(semestre)}</span>
+        {/* Numa linha só: a data, o semestre, as entregas da semana e, no
+            fim, a Retrospectiva */}
+        <span aria-hidden="true"> · </span>
+        <span className="inicio-resumo-dia">{resumoDoDia(tarefas, agora)}</span>
         <BotaoRetrospectiva
           materias={materias}
           tarefas={tarefas}
           semestre={semestre}
         />
-        <span className="inicio-resumo-dia">{resumoDoDia(tarefas, agora)}</span>
       </p>
       <div className="inicio-grade">
         <div className="inicio-principal">

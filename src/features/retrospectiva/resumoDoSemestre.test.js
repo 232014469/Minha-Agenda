@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   calcularRetrospectiva,
   escolherPerfil,
+  mesEmDestaque,
   mesesDoSemestre,
   nomeDoMes,
   semestreFinalizado,
@@ -130,5 +131,20 @@ describe('retrospectiva do semestre', () => {
     expect(semestreFinalizado(tarefas, new Date(2026, 11, 1, 12))).toBe(false)
     expect(semestreFinalizado(tarefas, new Date(2026, 11, 2))).toBe(true)
     expect(semestreFinalizado([], new Date(2027, 0, 1))).toBe(false)
+  })
+})
+
+describe('o mês em destaque no botão da Retrospectiva', () => {
+  const meses = [
+    { ano: 2026, mes: 11, atual: true },
+    { ano: 2026, mes: 10, atual: false },
+  ]
+
+  it('nos últimos dias do mês, ele mesmo; nos primeiros, o que acabou', () => {
+    expect(mesEmDestaque(meses, new Date(2026, 11, 29))).toEqual(meses[0])
+    expect(mesEmDestaque(meses, new Date(2026, 11, 3))).toEqual(meses[1])
+    expect(mesEmDestaque(meses, new Date(2026, 11, 15))).toBeNull()
+    // Mês fora da lista do semestre: nada
+    expect(mesEmDestaque(meses, new Date(2026, 10, 2))).toBeNull()
   })
 })

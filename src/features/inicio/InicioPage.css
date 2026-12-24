@@ -884,6 +884,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 0;
+  /* Cabe a linha toda (data, semestre, entregas e a Retrospectiva) */
+  max-width: none;
 }
 
 .inicio-subtitulo > span[aria-hidden='true'] {
@@ -894,14 +896,14 @@
   text-transform: uppercase;
 }
 
+/* As entregas da semana: texto, como a data, só em negrito */
 .inicio-resumo-dia {
-  margin-left: 12px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--cor-lilas-claro);
   color: var(--cor-texto);
-  font-size: 0.75rem;
   font-weight: 700;
+}
+
+.inicio-subtitulo .retro-escolha {
+  margin-left: 14px;
 }
 
 /* Modo escuro: as etiquetas coloridas ficam em tons claros para dar leitura */
