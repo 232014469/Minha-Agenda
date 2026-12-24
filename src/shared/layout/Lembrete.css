@@ -218,103 +218,50 @@
 }
 
 .lembrete.saindo {
+  /* Só transform, opacidade e cantos: o Safari anima isso liso (recortar
+     com clip-path a cada quadro deixava um quadro do tamanho do papel
+     aparecendo no fundo) */
+  will-change: transform, border-radius;
   animation: lembrete-amassa 0.76s linear forwards;
 }
 
 @keyframes lembrete-amassa {
   0% {
-    clip-path: polygon(
-      0 0,
-      33% 0,
-      66% 0,
-      100% 0,
-      100% 33%,
-      100% 66%,
-      100% 100%,
-      66% 100%,
-      33% 100%,
-      0 100%,
-      0 66%,
-      0 33%
-    );
+    border-radius: 4px 4px 14px 4px;
+    box-shadow:
+      0 6px 14px rgb(var(--sombra) / 0.16),
+      0 1px 2px rgb(var(--sombra) / 0.12);
     transform: none;
     animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
 
+  /* Amassando: o contorno entorta e vira um bolo irregular */
   16% {
-    clip-path: polygon(
-      6% 10%,
-      30% 4%,
-      70% 12%,
-      94% 2%,
-      88% 36%,
-      98% 70%,
-      90% 96%,
-      62% 86%,
-      30% 98%,
-      4% 90%,
-      12% 60%,
-      2% 30%
-    );
+    border-radius: 28% 40% 34% 46% / 38% 30% 44% 32%;
+    box-shadow: 0 2px 4px rgb(var(--sombra) / 0.12);
     transform: translateY(0) rotate(-6deg) scale(0.82, 0.74) skew(-5deg, 3deg);
     animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
   }
 
   /* Já bolinha: sobe um pouco (desacelerando)… */
   34% {
-    clip-path: polygon(
-      24% 20%,
-      46% 10%,
-      62% 18%,
-      82% 24%,
-      88% 46%,
-      84% 66%,
-      72% 86%,
-      52% 90%,
-      32% 84%,
-      16% 70%,
-      10% 48%,
-      14% 30%
-    );
+    border-radius: 46% 54% 50% 48% / 52% 46% 54% 48%;
+    box-shadow: none;
     transform: translateY(0) rotate(40deg) scale(0.3);
     animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
   }
 
   58% {
-    clip-path: polygon(
-      24% 20%,
-      46% 10%,
-      62% 18%,
-      82% 24%,
-      88% 46%,
-      84% 66%,
-      72% 86%,
-      52% 90%,
-      32% 84%,
-      16% 70%,
-      10% 48%,
-      14% 30%
-    );
+    border-radius: 50% 46% 52% 48% / 46% 54% 48% 52%;
+    box-shadow: none;
     transform: translateY(-38px) rotate(150deg) scale(0.26);
     animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
   }
 
   /* …e cai acelerando até a boca da lixeira */
   86% {
-    clip-path: polygon(
-      24% 20%,
-      46% 10%,
-      62% 18%,
-      82% 24%,
-      88% 46%,
-      84% 66%,
-      72% 86%,
-      52% 90%,
-      32% 84%,
-      16% 70%,
-      10% 48%,
-      14% 30%
-    );
+    border-radius: 48% 52% 46% 54% / 54% 48% 52% 46%;
+    box-shadow: none;
     opacity: 1;
     transform: translateY(calc(var(--ate-y) - 16px)) rotate(270deg) scale(0.2);
     animation-timing-function: ease-in;
@@ -323,20 +270,8 @@
   /* Entra e some lá dentro */
   94%,
   100% {
-    clip-path: polygon(
-      24% 20%,
-      46% 10%,
-      62% 18%,
-      82% 24%,
-      88% 46%,
-      84% 66%,
-      72% 86%,
-      52% 90%,
-      32% 84%,
-      16% 70%,
-      10% 48%,
-      14% 30%
-    );
+    border-radius: 50%;
+    box-shadow: none;
     opacity: 0;
     transform: translateY(calc(var(--ate-y) - 2px)) rotate(300deg) scale(0.14);
   }
