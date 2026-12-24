@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
 import MenuDeOpcoes from '../../shared/components/MenuDeOpcoes'
@@ -66,10 +66,13 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   const [filtro, setFiltro] = useState(null)
   const [fechados, setFechados] = useState(() => new Set())
   const [janela, setJanela] = useState(null)
-  // Ligando uma dependência pela seta da barra: `de` é a tarefa que vem
-  // antes; a linha tracejada vai do fim dela até o mouse (`linha`)
+  // Ligando uma dependência arrastando a bolinha da ponta de uma barra: da
+  // ponta direita sai o que vem depois, da esquerda o que vem antes. A linha
+  // tracejada vai da ponta até o mouse (`linha`); `sobre` é a barra embaixo
   const [ligando, setLigando] = useState(null)
   const [avisoDaLigacao, setAvisoDaLigacao] = useState('')
+  // A janelinha das dependências de uma tarefa (clique na bolinha)
+  const [dependencias, setDependencias] = useState(null)
   // Arrastando uma barra: pelo começo, pelo fim ou inteira (pelo meio)
   const [arrasto, setArrasto] = useState(null)
   // No celular o cronograma é só para ver: mudar, só pelo computador
@@ -351,56 +354,67 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     return () => document.removeEventListener('keydown', tecla)
   }, [telaCheia])
 
-  // Esc desiste de ligar (antes de sair da tela cheia)
+  // A janelinha das dependências fecha com Esc ou clicando fora dela
   useEffect(() => {
-    if (!ligando) return undefined
+    if (!dependencias) return undefined
 
     function tecla(evento) {
       if (evento.key !== 'Escape') return
       evento.stopImmediatePropagation()
-      setLigando(null)
+      setDependencias(null)
+    }
+
+    function fora(evento) {
+      if (!evento.target.closest('.gantt-deps, .gantt-ponta')) {
+        setDependencias(null)
+      }
     }
 
     document.addEventListener('keydown', tecla, true)
+    document.addEventListener('pointerdown', fora, true)
 
-    return () => document.removeEventListener('keydown', tecla, true)
-  }, [ligando])
+    return () => {
+      document.removeEventListener('keydown', tecla, true)
+      document.removeEventListener('pointerdown', fora, true)
+    }
+  }, [dependencias])
 
   // O aviso do que foi ligado some sozinho depois de uns segundos
   useEffect(() => {
-    if (!avisoDaLigacao || ligando) return undefined
+    if (!avisoDaLigacao) return undefined
 
     const relogio = setTimeout(() => setAvisoDaLigacao(''), 5000)
 
     return () => clearTimeout(relogio)
-  }, [avisoDaLigacao, ligando])
+  }, [avisoDaLigacao])
 
-  // Termina a ligação na tarefa clicada: ela passa a depender da de origem
-  // (ou deixa de depender, se já dependia)
-  function conectar(alvo) {
-    const de = ligando.de
+  const tituloDe = (id) =>
+    vivos(grupo.cartoes).find((outro) => outro.id === id)?.titulo ?? ''
+
+  // `depois` passa a depender de `antes` (se já dependia, desfaz, a não ser
+  // com `desfazer: false`)
+  function ligar(antes, depois, { desfazer = true } = {}) {
     const { resultado, depende } = ligarDependencia(
       vivos(grupo.cartoes),
-      de,
-      alvo.id,
+      antes,
+      depois,
     )
-    const nomeDe = vivos(grupo.cartoes).find((outro) => outro.id === de)?.titulo
 
-    setLigando(null)
     if (resultado === 'mesma') return
+    if (resultado === 'desligada' && !desfazer) return
     if (resultado === 'ciclo') {
       setAvisoDaLigacao(
-        `“${alvo.titulo}” já vem antes de “${nomeDe}”: as duas ficariam esperando uma pela outra.`,
+        `“${tituloDe(depois)}” já vem antes de “${tituloDe(antes)}”: as duas ficariam esperando uma pela outra.`,
       )
       return
     }
     setAvisoDaLigacao(
       resultado === 'ligada'
-        ? `“${alvo.titulo}” agora depende de “${nomeDe}”.`
-        : `“${alvo.titulo}” não depende mais de “${nomeDe}”.`,
+        ? `“${tituloDe(depois)}” agora depende de “${tituloDe(antes)}”.`
+        : `“${tituloDe(depois)}” não depende mais de “${tituloDe(antes)}”.`,
     )
     mudar((atual) => {
-      const cartao = atual.cartoes.find((outro) => outro.id === alvo.id)
+      const cartao = atual.cartoes.find((outro) => outro.id === depois)
 
       return cartao
         ? guardarItem(atual, 'cartoes', { ...cartao, depende })
@@ -408,27 +422,106 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
     })
   }
 
-  // Durante a ligação: a linha tracejada segue o mouse
-  function seguirOMouse(evento) {
+  // Tira a dependência: `depois` deixa de esperar por `antes`
+  function desligar(antes, depois) {
+    mudar((atual) => {
+      const cartao = atual.cartoes.find((outro) => outro.id === depois)
+
+      return cartao
+        ? guardarItem(atual, 'cartoes', {
+            ...cartao,
+            depende: (cartao.depende ?? []).filter((id) => id !== antes),
+          })
+        : atual
+    })
+  }
+
+  function abrirDependencias(evento, cartao) {
+    const caixa = evento.currentTarget.getBoundingClientRect()
+
+    setDependencias({
+      id: cartao.id,
+      x: caixa.left + caixa.width / 2,
+      y: caixa.bottom + 8,
+    })
+  }
+
+  // A bolinha da ponta: apertou, começa a ligar (a linha segue o mouse)
+  function comecarALigar(evento, cartao, lado) {
+    if (evento.button !== 0) return
+    evento.preventDefault()
+    evento.stopPropagation()
+    evento.currentTarget.setPointerCapture?.(evento.pointerId)
+
+    const tarefas = vivos(grupo.cartoes)
+
+    setDependencias(null)
+    setAvisoDaLigacao('')
+    setLigando({
+      de: cartao.id,
+      lado,
+      x0: evento.clientX,
+      y0: evento.clientY,
+      moveu: false,
+      sobre: null,
+      linha: null,
+      // Ela mesma não; e nem o que fecharia um ciclo
+      naoPode: new Set([
+        cartao.id,
+        ...(lado === 'depois'
+          ? antecessoresDe(cartao.id, tarefas)
+          : dependentesDe(cartao.id, tarefas)),
+      ]),
+    })
+  }
+
+  function moverALigacao(evento) {
+    if (!ligando) return
+
     const elemento = quadro.current
     const origem = elemento && caixaDaBarra(elemento, ligando.de)
 
     if (!origem) return
 
     const caixa = elemento.getBoundingClientRect()
+    const moveu =
+      ligando.moveu ||
+      Math.hypot(evento.clientX - ligando.x0, evento.clientY - ligando.y0) > 4
+    const sobre =
+      document
+        .elementFromPoint(evento.clientX, evento.clientY)
+        ?.closest('[data-barra]')?.dataset.barra ?? null
 
     setLigando(
       (atual) =>
         atual && {
           ...atual,
+          moveu,
+          sobre,
           linha: {
-            x1: origem.right,
+            x1: atual.lado === 'depois' ? origem.right : origem.left,
             y1: origem.top + origem.height / 2,
             x2: evento.clientX - caixa.left,
             y2: evento.clientY - caixa.top,
           },
         },
     )
+  }
+
+  // Soltou: em cima de outra barra, liga; sem arrastar (um clique), abre as
+  // dependências da tarefa
+  function terminarALigacao(evento, cartao) {
+    const atual = ligando
+
+    setLigando(null)
+    if (!atual) return
+    if (!atual.moveu) {
+      abrirDependencias(evento, cartao)
+      return
+    }
+    if (!atual.sobre || atual.sobre === atual.de) return
+    if (atual.lado === 'depois') ligar(atual.de, atual.sobre)
+    else ligar(atual.sobre, atual.de)
   }
 
   // Ctrl (ou Cmd) + roda do mouse, ou pinça no trackpad: zoom contínuo
@@ -486,9 +579,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         className={`gantt-nome gantt-nome-tarefa${sub ? ' gantt-nome-sub' : ''}`}
         style={{ gridRow }}
         title={descricao}
-        onClick={(evento) =>
-          ligando ? conectar(cartao) : abrir('tarefa', cartao)(evento)
-        }
+        onClick={abrir('tarefa', cartao)}
       >
         {sub && <span className="gantt-sub-marca" aria-hidden="true" />}
         <QuemFaz quem={quem} />
@@ -509,14 +600,14 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         className={`gantt-tarefa ${pintura.className}${
           tarefa.marco ? ' marco' : ''
         }${arrastando ? ' arrastando' : ''}${cartao.coluna === 'feito' ? ' feita' : ''}${soLeitura ? ' so-leitura' : ''}${sub ? ' sub' : ''}${
-          ligando
+          ligando?.moveu
             ? ligando.de === cartao.id
               ? ' ligando-origem'
               : ligando.naoPode.has(cartao.id)
                 ? ' ligando-nao'
-                : (cartao.depende ?? []).includes(ligando.de)
-                  ? ' ligando-ja'
-                  : ' ligando-alvo'
+                : ligando.sobre === cartao.id
+                  ? ' ligando-sobre'
+                  : ''
             : ''
         }`}
         style={{
@@ -531,7 +622,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         }
         aria-label={soLeitura ? descricao : `${descricao}. Mudar as datas`}
         onPointerDown={(evento) => {
-          if (soLeitura || evento.button !== 0 || ligando) return
+          if (soLeitura || evento.button !== 0) return
 
           const caixa = evento.currentTarget.getBoundingClientRect()
           const x = evento.clientX - caixa.left
@@ -554,7 +645,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           })
         }}
         onPointerMove={(evento) => {
-          if (soLeitura || ligando) return
+          if (soLeitura) return
           if (!arrastando) {
             // Nas pontas, o cursor mostra que dá para esticar
             const caixa = evento.currentTarget.getBoundingClientRect()
@@ -594,10 +685,6 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         }}
         onPointerCancel={() => setArrasto(null)}
         onClick={(evento) => {
-          if (ligando) {
-            conectar(cartao)
-            return
-          }
           // Pelo teclado (Enter/Espaço) ou, no celular, pelo toque
           if (soLeitura || evento.detail === 0) {
             abrir('tarefa', cartao)(evento)
@@ -616,37 +703,45 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           </span>
         )}
       </button>,
-      // A seta para ligar: aparece ao passar o mouse na barra; clicada,
-      // escolhe-se a tarefa que vai depender desta
-      !soLeitura && !ligando && (
-        <button
-          key={`ligar-${cartao.id}`}
-          type="button"
-          className={`gantt-ligar${tarefa.marco ? ' marco' : ''}`}
-          style={{
-            gridRow,
-            gridColumn: `${coluna(tarefa.ate)} / ${coluna(tarefa.ate) + 1}`,
-          }}
-          title="Ligar: clique depois na tarefa que depende desta"
-          aria-label={`Ligar “${cartao.titulo}” a uma tarefa que depende dela`}
-          onClick={(evento) => {
-            evento.stopPropagation()
-            setAvisoDaLigacao('')
-            setLigando({
-              de: cartao.id,
-              // Nem ela mesma nem o que vem antes dela (fecharia um ciclo)
-              naoPode: new Set([
-                cartao.id,
-                ...antecessoresDe(cartao.id, vivos(grupo.cartoes)),
-              ]),
-              linha: null,
-            })
-          }}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" />
-          </svg>
-        </button>
+      // As bolinhas das pontas, ao passar o mouse na barra: arrastar a da
+      // direita até outra tarefa faz ela vir depois desta; a da esquerda, vir
+      // antes. Um clique numa bolinha abre as dependências, para tirar
+      !soLeitura && (
+        <Fragment key={`pontas-${cartao.id}`}>
+          {['antes', 'depois'].map((lado) => {
+            const dia = lado === 'antes' ? tarefa.de : tarefa.ate
+
+            return (
+              <button
+                key={lado}
+                type="button"
+                className={`gantt-ponta ${lado}${tarefa.marco ? ' marco' : ''}${
+                  ligando?.de === cartao.id && ligando.lado === lado
+                    ? ' ativa'
+                    : ''
+                }`}
+                style={{
+                  gridRow,
+                  gridColumn: `${coluna(dia)} / ${coluna(dia) + 1}`,
+                }}
+                title={
+                  lado === 'depois'
+                    ? 'Arraste até a tarefa que vem depois · clique para ver as dependências'
+                    : 'Arraste até a tarefa que vem antes · clique para ver as dependências'
+                }
+                aria-label={`Dependências de “${cartao.titulo}”`}
+                onPointerDown={(evento) => comecarALigar(evento, cartao, lado)}
+                onPointerMove={moverALigacao}
+                onPointerUp={(evento) => terminarALigacao(evento, cartao)}
+                onPointerCancel={() => setLigando(null)}
+                onClick={(evento) => {
+                  // Pelo teclado (Enter/Espaço)
+                  if (evento.detail === 0) abrirDependencias(evento, cartao)
+                }}
+              />
+            )
+          })}
+        </Fragment>
       ),
       // Logo depois do fim da barra: as iniciais de quem faz e o nome da
       // tarefa (para não precisar olhar a coluna da esquerda). Se a próxima
@@ -802,36 +897,33 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         </div>
       </div>
 
-      {(ligando || avisoDaLigacao) && (
+      {avisoDaLigacao && (
         <p className="gantt-ligando-dica" role="status">
-          {ligando ? (
-            <>
-              Clique na tarefa que depende de “
-              {vivos(grupo.cartoes).find((outro) => outro.id === ligando.de)
-                ?.titulo ?? ''}
-              ”. Se ela já depende, a ligação é desfeita.{' '}
-              <button
-                type="button"
-                className="comu-link"
-                onClick={() => setLigando(null)}
-              >
-                Cancelar (Esc)
-              </button>
-            </>
-          ) : (
-            <>
-              {avisoDaLigacao}{' '}
-              <button
-                type="button"
-                className="comu-link"
-                onClick={() => setAvisoDaLigacao('')}
-              >
-                Ok
-              </button>
-            </>
-          )}
+          {avisoDaLigacao}{' '}
+          <button
+            type="button"
+            className="comu-link"
+            onClick={() => setAvisoDaLigacao('')}
+          >
+            Ok
+          </button>
         </p>
       )}
+
+      {dependencias &&
+        createPortal(
+          <JanelaDeDependencias
+            id={dependencias.id}
+            x={dependencias.x}
+            y={dependencias.y}
+            tarefas={vivos(grupo.cartoes)}
+            membros={grupo.membros}
+            aoLigar={ligar}
+            aoDesligar={desligar}
+            aoFechar={() => setDependencias(null)}
+          />,
+          document.body,
+        )}
 
       <div className="gantt-rolagem" ref={rolagem}>
         <div
@@ -841,18 +933,8 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             ...(zoom !== null && { '--dia': `${zoom}px` }),
           }}
           ref={quadro}
-          onPointerMove={ligando ? seguirOMouse : undefined}
-          onClick={(evento) => {
-            // Clicar fora das tarefas desiste de ligar
-            if (
-              ligando &&
-              !evento.target.closest('.gantt-tarefa, .gantt-nome-tarefa')
-            ) {
-              setLigando(null)
-            }
-          }}
         >
-          {ligando?.linha && (
+          {ligando?.moveu && ligando.linha && (
             <svg className="gantt-ligando-linha" aria-hidden="true">
               <line
                 x1={ligando.linha.x1}
@@ -1170,7 +1252,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
         a sprint (◆ = só a data de entrega).{' '}
         {soLeitura
           ? 'Toque numa tarefa ou sprint para ver os detalhes. No celular o cronograma é só para consulta: para criar ou mudar datas, use o computador.'
-          : 'Clique numa tarefa para mudar as datas, ou numa sprint para mudar o tamanho dela. Arraste a barra pelo meio para mudar tudo de lugar, ou pelas pontas para mudar o começo ou o fim. Para uma tarefa depender de outra, passe o mouse na que vem antes, clique na seta → e depois na que depende dela. Tarefas criadas aqui entram no A fazer do Quadro.'}
+          : 'Clique numa tarefa para mudar as datas, ou numa sprint para mudar o tamanho dela. Arraste a barra pelo meio para mudar tudo de lugar, ou pelas pontas para mudar o começo ou o fim. Para ligar uma tarefa a outra, passe o mouse na barra e arraste a bolinha da ponta até a outra; um clique na bolinha mostra as dependências, para tirar. Tarefas criadas aqui entram no A fazer do Quadro.'}
         {gantt.semData > 0 &&
           ` ${gantt.semData} ${gantt.semData === 1 ? 'tarefa sem prazo não aparece' : 'tarefas sem prazo não aparecem'}.`}
       </p>
@@ -1668,8 +1750,8 @@ export function TarefaDoGantt({
                 </div>
               ) : null}
               <p className="comu-nota">
-                Para ligar, passe o mouse na barra da tarefa que vem antes,
-                clique na seta → e depois na que depende dela.
+                Para ligar, passe o mouse na barra no Gantt e arraste a bolinha
+                da ponta até a outra tarefa.
               </p>
             </div>
           )}
@@ -1769,6 +1851,130 @@ function caixaDaBarra(quadro, id) {
   if (elemento !== quadro) return null
 
   return { ...caixa, right: caixa.left + caixa.width }
+}
+
+/**
+ * A janelinha das dependências de uma tarefa (clique na bolinha da ponta):
+ * o que vem antes e o que vem depois, cada um com o × para tirar, e um
+ * "Adicionar" para ligar sem arrastar.
+ */
+function JanelaDeDependencias({
+  id,
+  x,
+  y,
+  tarefas,
+  membros,
+  aoLigar,
+  aoDesligar,
+  aoFechar,
+}) {
+  const tarefa = tarefas.find((outra) => outra.id === id)
+
+  if (!tarefa) return null
+
+  const antes = tarefas.filter((outra) =>
+    (tarefa.depende ?? []).includes(outra.id),
+  )
+  const depois = tarefas.filter((outra) => (outra.depende ?? []).includes(id))
+  const quemVemDepois = dependentesDe(id, tarefas)
+  const quemVemAntes = antecessoresDe(id, tarefas)
+  // Para adicionar: nem ela, nem as já ligadas, nem o que fecharia um ciclo
+  const podemVirAntes = tarefas.filter(
+    (outra) =>
+      outra.id !== id && !antes.includes(outra) && !quemVemDepois.has(outra.id),
+  )
+  const podemVirDepois = tarefas.filter(
+    (outra) =>
+      outra.id !== id && !depois.includes(outra) && !quemVemAntes.has(outra.id),
+  )
+  const largura = 300
+  const esquerda = Math.max(
+    12,
+    Math.min(x - largura / 2, window.innerWidth - largura - 12),
+  )
+  const topo = Math.max(12, Math.min(y, window.innerHeight - 360))
+
+  const grupoDe = (titulo, lista, aoTirar, opcoes, aoAdicionar) => (
+    <section className="gantt-deps-grupo">
+      <h4>{titulo}</h4>
+      {lista.length ? (
+        <ul>
+          {lista.map((outra) => (
+            <li key={outra.id}>
+              <QuemFaz quem={quemFaz(outra, membros)} />
+              <span className="gantt-deps-titulo">{outra.titulo}</span>
+              <button
+                type="button"
+                className="gantt-deps-tirar"
+                aria-label={`Tirar “${outra.titulo}”`}
+                title="Tirar"
+                onClick={() => aoTirar(outra.id)}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="gantt-deps-vazio">Nenhuma.</p>
+      )}
+      {opcoes.length > 0 && (
+        <select
+          className="gantt-deps-adicionar"
+          value=""
+          aria-label={`Adicionar: ${titulo.toLowerCase()}`}
+          onChange={(evento) => {
+            if (evento.target.value) aoAdicionar(evento.target.value)
+          }}
+        >
+          <option value="">＋ Adicionar</option>
+          {opcoes.map((outra) => (
+            <option key={outra.id} value={outra.id}>
+              {outra.titulo}
+            </option>
+          ))}
+        </select>
+      )}
+    </section>
+  )
+
+  return (
+    <div
+      className="gantt-deps"
+      role="dialog"
+      aria-label={`Dependências de ${tarefa.titulo}`}
+      style={{ left: esquerda, top: topo, width: largura }}
+    >
+      <div className="gantt-deps-topo">
+        <div>
+          <strong>Dependências</strong>
+          <span>{tarefa.titulo}</span>
+        </div>
+        <button
+          type="button"
+          className="gantt-deps-tirar"
+          aria-label="Fechar"
+          onClick={aoFechar}
+        >
+          ×
+        </button>
+      </div>
+      {grupoDe(
+        'Vem antes',
+        antes,
+        (outro) => aoDesligar(outro, id),
+        podemVirAntes,
+        (outro) => aoLigar(outro, id, { desfazer: false }),
+      )}
+      {grupoDe(
+        'Vem depois',
+        depois,
+        (outro) => aoDesligar(id, outro),
+        podemVirDepois,
+        (outro) => aoLigar(id, outro, { desfazer: false }),
+      )}
+    </div>
+  )
 }
 
 /**

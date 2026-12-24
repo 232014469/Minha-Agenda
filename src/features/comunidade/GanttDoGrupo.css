@@ -506,80 +506,73 @@ button.gantt-nome-texto:hover {
   white-space: nowrap;
 }
 
-/* Ligar pelo Gantt: a seta aparece no fim da barra ao passar o mouse */
-.gantt-ligar {
+/* Ligar pelo Gantt: as bolinhas das pontas aparecem ao passar o mouse */
+.gantt-ponta {
   z-index: 4;
-  display: grid;
-  place-items: center;
   align-self: center;
-  justify-self: end;
-  width: 20px;
-  height: 20px;
+  width: 12px;
+  height: 12px;
   padding: 0;
-  border: 0;
+  border: 2px solid var(--cor-papel);
   border-radius: 50%;
-  background: var(--tema);
-  color: var(--tema-texto);
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
-  translate: calc(100% + 3px) 0;
+  background: var(--tema-escuro);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  /* Invisível, mas já no lugar: chegando o mouse nela, aparece */
   opacity: 0;
-  pointer-events: none;
-  cursor: pointer;
+  cursor: crosshair;
+  touch-action: none;
   /* Some devagar: dá tempo de levar o mouse da barra até ela */
-  transition: opacity 0.15s ease 0.35s;
+  transition:
+    opacity 0.15s ease 0.35s,
+    scale 0.15s ease;
 }
 
-.gantt-ligar.marco {
+.gantt-ponta.antes {
+  justify-self: start;
+  translate: calc(-100% - 3px) 0;
+}
+
+.gantt-ponta.depois {
+  justify-self: end;
+  translate: calc(100% + 3px) 0;
+}
+
+.gantt-ponta.marco.antes {
+  translate: calc(-100% + 2px) 0;
+}
+
+.gantt-ponta.marco.depois {
   translate: calc(100% - 2px) 0;
 }
 
-.gantt-ligar svg {
-  width: 13px;
-  height: 13px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.gantt-tarefa:not(.arrastando):hover + .gantt-ligar,
-.gantt-ligar:hover,
-.gantt-ligar:focus-visible {
+.gantt-tarefa:not(.arrastando):hover + .gantt-ponta,
+.gantt-tarefa:not(.arrastando):hover + .gantt-ponta + .gantt-ponta,
+.gantt-ponta:hover,
+.gantt-ponta:focus-visible,
+.gantt-ponta.ativa {
   opacity: 1;
-  pointer-events: auto;
   transition-delay: 0s;
 }
 
-.gantt-ligar:hover {
-  scale: 1.12;
+.gantt-ponta:hover,
+.gantt-ponta.ativa {
+  scale: 1.35;
 }
 
-/* Escolhendo a tarefa que vai depender: a de origem fica marcada, as que
-   podem receber a ligação ganham contorno e as que não podem esmaecem */
-.gantt-tarefa.ligando-origem {
+/* Arrastando a bolinha: a de origem fica marcada, a que está embaixo do
+   mouse ganha contorno e as que não podem ser ligadas esmaecem */
+.gantt-tarefa.ligando-origem,
+.gantt-tarefa.ligando-sobre {
   outline: 2px solid var(--tema-escuro);
   outline-offset: 2px;
 }
 
-.gantt-tarefa.ligando-alvo,
-.gantt-tarefa.ligando-ja {
-  cursor: crosshair !important;
-}
-
-.gantt-tarefa.ligando-alvo:hover {
-  outline: 2px dashed var(--tema-escuro);
-  outline-offset: 2px;
-}
-
-.gantt-tarefa.ligando-ja:hover {
-  outline: 2px dashed var(--cor-alerta);
-  outline-offset: 2px;
+.gantt-tarefa.ligando-sobre {
+  outline-style: dashed;
 }
 
 .gantt-tarefa.ligando-nao {
   opacity: 0.35;
-  cursor: not-allowed !important;
 }
 
 .gantt-ligando-linha {
@@ -622,8 +615,124 @@ button.gantt-nome-texto:hover {
   translate: -50% 0;
 }
 
+/* A janelinha das dependências (clique na bolinha da ponta) */
+.gantt-deps {
+  position: fixed;
+  z-index: 80;
+  display: grid;
+  gap: 12px;
+  max-height: calc(100vh - 24px);
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  border: 1px solid var(--cor-borda);
+  border-radius: 14px;
+  background: var(--cor-papel);
+  color: var(--cor-texto);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.2);
+  font-size: 0.8rem;
+}
+
+.gantt-deps-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gantt-deps-topo div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gantt-deps-topo span {
+  overflow: hidden;
+  color: var(--cor-texto-suave);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gantt-deps-grupo {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.gantt-deps-grupo h4 {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gantt-deps-grupo ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gantt-deps-grupo li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--cor-texto) 5%, transparent);
+}
+
+.gantt-deps-titulo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gantt-deps-tirar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.gantt-deps-tirar:hover,
+.gantt-deps-tirar:focus-visible {
+  background: color-mix(in srgb, var(--cor-alerta) 14%, transparent);
+  color: var(--cor-alerta);
+}
+
+.gantt-deps-vazio {
+  margin: 0;
+  color: var(--cor-texto-suave);
+}
+
+.gantt-deps-adicionar {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px dashed var(--cor-borda-forte);
+  border-radius: 999px;
+  background: none;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gantt-ligar {
+  .gantt-ponta {
     transition: none;
   }
 }
