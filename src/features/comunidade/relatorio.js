@@ -244,48 +244,6 @@ export function textoDoRelatorio(
 export { SITUACAO }
 
 /**
- * Onde a série `chave` encontra a `outra`: nos dias em que as duas têm o
- * mesmo valor e no meio do caminho quando uma passa por cima da outra.
- * Devolve [{ posicao (em dias, pode ser fracionada), valor }]; encontros a
- * menos de meio dia um do outro contam como um só.
- */
-export function encontros(pontos, chave, outra) {
-  const achados = []
-  const diferenca = (ponto) => ponto[chave] - ponto[outra]
-  const conhecido = (ponto) =>
-    ponto && ponto[chave] !== null && ponto[outra] !== null
-
-  pontos.forEach((ponto, indice) => {
-    if (!conhecido(ponto)) return
-
-    const aqui = diferenca(ponto)
-    const seguinte = pontos[indice + 1]
-
-    if (Math.abs(aqui) < 0.05) {
-      achados.push({ posicao: indice, valor: ponto[chave] })
-    } else if (conhecido(seguinte)) {
-      const depois = diferenca(seguinte)
-
-      // Trocou de lado (e não encosta no dia seguinte): cruzou no meio
-      if (Math.sign(aqui) !== Math.sign(depois) && Math.abs(depois) >= 0.05) {
-        const parte = aqui / (aqui - depois)
-
-        achados.push({
-          posicao: indice + parte,
-          valor: ponto[chave] + parte * (seguinte[chave] - ponto[chave]),
-        })
-      }
-    }
-  })
-
-  // Dois encontros quase no mesmo lugar (a linha só encostou) viram um
-  return achados.filter(
-    (achado, indice) =>
-      indice === 0 || achado.posicao - achados[indice - 1].posicao >= 0.6,
-  )
-}
-
-/**
  * As inclinações de uma curva suave que passa por todos os pontos sem
  * inventar morros (cúbica monótona, de Fritsch-Carlson): onde os dados
  * ficam parados, a curva também fica. `valores`: [[x, y]] com x crescente.
@@ -381,4 +339,115 @@ export function valorNaCurva(valores, posicao) {
     (-2 * t ** 3 + 3 * t ** 2) * y1 +
     (t ** 3 - t ** 2) * h * m[i + 1]
   )
+}
+
+/**
+ * Os pontos por onde a curva de uma série passa, para ela fluir como uma
+ * linha de tendência e não como escada: cada trecho em que o valor fica
+ * parado vira um ponto só, no meio do trecho; o primeiro e o último dia
+ * continuam (a linha começa e termina no valor certo, e só ali pode ter
+ * um pedacinho reto, a metade do primeiro e do último trecho parado). Uma série que muda
+ * todo dia fica com um ponto a cada `espaco` dias. `valores`: [[x, y]]
+ * com x crescente.
+ */
+export function pontosDaCurva(valores, espaco = 3) {
+  if (valores.length < 3) return valores
+
+  const trechos = []
+
+  valores.forEach(([x, y]) => {
+    const ultimo = trechos.at(-1)
+
+    if (ultimo && Math.abs(ultimo.valor - y) < 1e-9) ultimo.fim = x
+    else trechos.push({ inicio: x, fim: x, valor: y })
+  })
+
+  if (trechos.length === 1) {
+    return [valores[0], valores.at(-1)]
+  }
+
+  // Cada ponto sabe se marca um trecho parado (esse fica sempre) ou um dia
+  // de mudança no meio de outras (esses podem ser pulados)
+  const pontos = [
+    { ponto: valores[0], fica: true },
+    ...trechos.map(({ inicio, fim, valor }) => ({
+      ponto: [(inicio + fim) / 2, valor],
+      fica: fim > inicio,
+    })),
+    { ponto: valores.at(-1), fica: true },
+  ].filter(
+    ({ ponto }, indice, todos) =>
+      indice === 0 || ponto[0] > todos[indice - 1].ponto[0],
+  )
+
+  // Com mudanças quase todo dia, a curva ficaria cheia de dobrinhas: entre
+  // os trechos parados, ela passa só por um dia de mudança a cada `espaco`
+  // dias (os dados vão sempre no mesmo sentido, então ela continua entre os
+  // valores de verdade)
+  const ralos = [pontos[0].ponto]
+
+  pontos.slice(1, -1).forEach(({ ponto, fica }) => {
+    if (fica || ponto[0] - ralos.at(-1)[0] >= espaco) ralos.push(ponto)
+  })
+  ralos.push(pontos.at(-1).ponto)
+
+  return ralos
+}
+
+/**
+ * Onde duas curvas suaves (pontos de `pontosDaCurva`) se encontram: onde
+ * uma cruza a outra e onde encostam (num trecho de dias em que andam
+ * juntas, no começo e no fim dele). Devolve [{ posicao, valor }], sem repetir
+ * encontros a menos de `distancia` dias um do outro.
+ */
+export function encontrosDasCurvas(uma, outra, distancia = 1.5) {
+  if (uma.length < 2 || outra.length < 2) return []
+
+  const de = Math.max(uma[0][0], outra[0][0])
+  const ate = Math.min(uma.at(-1)[0], outra.at(-1)[0])
+  const passos = Math.round((ate - de) / 0.05)
+  const achados = []
+  const anotar = (posicao, valor) => {
+    const ultimo = achados.at(-1)
+
+    if (!ultimo || posicao - ultimo.posicao >= distancia) {
+      achados.push({ posicao, valor })
+    }
+  }
+  // Só encostar e soltar logo é um encontro só; andar juntas por uns dias
+  // ganha bolinha também onde se separam
+  const fimDoTrecho = (trecho) => {
+    if (trecho.fim.posicao - trecho.posicao >= 2) {
+      anotar(trecho.fim.posicao, trecho.fim.valor)
+    }
+  }
+  let antes = null
+  let juntas = null
+
+  for (let i = 0; i <= passos; i += 1) {
+    const posicao = passos === 0 ? de : de + ((ate - de) * i) / passos
+    const valor = valorNaCurva(uma, posicao)
+    const diferenca = valor - valorNaCurva(outra, posicao)
+    const encosta = Math.abs(diferenca) < 0.05
+
+    if (encosta) {
+      if (!juntas) {
+        juntas = { posicao, valor }
+        anotar(posicao, valor)
+      }
+      juntas.fim = { posicao, valor }
+    } else {
+      if (juntas) fimDoTrecho(juntas)
+      else if (antes !== null && Math.sign(diferenca) !== Math.sign(antes)) {
+        anotar(posicao, valor)
+      }
+      juntas = null
+    }
+
+    antes = encosta ? null : diferenca
+  }
+
+  if (juntas) fimDoTrecho(juntas)
+
+  return achados
 }

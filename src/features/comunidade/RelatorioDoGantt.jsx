@@ -8,9 +8,9 @@ import { vivos } from './grupo'
 import {
   SITUACAO,
   curvaSuave,
-  encontros,
-  valorNaCurva,
+  encontrosDasCurvas,
   gerarRelatorio,
+  pontosDaCurva,
 } from './relatorio'
 import './RelatorioDoGantt.css'
 
@@ -451,9 +451,11 @@ function GraficoDoRelatorio({ id, titulo, resumo, pontos, series, maximo }) {
     pontos
       .map((ponto, indice) => [indice, ponto[chave]])
       .filter(([, valor]) => valor !== null && valor !== undefined)
-  // As linhas fazem curvas suaves entre os dias (sem passar dos dados)
+  // As linhas fluem como tendência: os dias parados viram um ponto só e a
+  // curva passa suave entre eles (sem passar dos dados)
+  const curva = (chave) => pontosDaCurva(valores(chave))
   const caminho = (chave) =>
-    curvaSuave(valores(chave).map(([indice, valor]) => [x(indice), y(valor)]))
+    curvaSuave(curva(chave).map(([indice, valor]) => [x(indice), y(valor)]))
   const pulo = Math.max(1, Math.ceil(pontos.length / 8))
   const atual = foco !== null ? pontos[foco] : null
 
@@ -579,18 +581,19 @@ function GraficoDoRelatorio({ id, titulo, resumo, pontos, series, maximo }) {
           {series
             .filter((serie) => serie.encontraCom)
             .flatMap((serie) =>
-              encontros(pontos, serie.chave, serie.encontraCom).map(
-                ({ posicao, valor }) => (
-                  <circle
-                    key={`${serie.chave}-${posicao}`}
-                    cx={x(posicao)}
-                    cy={y(valorNaCurva(valores(serie.chave), posicao) ?? valor)}
-                    r="4"
-                    className="rel-marca"
-                    style={{ fill: serie.cor }}
-                  />
-                ),
-              ),
+              encontrosDasCurvas(
+                curva(serie.chave),
+                curva(serie.encontraCom),
+              ).map(({ posicao, valor }) => (
+                <circle
+                  key={`${serie.chave}-${posicao}`}
+                  cx={x(posicao)}
+                  cy={y(valor)}
+                  r="4"
+                  className="rel-marca"
+                  style={{ fill: serie.cor }}
+                />
+              )),
             )}
 
           {atual && (

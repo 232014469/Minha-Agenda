@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   curvaSuave,
-  encontros,
+  encontrosDasCurvas,
   gerarRelatorio,
   textoDoRelatorio,
+  pontosDaCurva,
   valorNaCurva,
 } from './relatorio'
 
@@ -146,20 +147,38 @@ describe('relatório do Gantt', () => {
 })
 
 describe('as bolinhas do burndown', () => {
-  it('só onde o real encontra o planejado', () => {
-    const pontos = [
-      { restantes: 4, ideal: 4 },
-      { restantes: 4, ideal: 3 },
-      { restantes: 1, ideal: 2 },
-      { restantes: 1, ideal: 1 },
-      { restantes: null, ideal: 0 },
+  const ideal = [
+    [0, 6],
+    [6, 0],
+  ]
+
+  it('aparecem onde o real cruza o planejado', () => {
+    // Começa junto, fica acima, depois cai abaixo do planejado
+    const real = pontosDaCurva([
+      [0, 6],
+      [1, 6],
+      [2, 6],
+      [3, 1],
+      [4, 1],
+      [5, 0],
+    ])
+    const achados = encontrosDasCurvas(real, ideal)
+
+    expect(achados).toHaveLength(2)
+    expect(achados[0]).toMatchObject({ posicao: 0, valor: 6 })
+    expect(achados[1].posicao).toBeGreaterThan(1)
+    expect(achados[1].posicao).toBeLessThan(3.5)
+  })
+
+  it('num trecho em que andam juntas, só no começo e no fim', () => {
+    const real = [
+      [0, 6],
+      [3, 3],
     ]
 
-    expect(encontros(pontos, 'restantes', 'ideal')).toEqual([
-      { posicao: 0, valor: 4 },
-      // Entre o dia 1 (4 contra 3) e o 2 (1 contra 2): cruza no meio
-      { posicao: 1.5, valor: 2.5 },
-      { posicao: 3, valor: 1 },
+    expect(encontrosDasCurvas(real, ideal)).toEqual([
+      { posicao: 0, valor: 6 },
+      { posicao: 3, valor: 3 },
     ])
   })
 })
@@ -183,5 +202,52 @@ describe('as curvas dos gráficos', () => {
 
     expect(meio).toBeGreaterThan(1)
     expect(meio).toBeLessThan(4)
+  })
+})
+
+describe('os pontos das curvas', () => {
+  it('trocam a escada por um ponto no meio de cada trecho parado', () => {
+    const escada = [
+      [0, 0],
+      [1, 0],
+      [2, 3],
+      [3, 3],
+      [4, 3],
+      [5, 5],
+      [6, 5],
+    ]
+
+    expect(pontosDaCurva(escada)).toEqual([
+      [0, 0],
+      [0.5, 0],
+      [3, 3],
+      [5.5, 5],
+      [6, 5],
+    ])
+  })
+
+  it('numa linha que muda todo dia, passam por um ponto a cada 3 dias', () => {
+    const todoDia = Array.from({ length: 10 }, (_, dia) => [dia, dia * 2])
+
+    expect(pontosDaCurva(todoDia)).toEqual([
+      [0, 0],
+      [3, 6],
+      [6, 12],
+      [9, 18],
+    ])
+  })
+
+  it('com o valor parado o tempo todo, viram uma reta do começo ao fim', () => {
+    expect(
+      pontosDaCurva([
+        [0, 2],
+        [1, 2],
+        [2, 2],
+      ]),
+    ).toEqual([
+      [0, 2],
+      [2, 2],
+    ])
+    // (uma reta aqui é necessária: nada mudou)
   })
 })
