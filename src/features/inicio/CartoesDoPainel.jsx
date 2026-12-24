@@ -119,10 +119,9 @@ export function CartaoFaltas({ agora = new Date() }) {
 
             return (
               <li key={materia.id}>
-                <Link
-                  to={`/materias/${materia.id}`}
-                  className="inicio-faltas-link"
-                >
+                {/* Sem link para a matéria: o clique abre a janela de faltas
+                    e notas, como o resto do cartão */}
+                <div className="inicio-faltas-item">
                   <BarraDeFaltas materia={materia} />
                   <ResumoDeNotas materia={materia} tarefas={tarefas} />
                   {aula && (
@@ -130,7 +129,7 @@ export function CartaoFaltas({ agora = new Date() }) {
                       Aula hoje · {aula.inicio}–{aula.fim}
                     </span>
                   )}
-                </Link>
+                </div>
                 <button
                   type="button"
                   className={`inicio-faltas-mais${aula ? ' com-aula' : ''}`}

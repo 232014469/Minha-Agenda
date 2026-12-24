@@ -134,15 +134,10 @@
   gap: 10px;
 }
 
-.inicio-faltas-link {
+.inicio-faltas-item {
   flex: 1;
   min-width: 0;
   color: var(--cor-texto);
-  text-decoration: none;
-}
-
-.inicio-faltas-link:hover .faltas-nome {
-  text-decoration: underline;
 }
 
 .inicio-faltas-mais {
@@ -166,7 +161,6 @@
   color: #fff;
 }
 
-.inicio-faltas-link:focus-visible,
 .inicio-faltas-mais:focus-visible,
 .inicio-prova-link:focus-visible {
   outline: 3px solid var(--cor-lilas-escuro);
