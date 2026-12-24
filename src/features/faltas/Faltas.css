@@ -91,6 +91,12 @@
   height: 6px;
 }
 
-.faltas-barra.compacta .faltas-texto {
-  font-size: 0.72rem;
+/* O aviso da compacta só para quem usa leitor de tela (na tela, o ⚠) */
+.faltas-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

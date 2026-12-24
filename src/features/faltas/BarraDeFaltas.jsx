@@ -5,8 +5,10 @@ import './Faltas.css'
  * Barra de faltas de uma matéria: horas faltadas em relação ao limite, com a
  * cor do nível (verde, amarelo, vermelho) e o texto do que ainda dá.
  *
- * `compacta` (no cartão do Dashboard): barra fina, números curtos e o texto
- * só quando está perto do limite; `extra` vai ao lado do nome.
+ * `compacta` (no cartão do Dashboard): barra fina e números curtos, todas
+ * as linhas da mesma altura; perto do limite, os números ficam vermelhos
+ * com um ⚠ (o texto vai no título, ao passar o mouse); `extra` vai ao lado
+ * do nome.
  */
 export default function BarraDeFaltas({
   materia,
@@ -16,7 +18,7 @@ export default function BarraDeFaltas({
 }) {
   const situacao = situacaoDasFaltas(materia)
   const { faltas, limite, nivel, percentual } = situacao
-  const comTexto = !compacta || ['perigo', 'reprovado'].includes(nivel)
+  const perto = ['perigo', 'reprovado'].includes(nivel)
 
   return (
     <div
@@ -25,7 +27,11 @@ export default function BarraDeFaltas({
       <div className="faltas-barra-topo">
         {comNome && <strong className="faltas-nome">{materia.nome}</strong>}
         {extra}
-        <span className="faltas-numeros">
+        <span
+          className="faltas-numeros"
+          title={compacta && perto ? textoDasFaltas(situacao) : undefined}
+        >
+          {compacta && perto && <span aria-hidden="true">⚠ </span>}
           {compacta ? `${faltas}/${limite} h` : `${faltas} de ${limite} h`}
         </span>
       </div>
@@ -40,8 +46,12 @@ export default function BarraDeFaltas({
       >
         <span style={{ width: `${percentual}%` }} />
       </div>
-      {comTexto && (
+      {!compacta ? (
         <span className="faltas-texto">{textoDasFaltas(situacao)}</span>
+      ) : (
+        perto && (
+          <span className="faltas-so-leitor">{textoDasFaltas(situacao)}</span>
+        )
       )}
     </div>
   )
