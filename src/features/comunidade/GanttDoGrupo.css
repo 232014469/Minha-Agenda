@@ -8,7 +8,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
 }
 
@@ -907,8 +907,9 @@ button.gantt-nome-texto:hover {
 
 /* Cronograma | Relatório */
 .gantt-vistas {
+  /* À direita, logo abaixo do menu do grupo */
   display: inline-flex;
-  justify-self: start;
+  justify-self: end;
   padding: 3px;
   border: 1px solid var(--cor-borda);
   border-radius: 999px;

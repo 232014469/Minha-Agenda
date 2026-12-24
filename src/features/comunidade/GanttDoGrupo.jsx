@@ -948,7 +948,8 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
 
   const cronograma = (
     <div className={`gantt-area${telaCheia ? ' gantt-tela-cheia' : ''}`}>
-      {trocaDeVista}
+      {/* Uma linha só: o zoom à esquerda e as vistas à direita, logo abaixo
+          do menu do grupo */}
       <div className="gantt-barra-de-cima">
         <div className="gantt-zoom" role="group" aria-label="Zoom">
           <button
@@ -1002,6 +1003,7 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
             {telaCheia ? '✕ Sair' : '⛶ Tela cheia'}
           </button>
         </div>
+        {trocaDeVista}
       </div>
 
       {avisoDaLigacao && (
