@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { diaDe, montarGantt } from './gantt'
-import { contribuicaoDoGrupo, textoDaContribuicao } from './contribuicao'
+import { contribuicaoDoGrupo } from './contribuicao'
 import { IniciaisDeQuemFaz, LegendaDeQuemFaz } from './MarcasDeQuemFaz'
 import './colaboracao.css'
 import { pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
@@ -11,7 +11,6 @@ import {
   encontros,
   valorNaCurva,
   gerarRelatorio,
-  textoDoRelatorio,
 } from './relatorio'
 import './RelatorioDoGantt.css'
 
@@ -39,11 +38,10 @@ function Barra({ feitas, fazendo = 0, total, rotulo }) {
 
 /**
  * Relatório do grupo a partir do Gantt: números gerais, burnup, burndown,
- * cada sprint e cada integrante. Dá para copiar em texto ou baixar em PDF
- * (o relatório inteiro numa página só para imprimir, pronto para entregar).
+ * cada sprint e cada integrante. O ícone de PDF, ao lado das vistas do Gantt
+ * (`vistas`), baixa o relatório inteiro, pronto para entregar.
  */
-export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
-  const [copiado, setCopiado] = useState(false)
+export default function RelatorioDoGantt({ grupo, membros, membroDe, vistas }) {
   const artigo = useRef(null)
   const hoje = new Date()
   const relatorio = gerarRelatorio({
@@ -54,18 +52,6 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
   })
   const maiorCarga = Math.max(1, ...relatorio.membros.map((item) => item.dias))
   const contribuicao = contribuicaoDoGrupo(grupo, hoje)
-
-  async function copiar() {
-    try {
-      await navigator.clipboard.writeText(
-        `${textoDoRelatorio(relatorio, { grupo: grupo.nome, membroDe, hoje })}\n\n${textoDaContribuicao(contribuicao)}`,
-      )
-      setCopiado(true)
-      setTimeout(() => setCopiado(false), 2000)
-    } catch {
-      // Sem área de transferência: dá para imprimir
-    }
-  }
 
   // O PDF: o relatório vai sozinho para uma janela de impressão (com as
   // mesmas cores, em modo claro), de onde se escolhe "Salvar como PDF". O
@@ -131,117 +117,169 @@ ${estilos}
     }
   }
 
+  // A linha de cima: as vistas do Gantt e, logo depois do Relatório, o
+  // ícone do PDF
+  const barra = (
+    <div className="rel-vistas">
+      {vistas}
+      {relatorio.total > 0 && (
+        <button
+          type="button"
+          className="rel-pdf"
+          aria-label="Baixar o relatório em PDF"
+          title="Baixar PDF (o relatório completo, para entregar ou imprimir)"
+          onClick={baixarPdf}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+            <path d="M14 3v5h5" />
+            <path d="M12 11v6M9.5 14.5 12 17l2.5-2.5" />
+          </svg>
+          <span>PDF</span>
+        </button>
+      )}
+    </div>
+  )
+
   if (!relatorio.total) {
     return (
-      <p className="comu-nota">
-        Ainda não há tarefas para o relatório. Crie as sprints e as tarefas no
-        Cronograma (ou no Quadro) e ele se monta sozinho.
-      </p>
+      <>
+        {barra}
+        <p className="comu-nota">
+          Ainda não há tarefas para o relatório. Crie as sprints e as tarefas no
+          Cronograma (ou no Quadro) e ele se monta sozinho.
+        </p>
+      </>
     )
   }
 
   return (
-    <article className="rel" aria-labelledby="rel-titulo" ref={artigo}>
-      <header className="rel-topo">
-        <div>
-          <h3 id="rel-titulo">Relatório · {grupo.nome}</h3>
-          <p className="comu-nota">
-            Gerado em {hoje.toLocaleDateString('pt-BR')} a partir do Gantt e do
-            Quadro.
-            {relatorio.burndown &&
-              ` Período do projeto: ${curta(relatorio.burndown.de)} a ${curta(relatorio.burndown.ate)}.`}
-          </p>
-          <p className="comu-nota rel-integrantes">
-            Integrantes:{' '}
-            {membros
-              .filter((membro) => !membro.saiu)
-              .map((membro) => membro.nome)
-              .join(', ')}
-          </p>
-        </div>
-        <div className="rel-acoes">
-          <button type="button" className="comu-botao" onClick={copiar}>
-            {copiado ? 'Copiado!' : 'Copiar em texto'}
-          </button>
-          <button
-            type="button"
-            className="comu-botao comu-botao-forte"
-            title="Abre o relatório completo para salvar em PDF (ou imprimir)"
-            onClick={baixarPdf}
-          >
-            Baixar PDF
-          </button>
-        </div>
-      </header>
-
-      <div className="rel-numeros">
-        <div className="rel-numero rel-anel-caixa">
-          <span
-            className="rel-anel"
-            style={{ '--porcento': relatorio.porcento }}
-            role="img"
-            aria-label={`${relatorio.porcento}% feito`}
-          >
-            <strong>{relatorio.porcento}%</strong>
-          </span>
-          <span>do trabalho feito</span>
-        </div>
-        <div className="rel-numero">
-          <strong>
-            {relatorio.feitas}
-            <small>/{relatorio.total}</small>
-          </strong>
-          <span>tarefas feitas</span>
-        </div>
-        <div className="rel-numero">
-          <strong>{relatorio.fazendo}</strong>
-          <span>em andamento</span>
-        </div>
-        <div
-          className={`rel-numero${relatorio.atrasadas ? ' rel-alerta' : ''}`}
-        >
-          <strong>{relatorio.atrasadas}</strong>
-          <span>{relatorio.atrasadas === 1 ? 'atrasada' : 'atrasadas'}</span>
-        </div>
-        {relatorio.sprintAtual && (
-          <div className="rel-numero">
-            {relatorio.sprintAtual.diasRestantes ? (
-              <>
-                <strong>{relatorio.sprintAtual.diasRestantes}</strong>
-                <span>
-                  {relatorio.sprintAtual.diasRestantes === 1 ? 'dia' : 'dias'}{' '}
-                  para acabar a {relatorio.sprintAtual.sprint.nome}
-                </span>
-              </>
-            ) : (
-              <>
-                <strong>Hoje</strong>
-                <span>
-                  é o último dia da {relatorio.sprintAtual.sprint.nome}
-                </span>
-              </>
-            )}
+    <>
+      {barra}
+      <article className="rel" aria-labelledby="rel-titulo" ref={artigo}>
+        <header className="rel-topo">
+          <div>
+            <h3 id="rel-titulo">Relatório · {grupo.nome}</h3>
+            <p className="comu-nota">
+              Gerado em {hoje.toLocaleDateString('pt-BR')} a partir do Gantt e
+              do Quadro.
+              {relatorio.burndown &&
+                ` Período do projeto: ${curta(relatorio.burndown.de)} a ${curta(relatorio.burndown.ate)}.`}
+            </p>
+            <p className="comu-nota rel-integrantes">
+              Integrantes:{' '}
+              {membros
+                .filter((membro) => !membro.saiu)
+                .map((membro) => membro.nome)
+                .join(', ')}
+            </p>
           </div>
+        </header>
+
+        <div className="rel-numeros">
+          <div className="rel-numero rel-anel-caixa">
+            <span
+              className="rel-anel"
+              style={{ '--porcento': relatorio.porcento }}
+              role="img"
+              aria-label={`${relatorio.porcento}% feito`}
+            >
+              <strong>{relatorio.porcento}%</strong>
+            </span>
+            <span>do trabalho feito</span>
+          </div>
+          <div className="rel-numero">
+            <strong>
+              {relatorio.feitas}
+              <small>/{relatorio.total}</small>
+            </strong>
+            <span>tarefas feitas</span>
+          </div>
+          <div className="rel-numero">
+            <strong>{relatorio.fazendo}</strong>
+            <span>em andamento</span>
+          </div>
+          <div
+            className={`rel-numero${relatorio.atrasadas ? ' rel-alerta' : ''}`}
+          >
+            <strong>{relatorio.atrasadas}</strong>
+            <span>{relatorio.atrasadas === 1 ? 'atrasada' : 'atrasadas'}</span>
+          </div>
+          {relatorio.sprintAtual && (
+            <div className="rel-numero">
+              {relatorio.sprintAtual.diasRestantes ? (
+                <>
+                  <strong>{relatorio.sprintAtual.diasRestantes}</strong>
+                  <span>
+                    {relatorio.sprintAtual.diasRestantes === 1 ? 'dia' : 'dias'}{' '}
+                    para acabar a {relatorio.sprintAtual.sprint.nome}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <strong>Hoje</strong>
+                  <span>
+                    é o último dia da {relatorio.sprintAtual.sprint.nome}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        <CronogramaDoProjeto grupo={grupo} membros={membros} hoje={hoje} />
+
+        {relatorio.burndown && <Burnup burndown={relatorio.burndown} />}
+
+        {relatorio.burndown && <Burndown burndown={relatorio.burndown} />}
+
+        {relatorio.sprints.length > 0 && (
+          <section className="rel-secao" aria-labelledby="rel-sprints">
+            <h4 id="rel-sprints">Sprints</h4>
+            <ul className="rel-lista">
+              {relatorio.sprints.map((item) => (
+                <li key={item.sprint.id} className="rel-linha">
+                  <span className="rel-linha-nome">
+                    <strong>{item.sprint.nome}</strong>
+                    <small>
+                      {curta(item.sprint.inicio)}–{curta(item.sprint.fim)} ·{' '}
+                      {item.dias} dias
+                    </small>
+                  </span>
+                  <Barra
+                    feitas={item.feitas}
+                    fazendo={item.fazendo}
+                    total={item.total}
+                  />
+                  <span className="rel-linha-conta">
+                    {item.feitas}/{item.total}
+                  </span>
+                  <span className={`rel-situacao rel-${item.situacao}`}>
+                    {SITUACAO[item.situacao]}
+                    {item.atrasadas > 0 && ` · ${item.atrasadas} atrasada(s)`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-      </div>
 
-      <CronogramaDoProjeto grupo={grupo} membros={membros} hoje={hoje} />
-
-      {relatorio.burndown && <Burnup burndown={relatorio.burndown} />}
-
-      {relatorio.burndown && <Burndown burndown={relatorio.burndown} />}
-
-      {relatorio.sprints.length > 0 && (
-        <section className="rel-secao" aria-labelledby="rel-sprints">
-          <h4 id="rel-sprints">Sprints</h4>
+        <section className="rel-secao" aria-labelledby="rel-pessoas">
+          <h4 id="rel-pessoas">Integrantes</h4>
           <ul className="rel-lista">
-            {relatorio.sprints.map((item) => (
-              <li key={item.sprint.id} className="rel-linha">
+            {relatorio.membros.map((item) => (
+              <li
+                key={item.membro.id}
+                className={`rel-linha materia-cor-${item.membro.cor}`}
+              >
                 <span className="rel-linha-nome">
-                  <strong>{item.sprint.nome}</strong>
+                  <strong>
+                    <span className="gantt-bolinha" aria-hidden="true" />{' '}
+                    {item.membro.nome}
+                  </strong>
                   <small>
-                    {curta(item.sprint.inicio)}–{curta(item.sprint.fim)} ·{' '}
-                    {item.dias} dias
+                    {item.fazendo} em andamento
+                    {item.atrasadas > 0 && ` · ${item.atrasadas} atrasada(s)`}
                   </small>
                 </span>
                 <Barra
@@ -252,152 +290,122 @@ ${estilos}
                 <span className="rel-linha-conta">
                   {item.feitas}/{item.total}
                 </span>
-                <span className={`rel-situacao rel-${item.situacao}`}>
-                  {SITUACAO[item.situacao]}
-                  {item.atrasadas > 0 && ` · ${item.atrasadas} atrasada(s)`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="rel-secao" aria-labelledby="rel-pessoas">
-        <h4 id="rel-pessoas">Integrantes</h4>
-        <ul className="rel-lista">
-          {relatorio.membros.map((item) => (
-            <li
-              key={item.membro.id}
-              className={`rel-linha materia-cor-${item.membro.cor}`}
-            >
-              <span className="rel-linha-nome">
-                <strong>
-                  <span className="gantt-bolinha" aria-hidden="true" />{' '}
-                  {item.membro.nome}
-                </strong>
-                <small>
-                  {item.fazendo} em andamento
-                  {item.atrasadas > 0 && ` · ${item.atrasadas} atrasada(s)`}
-                </small>
-              </span>
-              <Barra
-                feitas={item.feitas}
-                fazendo={item.fazendo}
-                total={item.total}
-              />
-              <span className="rel-linha-conta">
-                {item.feitas}/{item.total}
-              </span>
-              <span
-                className="rel-carga"
-                title={`${item.dias} dias de trabalho somando as tarefas`}
-              >
                 <span
-                  className="rel-carga-barra"
-                  style={{ width: `${(item.dias / maiorCarga) * 100}%` }}
-                />
-                <small>{item.dias} dias</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="comu-nota rel-legenda">
-          <span className="rel-chave rel-chave-feita" /> feitas
-          <span className="rel-chave rel-chave-fazendo" /> em andamento · a
-          carga soma os dias de cada tarefa (do início ao prazo).
-        </p>
-      </section>
-
-      <section className="rel-secao" aria-labelledby="rel-contribuicao">
-        <h4 id="rel-contribuicao">Contribuição de cada integrante</h4>
-        <div className="contrib-rolagem">
-          <table className="contrib">
-            <thead>
-              <tr>
-                <th scope="col">Integrante</th>
-                <th scope="col">Feitas</th>
-                <th
-                  scope="col"
-                  title="Do que o grupo entregou (tarefa em dupla conta metade para cada)"
+                  className="rel-carga"
+                  title={`${item.dias} dias de trabalho somando as tarefas`}
                 >
-                  Parte
-                </th>
-                <th scope="col" title="Marcadas como feitas até o dia do prazo">
-                  No prazo
-                </th>
-                <th scope="col">Atrasadas</th>
-                <th scope="col" title="Tarefas que a pessoa criou">
-                  Criou
-                </th>
-                <th scope="col" title="Recados e respostas">
-                  Recados
-                </th>
-                <th scope="col" title="Enquetes em que votou">
-                  Votos
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {contribuicao.map((item) => (
-                <tr key={item.membro.id}>
-                  <th scope="row">
-                    <span className="contrib-nome">
-                      <IniciaisDeQuemFaz
-                        quem={{ tipo: 'um', membros: [item.membro] }}
-                      />
-                      {item.membro.nome}
-                    </span>
-                  </th>
-                  <td>
-                    {item.feitas}
-                    <small>de {item.tarefas}</small>
-                  </td>
-                  <td>{item.parte}%</td>
-                  <td>
-                    {item.pontualidade === null ? '—' : `${item.pontualidade}%`}
-                    {item.comPrazo > 0 && (
-                      <small>
-                        {item.noPrazo} de {item.comPrazo}
-                      </small>
-                    )}
-                  </td>
-                  <td>{item.atrasadas}</td>
-                  <td>{item.criadas}</td>
-                  <td>{item.mensagens}</td>
-                  <td>{item.votos}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="comu-nota">
-          “Parte”: quanto do que o grupo entregou é de cada um (tarefa feita em
-          dupla conta metade para cada). “No prazo”: marcada como feita até o
-          dia do prazo. Vai junto no “Copiar em texto” e na impressão.
-        </p>
-      </section>
-
-      {relatorio.atrasadasLista.length > 0 && (
-        <section className="rel-secao" aria-labelledby="rel-atrasadas">
-          <h4 id="rel-atrasadas">Atrasadas</h4>
-          <ul className="rel-atrasadas">
-            {relatorio.atrasadasLista.map((cartao) => (
-              <li key={cartao.id}>
-                <strong>{cartao.titulo}</strong>
-                <span>
-                  prazo {curta(cartao.prazo)}
-                  {cartao.responsaveis.length > 0 &&
-                    ` · ${cartao.responsaveis
-                      .map((id) => membroDe(id)?.nome)
-                      .filter(Boolean)
-                      .join(', ')}`}
+                  <span
+                    className="rel-carga-barra"
+                    style={{ width: `${(item.dias / maiorCarga) * 100}%` }}
+                  />
+                  <small>{item.dias} dias</small>
                 </span>
               </li>
             ))}
           </ul>
+          <p className="comu-nota rel-legenda">
+            <span className="rel-chave rel-chave-feita" /> feitas
+            <span className="rel-chave rel-chave-fazendo" /> em andamento · a
+            carga soma os dias de cada tarefa (do início ao prazo).
+          </p>
         </section>
-      )}
-    </article>
+
+        <section className="rel-secao" aria-labelledby="rel-contribuicao">
+          <h4 id="rel-contribuicao">Contribuição de cada integrante</h4>
+          <div className="contrib-rolagem">
+            <table className="contrib">
+              <thead>
+                <tr>
+                  <th scope="col">Integrante</th>
+                  <th scope="col">Feitas</th>
+                  <th
+                    scope="col"
+                    title="Do que o grupo entregou (tarefa em dupla conta metade para cada)"
+                  >
+                    Parte
+                  </th>
+                  <th
+                    scope="col"
+                    title="Marcadas como feitas até o dia do prazo"
+                  >
+                    No prazo
+                  </th>
+                  <th scope="col">Atrasadas</th>
+                  <th scope="col" title="Tarefas que a pessoa criou">
+                    Criou
+                  </th>
+                  <th scope="col" title="Recados e respostas">
+                    Recados
+                  </th>
+                  <th scope="col" title="Enquetes em que votou">
+                    Votos
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {contribuicao.map((item) => (
+                  <tr key={item.membro.id}>
+                    <th scope="row">
+                      <span className="contrib-nome">
+                        <IniciaisDeQuemFaz
+                          quem={{ tipo: 'um', membros: [item.membro] }}
+                        />
+                        {item.membro.nome}
+                      </span>
+                    </th>
+                    <td>
+                      {item.feitas}
+                      <small>de {item.tarefas}</small>
+                    </td>
+                    <td>{item.parte}%</td>
+                    <td>
+                      {item.pontualidade === null
+                        ? '—'
+                        : `${item.pontualidade}%`}
+                      {item.comPrazo > 0 && (
+                        <small>
+                          {item.noPrazo} de {item.comPrazo}
+                        </small>
+                      )}
+                    </td>
+                    <td>{item.atrasadas}</td>
+                    <td>{item.criadas}</td>
+                    <td>{item.mensagens}</td>
+                    <td>{item.votos}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="comu-nota">
+            “Parte”: quanto do que o grupo entregou é de cada um (tarefa feita
+            em dupla conta metade para cada). “No prazo”: marcada como feita até
+            o dia do prazo. Vai junto no PDF.
+          </p>
+        </section>
+
+        {relatorio.atrasadasLista.length > 0 && (
+          <section className="rel-secao" aria-labelledby="rel-atrasadas">
+            <h4 id="rel-atrasadas">Atrasadas</h4>
+            <ul className="rel-atrasadas">
+              {relatorio.atrasadasLista.map((cartao) => (
+                <li key={cartao.id}>
+                  <strong>{cartao.titulo}</strong>
+                  <span>
+                    prazo {curta(cartao.prazo)}
+                    {cartao.responsaveis.length > 0 &&
+                      ` · ${cartao.responsaveis
+                        .map((id) => membroDe(id)?.nome)
+                        .filter(Boolean)
+                        .join(', ')}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </article>
+    </>
   )
 }
 

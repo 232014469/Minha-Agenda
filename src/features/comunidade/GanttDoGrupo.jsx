@@ -940,8 +940,12 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   if (vista === 'relatorio') {
     return (
       <div className="gantt-area">
-        {trocaDeVista}
-        <RelatorioDoGantt grupo={grupo} membros={membros} membroDe={membroDe} />
+        <RelatorioDoGantt
+          grupo={grupo}
+          membros={membros}
+          membroDe={membroDe}
+          vistas={trocaDeVista}
+        />
       </div>
     )
   }

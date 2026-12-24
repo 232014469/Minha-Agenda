@@ -21,9 +21,46 @@
   margin: 2px 0 0;
 }
 
-.rel-acoes {
+/* As vistas do Gantt à direita e, depois delas, o ícone do PDF */
+.rel-vistas {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.rel-pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.rel-pdf:hover,
+.rel-pdf:focus-visible {
+  background: var(--cor-hover);
+}
+
+.rel-pdf svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
 }
 
 /* Números grandes */
