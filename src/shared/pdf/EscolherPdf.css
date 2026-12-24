@@ -1,0 +1,54 @@
+/* Escolher um PDF (EscolherPdf.jsx): botão com ícone, dica de soltar o
+   arquivo e o aviso de erro na linha de baixo */
+.escolher-pdf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  border-radius: 10px;
+  transition: background-color 0.15s;
+}
+
+/* Arrastando um arquivo por cima: a área de soltar aparece */
+.escolher-pdf.arrastando {
+  background: color-mix(in srgb, var(--tema) 30%, transparent);
+  outline: 2px dashed var(--cor-borda-forte);
+  outline-offset: 4px;
+}
+
+.escolher-pdf-entrada {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.escolher-pdf-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.escolher-pdf-botao svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.escolher-pdf-dica {
+  color: var(--cor-texto-suave);
+  font-size: 0.78rem;
+}
+
+.escolher-pdf-erro {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--cor-erro-texto);
+  font-size: 0.8rem;
+}

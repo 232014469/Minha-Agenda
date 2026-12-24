@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -61,12 +62,27 @@ const HISTORICO_ES = [
   'Legenda',
 ].join('\n')
 
-function colarHistorico(texto) {
-  fireEvent.click(screen.getByRole('button', { name: 'Importar do histórico' }))
-  fireEvent.change(screen.getByLabelText('Texto do histórico'), {
-    target: { value: texto },
+// O leitor de PDF de verdade não roda aqui: o "PDF" do teste já é o texto
+vi.mock('../../shared/pdf/textoDoPdf', async (original) => ({
+  ...(await original()),
+  textoDoPdf: (arquivo) => arquivo.text(),
+}))
+
+async function enviarPdf(texto) {
+  const entrada = document.querySelector('.escolher-pdf-entrada')
+
+  await act(async () => {
+    fireEvent.change(entrada, {
+      target: {
+        files: [new File([texto], 'sigaa.pdf', { type: 'application/pdf' })],
+      },
+    })
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Importar histórico' }))
+}
+
+async function enviarHistorico(texto) {
+  fireEvent.click(screen.getByRole('button', { name: 'Importar do histórico' }))
+  await enviarPdf(texto)
 }
 
 describe('Fluxograma escondido até importar o histórico', () => {
@@ -81,9 +97,9 @@ describe('Fluxograma escondido até importar o histórico', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('histórico de Engenharia de Software mostra o fluxograma marcado', () => {
+  it('histórico de Engenharia de Software mostra o fluxograma marcado', async () => {
     abrir()
-    colarHistorico(HISTORICO_ES)
+    await enviarHistorico(HISTORICO_ES)
 
     expect([...salvos().cursadas].sort()).toEqual(['CIC0004', 'MAT0025'])
     expect(salvos().fluxogramaAtivo).toBe(true)
@@ -95,9 +111,9 @@ describe('Fluxograma escondido até importar o histórico', () => {
     ).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('histórico de outro curso mostra o progresso no curso', () => {
+  it('histórico de outro curso mostra o progresso no curso', async () => {
     abrir()
-    colarHistorico(
+    await enviarHistorico(
       [
         'Curso:',
         'CIÊNCIAS CONTÁBEIS/CCA - BACHARELADO - DIURNO',
@@ -149,9 +165,9 @@ describe('Fluxograma escondido até importar o histórico', () => {
     ).toBeInTheDocument()
   })
 
-  it('texto que não é histórico avisa e não muda nada', () => {
+  it('texto que não é histórico avisa e não muda nada', async () => {
     abrir()
-    colarHistorico('lista de compras: arroz, feijão')
+    await enviarHistorico('lista de compras: arroz, feijão')
 
     expect(screen.getByRole('status')).toHaveTextContent(
       'não parece ser um histórico do SIGAA',
@@ -159,9 +175,9 @@ describe('Fluxograma escondido até importar o histórico', () => {
     expect(salvos()?.progressoCurso).toBeUndefined()
   })
 
-  it('mostra a integralização do SIGAA quando o histórico traz os totais', () => {
+  it('mostra a integralização do SIGAA quando o histórico traz os totais', async () => {
     abrir()
-    colarHistorico(
+    await enviarHistorico(
       HISTORICO_ES.replace(
         'Legenda',
         [
@@ -181,9 +197,9 @@ describe('Fluxograma escondido até importar o histórico', () => {
     expect(screen.getByText('1440 de 3525 h')).toBeInTheDocument()
   })
 
-  it('"Ocultar" volta ao convite, sem perder as marcações', () => {
+  it('"Ocultar" volta ao convite, sem perder as marcações', async () => {
     abrir()
-    colarHistorico(HISTORICO_ES)
+    await enviarHistorico(HISTORICO_ES)
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar' }))
 
     expect(

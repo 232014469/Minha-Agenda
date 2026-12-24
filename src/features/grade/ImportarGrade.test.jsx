@@ -1,10 +1,28 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import DadosProvider from '../../dados/DadosProvider'
 import { CHAVE } from '../../dados/armazenamento'
 import ImportarGrade from './ImportarGrade'
+
+// O leitor de PDF de verdade não roda aqui: o "PDF" do teste já é o texto
+vi.mock('../../shared/pdf/textoDoPdf', async (original) => ({
+  ...(await original()),
+  textoDoPdf: (arquivo) => arquivo.text(),
+}))
+
+async function enviarPdf(texto) {
+  const entrada = document.querySelector('.escolher-pdf-entrada')
+
+  await act(async () => {
+    fireEvent.change(entrada, {
+      target: {
+        files: [new File([texto], 'sigaa.pdf', { type: 'application/pdf' })],
+      },
+    })
+  })
+}
 
 const ATESTADO = `ATESTADO DE MATRÍCULA
 Período Letivo: 2026.2 (10/08/2026 à 14/12/2026)
@@ -25,7 +43,7 @@ afterEach(() => {
 })
 
 describe('Importar grade do SIGAA', () => {
-  it('lê o atestado, mostra o que achou e cria as matérias com horário', () => {
+  it('lê o PDF do atestado, mostra o que achou e cria as matérias com horário', async () => {
     localStorage.setItem(
       CHAVE,
       JSON.stringify({
@@ -46,10 +64,7 @@ describe('Importar grade do SIGAA', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Importar grade do SIGAA' }),
     )
-    fireEvent.change(screen.getByLabelText('Texto do atestado'), {
-      target: { value: ATESTADO },
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'Ler grade' }))
+    await enviarPdf(ATESTADO)
 
     expect(
       screen.getByText('Seg e Qua, 14:00–15:50 · FCTE - S2/I9'),

@@ -15,6 +15,7 @@ import { lerHistorico, lerHistoricoGeral, nomeBonito } from './historico'
 import PrevisaoDoCurso from './PrevisaoDoCurso'
 import ProgressoNoCurso from './ProgressoNoCurso'
 import './Fluxograma.css'
+import EscolherPdf from '../../shared/pdf/EscolherPdf'
 
 function nomeCompleto(disciplina, semestre, indice) {
   return disciplina.codigo
@@ -77,17 +78,17 @@ function Disciplina({
   )
 }
 
-/** Colar o texto do histórico do SIGAA e marcar as aprovadas de uma vez. */
+/**
+ * Escolher o PDF do histórico do SIGAA e marcar as aprovadas de uma vez (o
+ * texto, com nome e matrícula, nem aparece na tela).
+ */
 function ImportarHistorico({ aoFechar }) {
   const { cursadas, aplicarHistorico, guardarProgressoCurso } = useDados()
-  const [texto, setTexto] = useState('')
   const [resultado, setResultado] = useState(null)
 
-  function importar(evento) {
-    evento.preventDefault()
-
-    const lido = lerHistorico(texto)
-    const geral = lerHistoricoGeral(texto)
+  function importar(conteudo) {
+    const lido = lerHistorico(conteudo)
+    const geral = lerHistoricoGeral(conteudo)
     const novas = lido.cursadas.filter((id) => !cursadas.includes(id))
 
     // Engenharia de Software tem o fluxograma completo; qualquer outro curso
@@ -96,28 +97,24 @@ function ImportarHistorico({ aoFechar }) {
     if (geral) guardarProgressoCurso(geral)
 
     setResultado({ ...lido, geral, novas: novas.length })
-    setTexto('')
   }
 
   return (
-    <form className="fluxo-importar" onSubmit={importar}>
-      <label htmlFor="fluxo-historico">Texto do histórico</label>
+    <div className="fluxo-importar">
       <p className="fluxo-ajuda">
-        No SIGAA, emita o histórico (Ensino → Emitir Histórico), abra o PDF,
-        selecione tudo (Cmd+A), copie (Cmd+C) e cole aqui. Só o curso, as
+        No SIGAA, emita o histórico (Ensino → Emitir Histórico) e escolha o PDF
+        aqui. O arquivo é lido no seu aparelho e não é enviado; só o curso, as
         disciplinas e as horas são guardados: nada de nome, matrícula, CPF ou
         notas.
       </p>
-      <textarea
-        id="fluxo-historico"
-        rows={5}
-        value={texto}
-        onChange={(evento) => setTexto(evento.target.value)}
+      <EscolherPdf
+        rotulo="Escolher o PDF do histórico"
+        aoLer={(conteudo) => {
+          setResultado(null)
+          importar(conteudo)
+        }}
       />
       <div className="fluxo-importar-acoes">
-        <button type="submit" className="secao-botao" disabled={!texto.trim()}>
-          Importar histórico
-        </button>
         <button
           type="button"
           className="secao-botao fluxo-botao-claro"
@@ -131,7 +128,7 @@ function ImportarHistorico({ aoFechar }) {
           {!resultado.doCurso
             ? resultado.geral
               ? `Histórico de ${nomeBonito(resultado.geral.curso || 'seu curso')} importado: ${resultado.geral.pendentes.length} ${resultado.geral.pendentes.length === 1 ? 'obrigatória falta' : 'obrigatórias faltam'}.`
-              : 'Esse texto não parece ser um histórico do SIGAA. Copie o PDF inteiro (Cmd+A, Cmd+C) e cole de novo.'
+              : 'Esse PDF não parece ser um histórico do SIGAA. Confira se é o arquivo do histórico (Ensino → Emitir Histórico).'
             : resultado.cursadas.length === 0
               ? 'Histórico reconhecido, mas nenhuma disciplina do fluxograma aparece como aprovada.'
               : resultado.cursadas.length === 1
@@ -142,7 +139,7 @@ function ImportarHistorico({ aoFechar }) {
             ` Fora do fluxograma (optativas e eletivas): ${resultado.fora.join(', ')}.`}
         </p>
       )}
-    </form>
+    </div>
   )
 }
 

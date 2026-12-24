@@ -5,11 +5,12 @@ import { useSecaoOculta } from '../../shared/useSecaoOculta'
 import '../../shared/secao.css'
 import { descreverHorarios, lerAtestado } from './horarios'
 import { materiaDaTurma } from './turmas'
+import EscolherPdf from '../../shared/pdf/EscolherPdf'
 import './ImportarGrade.css'
 
 /**
- * Importar a grade do SIGAA: colar o atestado (ou comprovante) de matrícula
- * e cada turma vira uma matéria do semestre, com os dias e horários das
+ * Importar a grade do SIGAA: escolher o PDF do atestado (ou comprovante) de
+ * matrícula e cada turma vira uma matéria do semestre, com os dias e horários das
  * aulas, a sala e a carga horária. Matérias que já existem ganham só os
  * horários (o nome e a cor ficam). Antes de importar, mostra o que leu.
  */
@@ -21,15 +22,13 @@ export default function ImportarGrade() {
     (materia) => Array.isArray(materia.horarios) && materia.horarios.length,
   ).length
   const [aberto, setAberto] = useState(false)
-  const [texto, setTexto] = useState('')
   const [lido, setLido] = useState(null)
   const [periodo, setPeriodo] = useState('')
   const [feito, setFeito] = useState(null)
 
-  function ler(evento) {
-    evento.preventDefault()
-
-    const resultado = lerAtestado(texto)
+  // Do PDF: mostra o que leu antes de importar
+  function ler(conteudo) {
+    const resultado = lerAtestado(conteudo)
 
     setLido(resultado ?? 'erro')
     setPeriodo(resultado?.periodo ?? '')
@@ -37,7 +36,6 @@ export default function ImportarGrade() {
 
   function fechar() {
     setAberto(false)
-    setTexto('')
     setLido(null)
   }
 
@@ -109,7 +107,7 @@ export default function ImportarGrade() {
         )}
       </header>
       <p className="grade-explica">
-        Cole o atestado de matrícula e as matérias do semestre ganham os dias e
+        Use o atestado de matrícula e as matérias do semestre ganham os dias e
         horários das aulas, a sala, o professor e a carga horária. O seu nome e
         a sua matrícula não são guardados.
       </p>
@@ -143,46 +141,25 @@ export default function ImportarGrade() {
           {comHorario ? 'Atualizar grade do SIGAA' : 'Importar grade do SIGAA'}
         </button>
       ) : !turmas.length ? (
-        <form className="grade-colar" onSubmit={ler}>
-          <ol className="grade-passos">
-            <li>
-              No SIGAA: <strong>Ensino → Atestado de Matrícula</strong> (ou
-              Comprovante).
-            </li>
-            <li>No PDF, selecione tudo (Cmd+A ou Ctrl+A) e copie.</li>
-            <li>Cole aqui embaixo.</li>
-          </ol>
-          <label>
-            Texto do atestado
-            <textarea
-              rows={6}
-              value={texto}
-              onChange={(evento) => {
-                setTexto(evento.target.value)
-                setLido(null)
-              }}
-              placeholder="TURMAS MATRICULADAS: 5 …"
-            />
-          </label>
+        <div className="grade-colar">
+          <p className="grade-passos">
+            No SIGAA: <strong>Ensino → Atestado de Matrícula</strong> (ou
+            Comprovante). Escolha o PDF aqui; ele é lido no seu aparelho e não é
+            enviado.
+          </p>
+          <EscolherPdf rotulo="Escolher o PDF do atestado" aoLer={ler} />
           {lido === 'erro' && (
             <p className="grade-erro" role="alert">
-              Não achei as turmas nesse texto. Confira se copiou o atestado
-              inteiro, com a parte das turmas matriculadas.
+              Não achei as turmas nesse PDF. Confira se é o atestado (ou o
+              comprovante) de matrícula do semestre.
             </p>
           )}
           <div className="grade-acoes">
-            <button
-              type="submit"
-              className="secao-botao"
-              disabled={!texto.trim()}
-            >
-              Ler grade
-            </button>
             <button type="button" className="grade-cancelar" onClick={fechar}>
               Cancelar
             </button>
           </div>
-        </form>
+        </div>
       ) : (
         <div className="grade-previa">
           <label className="grade-periodo">
