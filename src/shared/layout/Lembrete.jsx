@@ -372,6 +372,10 @@ function Bilhete({ id, texto, escrever, jogarFora, focar, chegando }) {
             {cheio ? 'Papel cheio' : ''}
           </span>
         </section>
+        {/* A bolinha que voa é uma peça só dela, sem campo de texto dentro:
+            o papel some na hora e é ela que amassa e cai na lixeira (no
+            Safari, amassar o próprio papel deixava um quadro no lugar) */}
+        {saindo && <span className="lembrete-bolinha" aria-hidden="true" />}
       </div>
       <button
         ref={lixeira}

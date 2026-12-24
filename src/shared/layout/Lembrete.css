@@ -204,6 +204,22 @@
   animation: lembrete-vai-de-lado 0.76s linear forwards;
 }
 
+/* Jogando fora: o papel some na hora e a bolinha (do mesmo tamanho, cor e
+   inclinação) toma o lugar dele */
+.lembrete.saindo {
+  visibility: hidden;
+}
+
+.lembrete-bolinha {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px 4px 14px 4px;
+  background: color-mix(in srgb, var(--tema) 22%, var(--cor-papel));
+  rotate: -1.2deg;
+  will-change: transform;
+  animation: lembrete-amassa 0.76s linear forwards;
+}
+
 @keyframes lembrete-vai-de-lado {
   0%,
   34% {
@@ -215,14 +231,6 @@
   100% {
     translate: calc(var(--ate-x) - 6px) 0;
   }
-}
-
-.lembrete.saindo {
-  /* Só transform, opacidade e cantos: o Safari anima isso liso (recortar
-     com clip-path a cada quadro deixava um quadro do tamanho do papel
-     aparecendo no fundo) */
-  will-change: transform, border-radius;
-  animation: lembrete-amassa 0.76s linear forwards;
 }
 
 @keyframes lembrete-amassa {
@@ -277,12 +285,8 @@
   }
 }
 
-/* O texto some logo no começo; aparecem as dobras do papel amassado */
-.lembrete.saindo > * {
-  animation: lembrete-some 0.18s ease-out forwards;
-}
-
-.lembrete.saindo::after {
+/* As dobras do papel amassado aparecem na bolinha */
+.lembrete-bolinha::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
