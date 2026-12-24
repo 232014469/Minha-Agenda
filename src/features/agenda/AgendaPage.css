@@ -262,6 +262,62 @@
   background: color-mix(in srgb, var(--cor-superficie) 70%, var(--cor-menu));
 }
 
+/* Feriado nacional: o dia ganha um tom avermelhado leve e o nome do feriado
+   numa faixinha; ponto facultativo (Carnaval, Corpus Christi), mais leve */
+.agenda-dia-feriado {
+  background: color-mix(in srgb, var(--cor-alerta) 8%, var(--cor-superficie));
+}
+
+.agenda-dia-feriado.facultativo {
+  background: color-mix(in srgb, var(--cor-alerta) 4%, var(--cor-superficie));
+}
+
+.agenda-feriado {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 4px;
+  overflow: hidden;
+  color: var(--cor-alerta);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.agenda-feriado::before {
+  content: '★ ';
+}
+
+.agenda-feriado.facultativo {
+  color: color-mix(in srgb, var(--cor-alerta) 70%, var(--cor-texto-suave));
+  font-weight: 400;
+}
+
+/* Na semana (coluna estreita) e na janela do dia: embaixo do título, com o
+   nome inteiro */
+.agenda-semana-dia h3 .agenda-feriado,
+.agenda-dia-janela-topo .agenda-feriado {
+  margin: 2px 0 0;
+  overflow: visible;
+  color: var(--cor-alerta);
+  font-family: var(--fonte-texto);
+  font-size: 0.62rem;
+  font-weight: 700;
+  white-space: normal;
+}
+
+.agenda-semana-dia h3 .agenda-feriado.facultativo,
+.agenda-dia-janela-topo .agenda-feriado.facultativo {
+  color: color-mix(in srgb, var(--cor-alerta) 70%, var(--cor-texto-suave));
+  font-weight: 400;
+}
+
+.agenda-semana-dia.agenda-dia-feriado {
+  background: color-mix(in srgb, var(--cor-alerta) 6%, var(--cor-papel));
+}
+
 /* Cada dia do mês abre ampliado ao tocar ou clicar */
 .agenda-dia:not(.agenda-dia-fora) {
   cursor: pointer;

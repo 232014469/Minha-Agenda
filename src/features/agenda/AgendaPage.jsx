@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { Link, useLocation } from 'react-router'
 import JanelaNaPagina from '../../shared/components/JanelaNaPagina'
+import { feriadoDe } from '../estudo/feriados'
 import { TIPOS } from '../../dados/armazenamento'
 import { useDados } from '../../dados/useDados'
 import {
@@ -60,6 +61,24 @@ const BALANCO = {
  * O sinal no canto do dia: como foi (✓, triste ou bravo) nos dias que já
  * passaram; o "!" de muitas entregas nos que ainda vêm.
  */
+/** O nome do feriado (nacional) no dia, numa faixinha; facultativo, mais leve. */
+function NomeDoFeriado({ feriado }) {
+  if (!feriado) return null
+
+  return (
+    <span
+      className={`agenda-feriado${feriado.facultativo ? ' facultativo' : ''}`}
+      title={
+        feriado.facultativo
+          ? `${feriado.nome} (ponto facultativo)`
+          : `Feriado: ${feriado.nome}`
+      }
+    >
+      {feriado.nome}
+    </span>
+  )
+}
+
 function SinalDoDia({ itens, dosGrupos, chave, chaveDeHoje }) {
   const balanco = balancoDoDia(itens, dosGrupos, chave, chaveDeHoje)
 
@@ -245,6 +264,16 @@ function Calendario({
                 classes.push('agenda-dia-fds')
               }
 
+              const feriado = feriadoDe(dia.chave)
+
+              if (feriado) {
+                classes.push(
+                  feriado.facultativo
+                    ? 'agenda-dia-feriado facultativo'
+                    : 'agenda-dia-feriado',
+                )
+              }
+
               return (
                 <td
                   key={dia.chave}
@@ -267,13 +296,14 @@ function Calendario({
                     <button
                       type="button"
                       className="agenda-dia-numero"
-                      aria-label={`Abrir ${formatarPrazoDdMm(dia.data)}, ${
-                        total === 1 ? '1 atividade' : `${total} atividades`
-                      }`}
+                      aria-label={`Abrir ${formatarPrazoDdMm(dia.data)}${
+                        feriado ? ` (${feriado.nome})` : ''
+                      }, ${total === 1 ? '1 atividade' : `${total} atividades`}`}
                     >
                       {String(dia.data.getDate()).padStart(2, '0')}
                     </button>
                   )}
+                  {!dia.foraDoMes && <NomeDoFeriado feriado={feriado} />}
                   <SinalDoDia
                     itens={itens}
                     dosGrupos={dosGrupos}
@@ -464,7 +494,10 @@ function DiaAmpliado({
         aria-labelledby="agenda-dia-titulo"
       >
         <header className="agenda-dia-janela-topo">
-          <h3 id="agenda-dia-titulo">{titulo}</h3>
+          <div>
+            <h3 id="agenda-dia-titulo">{titulo}</h3>
+            <NomeDoFeriado feriado={feriadoDe(chaveDoDia(dia))} />
+          </div>
           <button
             type="button"
             className="agenda-dia-fechar"
@@ -504,12 +537,13 @@ function SemanaDetalhada({ inicio, porDia, grupos, revisoes, corDe, hoje }) {
             key={chave}
             className={`agenda-semana-dia${
               chave === chaveDeHoje ? ' agenda-dia-hoje' : ''
-            }`}
+            }${feriadoDe(chave) ? ' agenda-dia-feriado' : ''}`}
             aria-label={`${DIAS_POR_EXTENSO[indice]}, ${formatarPrazoDdMm(data)}`}
           >
             <h3>
               {DIAS_POR_EXTENSO[indice]}
               <span>{formatarPrazoDdMm(data)}</span>
+              <NomeDoFeriado feriado={feriadoDe(chave)} />
               <SinalDoDia
                 itens={itens}
                 dosGrupos={dosGrupos}

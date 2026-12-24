@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { MemoryRouter } from 'react-router'
@@ -179,5 +179,25 @@ describe('Agenda com dados', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar todas' }))
     expect(screen.getAllByText(/Lista 1/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Agenda e feriados', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('destaca o feriado no calendário do mês', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 10, 12))
+    abrir()
+
+    expect(screen.getByTitle('Feriado: Natal')).toHaveTextContent('Natal')
+    expect(screen.getByTitle('Feriado: Natal').closest('td')).toHaveClass(
+      'agenda-dia-feriado',
+    )
+    expect(
+      screen.getByRole('button', { name: /Abrir 25\/12 \(Natal\)/ }),
+    ).toBeInTheDocument()
   })
 })
