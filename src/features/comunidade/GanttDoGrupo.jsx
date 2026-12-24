@@ -709,42 +709,45 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
   // A pessoa escolhida no filtro (o nome aparece ao lado do ícone)
   const filtrado = membros.find((membro) => membro.id === filtro)
 
+  // Filtro por pessoa: só o ícone; escolhida alguém, o nome aparece ao
+  // lado, com o × para voltar ao grupo todo
+  const filtroPorPessoa = (
+    <div className="gantt-filtro">
+      <span className={`gantt-filtro-icone${filtro ? ' ativo' : ''}`}>
+        <MenuDeOpcoes
+          rotulo="Filtrar por pessoa"
+          icone="filtro"
+          tamanho={17}
+          valor={filtro ?? ''}
+          opcoes={[
+            { valor: '', titulo: 'Grupo todo' },
+            ...membros.map((membro) => ({
+              valor: membro.id,
+              titulo: membro.nome,
+            })),
+          ]}
+          aoMudar={(valor) => setFiltro(valor || null)}
+        />
+      </span>
+      {filtrado && (
+        <button
+          type="button"
+          className={`gantt-filtro-ativo materia-cor-${filtrado.cor}`}
+          aria-label={`Tirar o filtro (${filtrado.nome})`}
+          onClick={() => setFiltro(null)}
+        >
+          <span className="gantt-bolinha" aria-hidden="true" />
+          {filtrado.nome}
+          <span aria-hidden="true">×</span>
+        </button>
+      )}
+    </div>
+  )
+
   const cronograma = (
     <div className={`gantt-area${telaCheia ? ' gantt-tela-cheia' : ''}`}>
       {trocaDeVista}
       <div className="gantt-barra-de-cima">
-        {/* Filtro por pessoa: só o ícone; escolhida alguém, o nome aparece
-            ao lado, com o × para voltar ao grupo todo */}
-        <div className="gantt-filtro">
-          <span className={`gantt-filtro-icone${filtro ? ' ativo' : ''}`}>
-            <MenuDeOpcoes
-              rotulo="Filtrar por pessoa"
-              icone="filtro"
-              tamanho={17}
-              valor={filtro ?? ''}
-              opcoes={[
-                { valor: '', titulo: 'Grupo todo' },
-                ...membros.map((membro) => ({
-                  valor: membro.id,
-                  titulo: membro.nome,
-                })),
-              ]}
-              aoMudar={(valor) => setFiltro(valor || null)}
-            />
-          </span>
-          {filtrado && (
-            <button
-              type="button"
-              className={`gantt-filtro-ativo materia-cor-${filtrado.cor}`}
-              aria-label={`Tirar o filtro (${filtrado.nome})`}
-              onClick={() => setFiltro(null)}
-            >
-              <span className="gantt-bolinha" aria-hidden="true" />
-              {filtrado.nome}
-              <span aria-hidden="true">×</span>
-            </button>
-          )}
-        </div>
         <div className="gantt-zoom" role="group" aria-label="Zoom">
           <button
             type="button"
@@ -913,8 +916,10 @@ export default function GanttDoGrupo({ grupo, eu, membros, membroDe, mudar }) {
           />
 
           {/* Cabeçalho: meses e dias */}
+          {/* No canto vazio, em cima dos nomes: o filtro por pessoa */}
           <div className="gantt-canto" style={{ gridRow: '1 / 3' }}>
-            Sprints e tarefas
+            {filtroPorPessoa}
+            <span>Sprints e tarefas</span>
           </div>
           {gantt.meses.map((mes) => (
             <div

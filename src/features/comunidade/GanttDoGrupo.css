@@ -8,7 +8,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -17,6 +17,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
+  font-weight: 400;
+}
+
+.gantt-filtro-ativo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .gantt-filtro-icone .menu-opcoes {
@@ -110,8 +119,11 @@
   z-index: 4;
   display: flex;
   grid-column: 1;
-  align-items: flex-end;
-  padding: 0 12px 8px;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px 8px;
   border-right: 1px solid var(--cor-borda);
   border-bottom: 1px solid var(--cor-borda);
   background: var(--cor-papel);
@@ -957,7 +969,7 @@ button.gantt-nome-texto:hover {
   }
 
   .gantt-canto {
-    padding: 0 8px 8px;
+    padding: 6px 8px 8px;
     font-size: 0.66rem;
   }
 
