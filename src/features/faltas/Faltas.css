@@ -60,3 +60,37 @@
   color: var(--cor-alerta);
   font-weight: 700;
 }
+
+/* Compacta (cartão do Dashboard): uma linha com nome e números, barra fina */
+.faltas-barra.compacta {
+  gap: 5px;
+}
+
+.faltas-barra.compacta .faltas-barra-topo {
+  justify-content: flex-start;
+}
+
+.faltas-barra.compacta .faltas-nome {
+  font-size: 0.82rem;
+}
+
+.faltas-barra.compacta .faltas-numeros {
+  margin-left: auto;
+  color: var(--cor-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.faltas-barra.compacta.faltas-perigo .faltas-numeros,
+.faltas-barra.compacta.faltas-reprovado .faltas-numeros {
+  color: var(--cor-alerta);
+  font-weight: 700;
+}
+
+.faltas-barra.compacta .faltas-trilho {
+  height: 6px;
+}
+
+.faltas-barra.compacta .faltas-texto {
+  font-size: 0.72rem;
+}

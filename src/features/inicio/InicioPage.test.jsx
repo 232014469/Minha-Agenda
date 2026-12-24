@@ -194,7 +194,7 @@ describe('Dashboard com dados', () => {
     expect(within(painel).getByText('Prova 1')).toBeInTheDocument()
   })
 
-  it('registra falta pelo Dashboard e mostra quanto ainda pode faltar', () => {
+  it('registra falta pelo Dashboard e mostra as horas', () => {
     abrir()
 
     const barra = screen.getByRole('progressbar', {
@@ -208,9 +208,11 @@ describe('Dashboard com dados', () => {
 
     expect(barra).toHaveAttribute('aria-valuetext', '2 de 15 horas de falta')
     expect(JSON.parse(localStorage.getItem(CHAVE)).materias[0].faltas).toBe(2)
+    // O cartão ficou enxuto: o texto só aparece perto do limite
     expect(
-      screen.getByText('Ainda pode faltar 6 encontros'),
-    ).toBeInTheDocument()
+      screen.queryByText('Ainda pode faltar 6 encontros'),
+    ).not.toBeInTheDocument()
+    expect(barra.closest('.faltas-barra')).toHaveTextContent('2/15 h')
   })
 
   it('mostra o progresso geral e o de cada matéria', () => {

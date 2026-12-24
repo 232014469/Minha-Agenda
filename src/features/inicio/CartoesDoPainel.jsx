@@ -7,7 +7,7 @@ import { useDados } from '../../dados/useDados'
 import { EstadoVazio } from '../../shared/components/Estados'
 import '../../shared/cores.css'
 import BarraDeFaltas from '../faltas/BarraDeFaltas'
-import { HORAS_POR_ENCONTRO, situacaoDasFaltas } from '../faltas/faltas'
+import { HORAS_POR_ENCONTRO } from '../faltas/faltas'
 import {
   diasAte,
   entregasDoMes,
@@ -21,49 +21,13 @@ import PainelDeFaltas from './PainelDeFaltas'
 import PainelDeProvas from './PainelDeProvas'
 import { panoramaDeProvas } from './provas'
 import { aulasDoDia } from '../grade/horarios'
-import { MEDIA_PARA_PASSAR, calcularNotas, formatarNota } from '../notas/notas'
-
-/** A linha de notas de uma matéria no cartão: menção, média e o que falta. */
-function ResumoDeNotas({ materia, tarefas }) {
-  const conta = calcularNotas(materia, tarefas, {
-    reprovadoPorFalta: situacaoDasFaltas(materia).nivel === 'reprovado',
-  })
-
-  if (conta.situacao === 'sem-notas' && !conta.mencao) return null
-
-  const passar = formatarNota(MEDIA_PARA_PASSAR)
-  const frase = {
-    precisa: `precisa de ${formatarNota(conta.precisa)} no que falta`,
-    aprovado: 'já passou',
-    impossivel: `não chega mais a ${passar}`,
-    reprovado: 'reprovado por falta',
-    fechada: conta.media >= MEDIA_PARA_PASSAR ? 'aprovado' : 'notas fechadas',
-    'sem-notas': 'nenhuma nota ainda',
-  }[conta.situacao]
-
-  return (
-    <span className={`inicio-faltas-notas inicio-notas-${conta.situacao}`}>
-      {conta.mencao ? (
-        <span
-          className={`inicio-materia-mencao notas-mencao-${conta.mencao.sigla.toLowerCase()}`}
-          title={conta.mencao.nome}
-        >
-          {conta.mencao.sigla} · {formatarNota(conta.media)}
-        </span>
-      ) : (
-        <span className="inicio-faltas-notas-rotulo">Notas:</span>
-      )}
-      <span>{frase}</span>
-    </span>
-  )
-}
 
 /**
  * Faltas e notas de cada matéria do semestre, com "+1 falta" direto daqui.
  * A linha de notas só aparece quando a matéria tem avaliações.
  */
 export function CartaoFaltas({ agora = new Date() }) {
-  const { materias, tarefas, registrarFalta } = useDados()
+  const { materias, registrarFalta } = useDados()
   // Aulas de hoje (da grade do SIGAA): o +1 fica à mão nessas matérias
   const aulasDeHoje = aulasDoDia(materias, agora)
   const aulaDe = (materia) =>
@@ -122,13 +86,20 @@ export function CartaoFaltas({ agora = new Date() }) {
                 {/* Sem link para a matéria: o clique abre a janela de faltas
                     e notas, como o resto do cartão */}
                 <div className="inicio-faltas-item">
-                  <BarraDeFaltas materia={materia} />
-                  <ResumoDeNotas materia={materia} tarefas={tarefas} />
-                  {aula && (
-                    <span className="inicio-faltas-aula">
-                      Aula hoje · {aula.inicio}–{aula.fim}
-                    </span>
-                  )}
+                  <BarraDeFaltas
+                    materia={materia}
+                    compacta
+                    extra={
+                      aula && (
+                        <span
+                          className="inicio-faltas-aula"
+                          title={`Aula hoje, ${aula.inicio}–${aula.fim}`}
+                        >
+                          hoje {aula.inicio}
+                        </span>
+                      )
+                    }
+                  />
                 </div>
                 <button
                   type="button"
