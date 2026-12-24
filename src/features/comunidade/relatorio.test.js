@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gerarRelatorio, textoDoRelatorio } from './relatorio'
+import { encontros, gerarRelatorio, textoDoRelatorio } from './relatorio'
 
 const hoje = new Date(2026, 11, 10)
 const membros = [
@@ -136,5 +136,24 @@ describe('relatório do Gantt', () => {
 
     expect(texto).toContain('Andamento: 25% (1 de 4 tarefas feitas')
     expect(texto).toContain('- visão (prazo 06/12, Bia)')
+  })
+})
+
+describe('as bolinhas do burndown', () => {
+  it('só onde o real encontra o planejado', () => {
+    const pontos = [
+      { restantes: 4, ideal: 4 },
+      { restantes: 4, ideal: 3 },
+      { restantes: 1, ideal: 2 },
+      { restantes: 1, ideal: 1 },
+      { restantes: null, ideal: 0 },
+    ]
+
+    expect(encontros(pontos, 'restantes', 'ideal')).toEqual([
+      { posicao: 0, valor: 4 },
+      // Entre o dia 1 (4 contra 3) e o 2 (1 contra 2): cruza no meio
+      { posicao: 1.5, valor: 2.5 },
+      { posicao: 3, valor: 1 },
+    ])
   })
 })

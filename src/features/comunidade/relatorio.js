@@ -242,3 +242,45 @@ export function textoDoRelatorio(
 }
 
 export { SITUACAO }
+
+/**
+ * Onde a série `chave` encontra a `outra`: nos dias em que as duas têm o
+ * mesmo valor e no meio do caminho quando uma passa por cima da outra.
+ * Devolve [{ posicao (em dias, pode ser fracionada), valor }]; encontros a
+ * menos de meio dia um do outro contam como um só.
+ */
+export function encontros(pontos, chave, outra) {
+  const achados = []
+  const diferenca = (ponto) => ponto[chave] - ponto[outra]
+  const conhecido = (ponto) =>
+    ponto && ponto[chave] !== null && ponto[outra] !== null
+
+  pontos.forEach((ponto, indice) => {
+    if (!conhecido(ponto)) return
+
+    const aqui = diferenca(ponto)
+    const seguinte = pontos[indice + 1]
+
+    if (Math.abs(aqui) < 0.05) {
+      achados.push({ posicao: indice, valor: ponto[chave] })
+    } else if (conhecido(seguinte)) {
+      const depois = diferenca(seguinte)
+
+      // Trocou de lado (e não encosta no dia seguinte): cruzou no meio
+      if (Math.sign(aqui) !== Math.sign(depois) && Math.abs(depois) >= 0.05) {
+        const parte = aqui / (aqui - depois)
+
+        achados.push({
+          posicao: indice + parte,
+          valor: ponto[chave] + parte * (seguinte[chave] - ponto[chave]),
+        })
+      }
+    }
+  })
+
+  // Dois encontros quase no mesmo lugar (a linha só encostou) viram um
+  return achados.filter(
+    (achado, indice) =>
+      indice === 0 || achado.posicao - achados[indice - 1].posicao >= 0.6,
+  )
+}

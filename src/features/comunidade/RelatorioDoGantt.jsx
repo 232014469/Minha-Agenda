@@ -5,7 +5,12 @@ import { IniciaisDeQuemFaz, LegendaDeQuemFaz } from './MarcasDeQuemFaz'
 import './colaboracao.css'
 import { pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import { vivos } from './grupo'
-import { SITUACAO, gerarRelatorio, textoDoRelatorio } from './relatorio'
+import {
+  SITUACAO,
+  encontros,
+  gerarRelatorio,
+  textoDoRelatorio,
+} from './relatorio'
 import './RelatorioDoGantt.css'
 
 const curta = (texto) =>
@@ -409,9 +414,10 @@ const COR = {
 
 /**
  * Gráfico de linhas do relatório (burnup e burndown): eixo "Demanda" de pé
- * e "Tempo" deitado, legenda em cima com bolinhas, grade leve e bolinhas
- * marcando a linha real de tempos em tempos. `series`: [{ chave, nome,
- * cor, marcada }]; os valores null (o futuro) não são desenhados.
+ * e "Tempo" deitado, legenda em cima com bolinhas e grade leve. `series`:
+ * [{ chave, nome, cor, encontraCom }]; com `encontraCom`, a linha ganha
+ * bolinhas onde encontra a outra série. Os valores null (o futuro) não são
+ * desenhados.
  */
 function GraficoDoRelatorio({ id, titulo, resumo, pontos, series, maximo }) {
   const [foco, setFoco] = useState(null)
@@ -558,28 +564,24 @@ function GraficoDoRelatorio({ id, titulo, resumo, pontos, series, maximo }) {
               style={{ stroke: serie.cor }}
             />
           ))}
+          {/* Bolinhas só onde a linha marcada encontra a outra (o real
+              cruza ou coincide com o planejado) */}
           {series
-            .filter((serie) => serie.marcada)
-            .map((serie) => {
-              const lista = valores(serie.chave)
-              const cada = Math.max(1, Math.ceil(lista.length / 5))
-
-              return lista
-                .filter(
-                  (_, ordem) =>
-                    ordem % cada === 0 || ordem === lista.length - 1,
-                )
-                .map(([indice, valor]) => (
+            .filter((serie) => serie.encontraCom)
+            .flatMap((serie) =>
+              encontros(pontos, serie.chave, serie.encontraCom).map(
+                ({ posicao, valor }) => (
                   <circle
-                    key={`${serie.chave}-${indice}`}
-                    cx={x(indice)}
+                    key={`${serie.chave}-${posicao}`}
+                    cx={x(posicao)}
                     cy={y(valor)}
                     r="4"
                     className="rel-marca"
                     style={{ fill: serie.cor }}
                   />
-                ))
-            })}
+                ),
+              ),
+            )}
 
           {atual && (
             <line
@@ -701,7 +703,12 @@ function Burndown({ burndown }) {
       maximo={total}
       series={[
         { chave: 'ideal', nome: 'Planejado', cor: COR.planejado },
-        { chave: 'restantes', nome: 'Real', cor: COR.real, marcada: true },
+        {
+          chave: 'restantes',
+          nome: 'Real',
+          cor: COR.real,
+          encontraCom: 'ideal',
+        },
       ]}
     />
   )
