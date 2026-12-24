@@ -284,3 +284,101 @@ export function encontros(pontos, chave, outra) {
       indice === 0 || achado.posicao - achados[indice - 1].posicao >= 0.6,
   )
 }
+
+/**
+ * As inclinações de uma curva suave que passa por todos os pontos sem
+ * inventar morros (cúbica monótona, de Fritsch-Carlson): onde os dados
+ * ficam parados, a curva também fica. `valores`: [[x, y]] com x crescente.
+ */
+function inclinacoes(valores) {
+  const n = valores.length
+  const delta = []
+
+  for (let i = 0; i < n - 1; i += 1) {
+    delta.push(
+      (valores[i + 1][1] - valores[i][1]) / (valores[i + 1][0] - valores[i][0]),
+    )
+  }
+
+  const m = valores.map((_, i) =>
+    i === 0
+      ? delta[0]
+      : i === n - 1
+        ? delta[n - 2]
+        : delta[i - 1] * delta[i] <= 0
+          ? 0
+          : (delta[i - 1] + delta[i]) / 2,
+  )
+
+  for (let i = 0; i < n - 1; i += 1) {
+    if (delta[i] === 0) {
+      m[i] = 0
+      m[i + 1] = 0
+    } else {
+      const a = m[i] / delta[i]
+      const b = m[i + 1] / delta[i]
+      const soma = a * a + b * b
+
+      if (soma > 9) {
+        const t = 3 / Math.sqrt(soma)
+
+        m[i] = t * a * delta[i]
+        m[i + 1] = t * b * delta[i]
+      }
+    }
+  }
+
+  return m
+}
+
+/**
+ * O caminho SVG da curva suave pelos pontos (já na tela: [[x, y]]). Com um
+ * ponto só, nada; com dois, uma reta.
+ */
+export function curvaSuave(pontosNaTela) {
+  if (pontosNaTela.length < 2) return ''
+
+  const m = inclinacoes(pontosNaTela)
+  const numero = (valor) => valor.toFixed(1)
+  let caminho = `M${numero(pontosNaTela[0][0])},${numero(pontosNaTela[0][1])}`
+
+  for (let i = 0; i < pontosNaTela.length - 1; i += 1) {
+    const [x0, y0] = pontosNaTela[i]
+    const [x1, y1] = pontosNaTela[i + 1]
+    const terco = (x1 - x0) / 3
+
+    caminho += ` C${numero(x0 + terco)},${numero(y0 + m[i] * terco)} ${numero(
+      x1 - terco,
+    )},${numero(y1 - m[i + 1] * terco)} ${numero(x1)},${numero(y1)}`
+  }
+
+  return caminho
+}
+
+/**
+ * O valor da curva suave em `posicao` (pode ser entre dois pontos), para a
+ * bolinha de um encontro cair em cima da linha. `valores`: [[x, y]].
+ */
+export function valorNaCurva(valores, posicao) {
+  const i = valores.findIndex(
+    ([x], indice) =>
+      indice < valores.length - 1 &&
+      posicao <= valores[indice + 1][0] &&
+      posicao >= x,
+  )
+
+  if (i === -1) return valores.find(([x]) => x === posicao)?.[1] ?? null
+
+  const m = inclinacoes(valores)
+  const [x0, y0] = valores[i]
+  const [x1, y1] = valores[i + 1]
+  const h = x1 - x0
+  const t = (posicao - x0) / h
+
+  return (
+    (2 * t ** 3 - 3 * t ** 2 + 1) * y0 +
+    (t ** 3 - 2 * t ** 2 + t) * h * m[i] +
+    (-2 * t ** 3 + 3 * t ** 2) * y1 +
+    (t ** 3 - t ** 2) * h * m[i + 1]
+  )
+}

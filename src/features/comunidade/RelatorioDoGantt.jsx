@@ -7,7 +7,9 @@ import { pinturaDaBarra, quemFaz } from './pinturaDeQuemFaz'
 import { vivos } from './grupo'
 import {
   SITUACAO,
+  curvaSuave,
   encontros,
+  valorNaCurva,
   gerarRelatorio,
   textoDoRelatorio,
 } from './relatorio'
@@ -437,13 +439,9 @@ function GraficoDoRelatorio({ id, titulo, resumo, pontos, series, maximo }) {
     pontos
       .map((ponto, indice) => [indice, ponto[chave]])
       .filter(([, valor]) => valor !== null && valor !== undefined)
+  // As linhas fazem curvas suaves entre os dias (sem passar dos dados)
   const caminho = (chave) =>
-    valores(chave)
-      .map(
-        ([indice, valor], ordem) =>
-          `${ordem ? 'L' : 'M'}${x(indice).toFixed(1)},${y(valor).toFixed(1)}`,
-      )
-      .join(' ')
+    curvaSuave(valores(chave).map(([indice, valor]) => [x(indice), y(valor)]))
   const pulo = Math.max(1, Math.ceil(pontos.length / 8))
   const atual = foco !== null ? pontos[foco] : null
 
@@ -574,7 +572,7 @@ function GraficoDoRelatorio({ id, titulo, resumo, pontos, series, maximo }) {
                   <circle
                     key={`${serie.chave}-${posicao}`}
                     cx={x(posicao)}
-                    cy={y(valor)}
+                    cy={y(valorNaCurva(valores(serie.chave), posicao) ?? valor)}
                     r="4"
                     className="rel-marca"
                     style={{ fill: serie.cor }}

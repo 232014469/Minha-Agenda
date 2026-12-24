@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { encontros, gerarRelatorio, textoDoRelatorio } from './relatorio'
+import {
+  curvaSuave,
+  encontros,
+  gerarRelatorio,
+  textoDoRelatorio,
+  valorNaCurva,
+} from './relatorio'
 
 const hoje = new Date(2026, 11, 10)
 const membros = [
@@ -155,5 +161,27 @@ describe('as bolinhas do burndown', () => {
       { posicao: 1.5, valor: 2.5 },
       { posicao: 3, valor: 1 },
     ])
+  })
+})
+
+describe('as curvas dos gráficos', () => {
+  it('passam pelos pontos sem inventar morros', () => {
+    const valores = [
+      [0, 4],
+      [1, 4],
+      [2, 1],
+      [3, 1],
+    ]
+
+    expect(curvaSuave(valores)).toMatch(/^M0\.0,4\.0 C/)
+    // Nos dias, o valor é o do dado; onde ficou parado, a curva também fica
+    expect(valorNaCurva(valores, 1)).toBeCloseTo(4)
+    expect(valorNaCurva(valores, 0.5)).toBeCloseTo(4)
+    expect(valorNaCurva(valores, 2.5)).toBeCloseTo(1)
+    // Na descida, fica entre os dois valores
+    const meio = valorNaCurva(valores, 1.5)
+
+    expect(meio).toBeGreaterThan(1)
+    expect(meio).toBeLessThan(4)
   })
 })
