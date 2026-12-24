@@ -198,8 +198,9 @@
 }
 
 .lembrete-voo.saindo {
+  /* Sem z-index: no Safari, a camada própria que ele criava deixava o
+     papel desenhado parado no lugar enquanto a bolinha voava */
   position: relative;
-  z-index: 2;
   pointer-events: none;
   animation: lembrete-vai-de-lado 0.76s linear forwards;
 }
