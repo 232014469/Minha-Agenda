@@ -526,14 +526,21 @@
   top: 50%;
   height: 10px;
   border-radius: 999px;
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--cor-sprint, var(--tema)) 70%, var(--cor-papel))
-        var(--feito),
-      transparent var(--feito)
-    ),
-    color-mix(in srgb, var(--cor-texto) 12%, var(--cor-papel));
+  /* A parte feita é uma camada de cor única com a largura do progresso:
+     sem parada "transparente" no degradê (o Safari pintava de preto as
+     sprints em 0%) */
+  --relg-feito-cor: color-mix(
+    in srgb,
+    var(--cor-sprint, var(--tema)) 70%,
+    var(--cor-papel)
+  );
+  background-color: color-mix(in srgb, var(--cor-texto) 12%, var(--cor-papel));
+  background-image: linear-gradient(
+    var(--relg-feito-cor),
+    var(--relg-feito-cor)
+  );
+  background-repeat: no-repeat;
+  background-size: var(--feito) 100%;
   translate: 0 -50%;
 }
 
@@ -634,8 +641,20 @@
   font-size: 0.44rem;
 }
 
-/* O relatório na janela de impressão (Baixar PDF): página A4, fundo
-   branco, sem botões nem dicas, cada bloco inteiro numa página */
+/* Os gráficos na tela: um embaixo do outro */
+.rel-graficos {
+  display: grid;
+  gap: 16px;
+}
+
+/* O relatório na janela de impressão (Baixar PDF): A4 com margens de
+   12 mm, letra menor e tudo na mesma escala; os gráficos lado a lado; as
+   linhas de listas e tabelas nunca se partem entre duas páginas */
+:root:has(> body.rel-impressao) {
+  background: #fff;
+  font-size: 10px;
+}
+
 body.rel-impressao {
   margin: 0;
   padding: 0;
@@ -647,37 +666,107 @@ body.rel-impressao {
 }
 
 body.rel-impressao .rel {
-  max-width: 190mm;
+  gap: 12px;
+  max-width: 186mm;
   margin: 0 auto;
-  padding: 10mm 0;
+  padding: 12mm 0;
 }
 
-body.rel-impressao .rel-acoes,
 body.rel-impressao .rel-dica,
-body.rel-impressao .rel-mira {
+body.rel-impressao .rel-mira,
+body.rel-impressao .so-leitor {
   display: none;
 }
 
 body.rel-impressao .rel-topo {
-  padding-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 2px solid var(--tema);
 }
 
 body.rel-impressao .rel-topo h3 {
   font-family: var(--fonte-titulo);
-  font-size: 1.5rem;
+  font-size: 1.7rem;
 }
 
+body.rel-impressao .rel-numeros {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+body.rel-impressao .rel-numero {
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+body.rel-impressao .rel-graficos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+body.rel-impressao .rel-grafico {
+  padding: 6px 8px;
+}
+
+/* Os gráficos ficam com metade da largura: as letras de dentro crescem
+   para continuarem legíveis no papel */
+body.rel-impressao .rel-eixo {
+  font-size: 15px;
+}
+
+body.rel-impressao .rel-eixo-nome {
+  font-size: 14px;
+}
+
+body.rel-impressao .rel-secao {
+  gap: 6px;
+}
+
+body.rel-impressao h4 {
+  margin: 0;
+  font-size: 1.2rem;
+  break-after: avoid;
+}
+
+/* O Safari só respeita "não partir no meio" em blocos comuns (não dentro
+   de grade): no papel, o relatório, as seções, as listas e o cronograma
+   viram blocos, com o espaço entre eles na margem */
+body.rel-impressao .rel,
 body.rel-impressao .rel-secao,
+body.rel-impressao .rel-lista,
+body.rel-impressao .relg {
+  display: block;
+}
+
+body.rel-impressao .rel > * + *,
+body.rel-impressao .rel-graficos + *,
+body.rel-impressao .rel-secao > * + * {
+  margin-top: 10px;
+}
+
+body.rel-impressao .rel-lista > * + * {
+  margin-top: 5px;
+}
+
+body.rel-impressao .relg > * + * {
+  margin-top: 2px;
+}
+
+/* Nunca partir no meio: os números, cada gráfico, cada linha de lista ou
+   tabela e cada sprint do cronograma */
 body.rel-impressao .rel-numeros,
-body.rel-impressao .relg,
 body.rel-impressao .rel-grafico,
+body.rel-impressao .rel-graficos,
+body.rel-impressao .rel-linha,
+body.rel-impressao .relg-bloco,
+body.rel-impressao .relg-linha,
+body.rel-impressao .rel-atrasadas li,
 body.rel-impressao tr {
   break-inside: avoid;
 }
 
-body.rel-impressao h4 {
-  break-after: avoid;
+/* A legenda do cronograma fica junto dele */
+body.rel-impressao .relg + * {
+  break-before: avoid;
 }
 
 @media print {

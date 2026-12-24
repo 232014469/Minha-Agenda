@@ -229,9 +229,13 @@ ${estilos}
 
         <CronogramaDoProjeto grupo={grupo} membros={membros} hoje={hoje} />
 
-        {relatorio.burndown && <Burnup burndown={relatorio.burndown} />}
-
-        {relatorio.burndown && <Burndown burndown={relatorio.burndown} />}
+        {/* Os dois gráficos juntos: no PDF, lado a lado */}
+        {relatorio.burndown && (
+          <div className="rel-graficos">
+            <Burnup burndown={relatorio.burndown} />
+            <Burndown burndown={relatorio.burndown} />
+          </div>
+        )}
 
         {relatorio.sprints.length > 0 && (
           <section className="rel-secao" aria-labelledby="rel-sprints">
