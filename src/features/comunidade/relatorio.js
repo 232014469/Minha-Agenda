@@ -104,30 +104,66 @@ export function gerarRelatorio({
     const ate = new Date(Math.max(...fins))
     const total = comPrazo.length
     const dias = Math.max(1, diasEntre(de, ate))
+    // O id de cada tarefa começa pela hora em que ela foi criada (novoId)
+    // (outros ids, como os de teste, contam desde o começo)
+    const criadaEm = (cartao) => {
+      const [antes, depois] = String(cartao.id).split('-')
+      const hora = depois ? parseInt(antes, 36) : NaN
+
+      return /^[0-9a-z]{8,9}$/.test(antes) &&
+        hora > Date.UTC(2020, 0, 1) &&
+        hora < Date.UTC(2100, 0, 1)
+        ? meiaNoite(new Date(hora))
+        : null
+    }
     const feitaEm = (cartao) =>
       feita(cartao) ? meiaNoite(new Date(cartao.alteradoEm || 0)) : null
     const pontos = []
+    const burnup = []
 
     for (let indice = 0; indice <= dias; indice += 1) {
       const dia = somarDias(de, indice)
 
+      // Só até hoje (o futuro ainda não aconteceu)
+      const feitasAte =
+        dia <= diaDeHoje
+          ? comPrazo.filter((cartao) => {
+              const quando = feitaEm(cartao)
+
+              return quando && quando <= dia
+            }).length
+          : null
+
       pontos.push({
         dia: textoDoDia(dia),
-        ideal: Math.round((total - (total * indice) / dias) * 10) / 10,
-        // Só até hoje (o futuro ainda não aconteceu)
-        restantes:
+        ideal: Math.round((total - (total * indice) / dias) * 100) / 100,
+        restantes: feitasAte === null ? null : total - feitasAte,
+      })
+      // Burnup: as entregas (feitas até o dia), as demandas (tarefas que já
+      // existiam no dia, então o escopo pode crescer) e o planejado (uma
+      // reta de zero até o escopo todo no fim)
+      burnup.push({
+        dia: textoDoDia(dia),
+        feitas: feitasAte,
+        demandas:
           dia <= diaDeHoje
-            ? total -
-              comPrazo.filter((cartao) => {
-                const quando = feitaEm(cartao)
+            ? comPrazo.filter((cartao) => {
+                const quando = criadaEm(cartao)
 
-                return quando && quando <= dia
+                return !quando || quando <= dia
               }).length
             : null,
+        planejadas: Math.round(((total * indice) / dias) * 100) / 100,
       })
     }
 
-    burndown = { de: textoDoDia(de), ate: textoDoDia(ate), total, pontos }
+    burndown = {
+      de: textoDoDia(de),
+      ate: textoDoDia(ate),
+      total,
+      pontos,
+      burnup,
+    }
   }
 
   return {

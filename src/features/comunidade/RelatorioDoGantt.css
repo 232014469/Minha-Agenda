@@ -260,6 +260,23 @@
   border-radius: 0;
 }
 
+.rel-chave-escopo {
+  height: 0;
+  border-top: 2px solid var(--cor-borda-forte);
+  border-radius: 0;
+}
+
+/* Burnup: a linha do escopo todo e a área do que já foi entregue */
+.rel-escopo {
+  stroke: var(--cor-borda-forte);
+  stroke-width: 2;
+}
+
+.rel-area {
+  fill: color-mix(in srgb, var(--tema) 22%, transparent);
+  stroke: none;
+}
+
 /* Burndown */
 .rel-grafico {
   position: relative;
@@ -578,4 +595,115 @@
   min-width: 14px;
   height: 14px;
   font-size: 0.44rem;
+}
+
+/* O relatório na janela de impressão (Baixar PDF): página A4, fundo
+   branco, sem botões nem dicas, cada bloco inteiro numa página */
+body.rel-impressao {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: var(--cor-texto);
+  font-family: var(--fonte-texto);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body.rel-impressao .rel {
+  max-width: 190mm;
+  margin: 0 auto;
+  padding: 10mm 0;
+}
+
+body.rel-impressao .rel-acoes,
+body.rel-impressao .rel-dica,
+body.rel-impressao .rel-mira {
+  display: none;
+}
+
+body.rel-impressao .rel-topo {
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--tema);
+}
+
+body.rel-impressao .rel-topo h3 {
+  font-family: var(--fonte-titulo);
+  font-size: 1.5rem;
+}
+
+body.rel-impressao .rel-secao,
+body.rel-impressao .rel-numeros,
+body.rel-impressao .relg,
+body.rel-impressao .rel-grafico,
+body.rel-impressao tr {
+  break-inside: avoid;
+}
+
+body.rel-impressao h4 {
+  break-after: avoid;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body.rel-impressao .rel {
+    max-width: none;
+    padding: 0;
+  }
+}
+
+/* Burnup e burndown: legenda em cima com bolinhas, eixos com setas */
+.rel-legenda-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin: 0 0 4px;
+  padding: 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.72rem;
+  list-style: none;
+}
+
+.rel-legenda-topo li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rel-legenda-bolinha {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.rel-serie {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.rel-marca {
+  stroke: var(--cor-papel);
+  stroke-width: 1.5;
+}
+
+.rel-eixo-linha {
+  stroke: #4a90d9;
+  stroke-width: 2;
+}
+
+.rel-seta {
+  fill: #4a90d9;
+}
+
+.rel-eixo-nome {
+  fill: var(--cor-texto);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }

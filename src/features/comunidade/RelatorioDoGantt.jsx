@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { diaDe, montarGantt } from './gantt'
 import { contribuicaoDoGrupo, textoDaContribuicao } from './contribuicao'
 import { IniciaisDeQuemFaz, LegendaDeQuemFaz } from './MarcasDeQuemFaz'
@@ -31,11 +31,13 @@ function Barra({ feitas, fazendo = 0, total, rotulo }) {
 }
 
 /**
- * Relatório do grupo a partir do Gantt: números gerais, burndown, cada
- * sprint e cada integrante. Dá para copiar em texto ou imprimir (PDF).
+ * Relatório do grupo a partir do Gantt: números gerais, burnup, burndown,
+ * cada sprint e cada integrante. Dá para copiar em texto ou baixar em PDF
+ * (o relatório inteiro numa página só para imprimir, pronto para entregar).
  */
 export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
   const [copiado, setCopiado] = useState(false)
+  const artigo = useRef(null)
   const hoje = new Date()
   const relatorio = gerarRelatorio({
     sprints: vivos(grupo.sprints),
@@ -58,14 +60,68 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
     }
   }
 
-  function imprimir() {
-    document.body.classList.add('imprimindo-relatorio')
-    window.addEventListener(
-      'afterprint',
-      () => document.body.classList.remove('imprimindo-relatorio'),
-      { once: true },
-    )
-    window.print()
+  // O PDF: o relatório vai sozinho para uma janela de impressão (com as
+  // mesmas cores, em modo claro), de onde se escolhe "Salvar como PDF". O
+  // nome do arquivo sai do título: "Relatório - grupo - data"
+  function baixarPdf() {
+    const conteudo = artigo.current
+
+    if (!conteudo) return
+
+    const janela = window.open('', '_blank')
+
+    // Janela bloqueada: imprime a própria página, só com o relatório
+    if (!janela) {
+      document.body.classList.add('imprimindo-relatorio')
+      window.addEventListener(
+        'afterprint',
+        () => document.body.classList.remove('imprimindo-relatorio'),
+        { once: true },
+      )
+      window.print()
+      return
+    }
+
+    const raiz = document.documentElement
+    const tema = raiz.dataset.tema === 'vidro' ? 'sobrio' : raiz.dataset.tema
+    const estilos = [
+      ...document.querySelectorAll('link[rel="stylesheet"], style'),
+    ]
+      .map((elemento) => elemento.outerHTML)
+      .join('\n')
+    const titulo = `Relatório - ${grupo.nome || 'grupo'} - ${hoje
+      .toLocaleDateString('pt-BR')
+      .replaceAll('/', '-')}`
+
+    janela.document.open()
+    janela.document.write(`<!doctype html>
+<html lang="pt-BR" data-tema="${tema ?? ''}" data-modo="claro">
+<head>
+<meta charset="utf-8">
+<base href="${document.baseURI}">
+<title>${titulo.replace(/</g, '')}</title>
+${estilos}
+</head>
+<body class="rel-impressao">${conteudo.outerHTML}</body>
+</html>`)
+    janela.document.close()
+
+    const imprimirQuandoPronto = () => {
+      janela.focus()
+      janela.print()
+      janela.addEventListener('afterprint', () => janela.close(), {
+        once: true,
+      })
+    }
+
+    // Espera as letras e as folhas de estilo carregarem
+    if (janela.document.readyState === 'complete') {
+      setTimeout(imprimirQuandoPronto, 300)
+    } else {
+      janela.addEventListener('load', () =>
+        setTimeout(imprimirQuandoPronto, 300),
+      )
+    }
   }
 
   if (!relatorio.total) {
@@ -78,13 +134,22 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
   }
 
   return (
-    <article className="rel" aria-labelledby="rel-titulo">
+    <article className="rel" aria-labelledby="rel-titulo" ref={artigo}>
       <header className="rel-topo">
         <div>
           <h3 id="rel-titulo">Relatório · {grupo.nome}</h3>
           <p className="comu-nota">
             Gerado em {hoje.toLocaleDateString('pt-BR')} a partir do Gantt e do
             Quadro.
+            {relatorio.burndown &&
+              ` Período do projeto: ${curta(relatorio.burndown.de)} a ${curta(relatorio.burndown.ate)}.`}
+          </p>
+          <p className="comu-nota rel-integrantes">
+            Integrantes:{' '}
+            {membros
+              .filter((membro) => !membro.saiu)
+              .map((membro) => membro.nome)
+              .join(', ')}
           </p>
         </div>
         <div className="rel-acoes">
@@ -94,9 +159,10 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
           <button
             type="button"
             className="comu-botao comu-botao-forte"
-            onClick={imprimir}
+            title="Abre o relatório completo para salvar em PDF (ou imprimir)"
+            onClick={baixarPdf}
           >
-            Imprimir / PDF
+            Baixar PDF
           </button>
         </div>
       </header>
@@ -153,6 +219,8 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
       </div>
 
       <CronogramaDoProjeto grupo={grupo} membros={membros} hoje={hoje} />
+
+      {relatorio.burndown && <Burnup burndown={relatorio.burndown} />}
 
       {relatorio.burndown && <Burndown burndown={relatorio.burndown} />}
 
@@ -326,79 +394,107 @@ export default function RelatorioDoGantt({ grupo, membros, membroDe }) {
   )
 }
 
+/** O número com uma casa, à brasileira (1,6), e inteiro sem casa. */
+const umaCasa = (valor) =>
+  Number.isInteger(valor)
+    ? String(valor)
+    : (Math.round(valor * 10) / 10).toLocaleString('pt-BR')
+
+/** As cores dos gráficos (as mesmas em todos os temas, como no modelo). */
+const COR = {
+  planejado: '#5cb85c',
+  real: '#d1492e',
+  entregas: '#f0a33a',
+}
+
 /**
- * Burndown: quantas tarefas faltam a cada dia (linha cheia, até hoje)
- * contra o ritmo ideal (tracejada), do começo ao fim do projeto.
+ * Gráfico de linhas do relatório (burnup e burndown): eixo "Demanda" de pé
+ * e "Tempo" deitado, legenda em cima com bolinhas, grade leve e bolinhas
+ * marcando a linha real de tempos em tempos. `series`: [{ chave, nome,
+ * cor, marcada }]; os valores null (o futuro) não são desenhados.
  */
-function Burndown({ burndown }) {
+function GraficoDoRelatorio({ id, titulo, resumo, pontos, series, maximo }) {
   const [foco, setFoco] = useState(null)
   const largura = 640
-  const altura = 200
-  const margem = { esquerda: 32, direita: 12, topo: 12, baixo: 26 }
+  const altura = 230
+  const margem = { esquerda: 46, direita: 14, topo: 14, baixo: 40 }
   const dentroX = largura - margem.esquerda - margem.direita
   const dentroY = altura - margem.topo - margem.baixo
-  const { pontos, total } = burndown
+  // Grade em números inteiros: até 5 faixas
+  const degrau = Math.max(1, Math.ceil(maximo / 5))
+  const linhasDaGrade = Math.max(1, Math.ceil(maximo / degrau))
+  const topo = degrau * linhasDaGrade
   const passo = dentroX / Math.max(1, pontos.length - 1)
   const x = (indice) => margem.esquerda + indice * passo
-  const y = (valor) => margem.topo + dentroY - (valor / total) * dentroY
-  const linha = (chave) =>
+  const y = (valor) => margem.topo + dentroY - (valor / topo) * dentroY
+  const valores = (chave) =>
     pontos
       .map((ponto, indice) => [indice, ponto[chave]])
-      .filter(([, valor]) => valor !== null)
+      .filter(([, valor]) => valor !== null && valor !== undefined)
+  const caminho = (chave) =>
+    valores(chave)
       .map(
         ([indice, valor], ordem) =>
           `${ordem ? 'L' : 'M'}${x(indice).toFixed(1)},${y(valor).toFixed(1)}`,
       )
       .join(' ')
-  const reais = pontos.filter((ponto) => ponto.restantes !== null)
-  const ultimo = reais.at(-1)
-  const marcas = [0, Math.round(total / 2), total].filter(
-    (valor, indice, todos) => todos.indexOf(valor) === indice,
-  )
   const pulo = Math.max(1, Math.ceil(pontos.length / 8))
   const atual = foco !== null ? pontos[foco] : null
 
   return (
-    <section className="rel-secao" aria-labelledby="rel-burndown">
-      <h4 id="rel-burndown">Burndown</h4>
-      <p className="comu-nota">
-        Quantas tarefas com prazo ainda faltam, dia a dia
-        {ultimo
-          ? `: hoje faltam ${ultimo.restantes} de ${total}, e o ideal seria ${ultimo.ideal}.`
-          : '.'}
-      </p>
+    <section className="rel-secao" aria-labelledby={id}>
+      <h4 id={id}>{titulo}</h4>
+      <p className="comu-nota">{resumo}</p>
       <div className="rel-grafico">
+        <ul className="rel-legenda-topo" aria-hidden="true">
+          {series.map((serie) => (
+            <li key={serie.chave}>
+              <span
+                className="rel-legenda-bolinha"
+                style={{ background: serie.cor }}
+              />
+              {serie.nome}
+            </li>
+          ))}
+        </ul>
         <svg
           viewBox={`0 0 ${largura} ${altura}`}
           role="img"
-          aria-label="Gráfico de burndown: tarefas restantes por dia, real e ideal"
+          aria-label={`Gráfico de ${titulo.toLowerCase()}: ${series
+            .map((serie) => serie.nome.toLowerCase())
+            .join(', ')} ao longo do tempo`}
           onMouseLeave={() => setFoco(null)}
         >
-          {marcas.map((valor) => (
-            <g key={valor}>
-              <line
-                x1={margem.esquerda}
-                x2={largura - margem.direita}
-                y1={y(valor)}
-                y2={y(valor)}
-                className="rel-grade"
-              />
-              <text
-                x={margem.esquerda - 6}
-                y={y(valor) + 3}
-                textAnchor="end"
-                className="rel-eixo"
-              >
-                {valor}
-              </text>
-            </g>
-          ))}
+          {/* Grade e números do eixo da demanda */}
+          {Array.from({ length: linhasDaGrade + 1 }, (_, indice) => {
+            const valor = degrau * indice
+
+            return (
+              <g key={indice}>
+                <line
+                  x1={margem.esquerda}
+                  x2={largura - margem.direita}
+                  y1={y(valor)}
+                  y2={y(valor)}
+                  className="rel-grade"
+                />
+                <text
+                  x={margem.esquerda - 6}
+                  y={y(valor) + 3}
+                  textAnchor="end"
+                  className="rel-eixo"
+                >
+                  {valor}
+                </text>
+              </g>
+            )
+          })}
           {pontos.map((ponto, indice) =>
             indice % pulo === 0 || indice === pontos.length - 1 ? (
               <text
                 key={ponto.dia}
                 x={x(indice)}
-                y={altura - 8}
+                y={margem.topo + dentroY + 14}
                 textAnchor="middle"
                 className="rel-eixo"
               >
@@ -406,16 +502,85 @@ function Burndown({ burndown }) {
               </text>
             ) : null,
           )}
-          <path d={linha('ideal')} className="rel-ideal" />
-          <path d={linha('restantes')} className="rel-real" />
-          {ultimo && (
-            <circle
-              cx={x(pontos.indexOf(ultimo))}
-              cy={y(ultimo.restantes)}
-              r="4"
-              className="rel-ponto"
+          {/* Os eixos: Demanda (de pé) e Tempo (deitado), com setas */}
+          <line
+            x1={margem.esquerda}
+            x2={margem.esquerda}
+            y1={margem.topo + dentroY}
+            y2={margem.topo - 4}
+            className="rel-eixo-linha"
+            markerEnd={`url(#${id}-seta)`}
+          />
+          <line
+            x1={margem.esquerda}
+            x2={largura - margem.direita + 4}
+            y1={margem.topo + dentroY}
+            y2={margem.topo + dentroY}
+            className="rel-eixo-linha"
+            markerEnd={`url(#${id}-seta)`}
+          />
+          <defs>
+            <marker
+              id={`${id}-seta`}
+              viewBox="0 0 10 10"
+              refX="8"
+              refY="5"
+              markerWidth="5"
+              markerHeight="5"
+              orient="auto"
+            >
+              <path d="M0,0 L10,5 L0,10 Z" className="rel-seta" />
+            </marker>
+          </defs>
+          <text
+            x={12}
+            y={margem.topo + dentroY / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 12 ${margem.topo + dentroY / 2})`}
+            className="rel-eixo-nome"
+          >
+            DEMANDA
+          </text>
+          <text
+            x={margem.esquerda + dentroX / 2}
+            y={altura - 4}
+            textAnchor="middle"
+            className="rel-eixo-nome"
+          >
+            TEMPO
+          </text>
+
+          {series.map((serie) => (
+            <path
+              key={serie.chave}
+              d={caminho(serie.chave)}
+              className="rel-serie"
+              style={{ stroke: serie.cor }}
             />
-          )}
+          ))}
+          {series
+            .filter((serie) => serie.marcada)
+            .map((serie) => {
+              const lista = valores(serie.chave)
+              const cada = Math.max(1, Math.ceil(lista.length / 5))
+
+              return lista
+                .filter(
+                  (_, ordem) =>
+                    ordem % cada === 0 || ordem === lista.length - 1,
+                )
+                .map(([indice, valor]) => (
+                  <circle
+                    key={`${serie.chave}-${indice}`}
+                    cx={x(indice)}
+                    cy={y(valor)}
+                    r="4"
+                    className="rel-marca"
+                    style={{ fill: serie.cor }}
+                  />
+                ))
+            })}
+
           {atual && (
             <line
               x1={x(foco)}
@@ -444,37 +609,101 @@ function Burndown({ burndown }) {
             style={{ left: `${(x(foco) / largura) * 100}%` }}
           >
             <strong>{curta(atual.dia)}</strong>
-            {atual.restantes !== null && (
-              <span>Faltavam {atual.restantes}</span>
+            {series.map((serie) =>
+              atual[serie.chave] === null ||
+              atual[serie.chave] === undefined ? null : (
+                <span key={serie.chave}>
+                  {serie.nome} {umaCasa(atual[serie.chave])}
+                </span>
+              ),
             )}
-            <span>Ideal {atual.ideal}</span>
           </span>
         )}
       </div>
-      <p className="comu-nota rel-legenda">
-        <span className="rel-chave rel-chave-real" /> Real
-        <span className="rel-chave rel-chave-ideal" /> Ideal
-      </p>
       <table className="so-leitor">
-        <caption>Burndown por dia</caption>
+        <caption>{titulo} por dia</caption>
         <thead>
           <tr>
             <th scope="col">Dia</th>
-            <th scope="col">Faltavam</th>
-            <th scope="col">Ideal</th>
+            {series.map((serie) => (
+              <th key={serie.chave} scope="col">
+                {serie.nome}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {pontos.map((ponto) => (
             <tr key={ponto.dia}>
               <td>{curta(ponto.dia)}</td>
-              <td>{ponto.restantes ?? '—'}</td>
-              <td>{ponto.ideal}</td>
+              {series.map((serie) => (
+                <td key={serie.chave}>
+                  {ponto[serie.chave] === null
+                    ? '—'
+                    : umaCasa(ponto[serie.chave])}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
       </table>
     </section>
+  )
+}
+
+/**
+ * Burnup: as entregas (laranja) subindo até as demandas (vermelho, o escopo,
+ * que pode crescer quando entram tarefas novas), com o planejado em reta
+ * (verde), de zero até o escopo todo no fim.
+ */
+function Burnup({ burndown }) {
+  const { burnup, total } = burndown
+  const ultimo = burnup.filter((ponto) => ponto.feitas !== null).at(-1)
+
+  return (
+    <GraficoDoRelatorio
+      id="rel-burnup"
+      titulo="Burnup"
+      resumo={
+        ultimo
+          ? `Quanto das demandas já foi entregue: até hoje, ${ultimo.feitas} de ${ultimo.demandas} tarefas; pelo planejado, já seriam ${umaCasa(ultimo.planejadas)}.`
+          : 'Quanto das demandas já foi entregue, dia a dia.'
+      }
+      pontos={burnup}
+      maximo={Math.max(total, ...burnup.map((ponto) => ponto.demandas ?? 0))}
+      series={[
+        { chave: 'feitas', nome: 'Entregas', cor: COR.entregas },
+        { chave: 'demandas', nome: 'Demandas', cor: COR.real },
+        { chave: 'planejadas', nome: 'Planejado', cor: COR.planejado },
+      ]}
+    />
+  )
+}
+
+/**
+ * Burndown: o que falta a cada dia (vermelho, real, com bolinhas) contra o
+ * planejado em reta (verde), do total até zero no fim do projeto.
+ */
+function Burndown({ burndown }) {
+  const { pontos, total } = burndown
+  const ultimo = pontos.filter((ponto) => ponto.restantes !== null).at(-1)
+
+  return (
+    <GraficoDoRelatorio
+      id="rel-burndown"
+      titulo="Burndown"
+      resumo={
+        ultimo
+          ? `Quantas tarefas com prazo ainda faltam: hoje faltam ${ultimo.restantes} de ${total}; pelo planejado, faltariam ${umaCasa(ultimo.ideal)}.`
+          : 'Quantas tarefas com prazo ainda faltam, dia a dia.'
+      }
+      pontos={pontos}
+      maximo={total}
+      series={[
+        { chave: 'ideal', nome: 'Planejado', cor: COR.planejado },
+        { chave: 'restantes', nome: 'Real', cor: COR.real, marcada: true },
+      ]}
+    />
   )
 }
 

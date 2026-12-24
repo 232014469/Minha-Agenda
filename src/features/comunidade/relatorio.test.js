@@ -90,6 +90,43 @@ describe('relatório do Gantt', () => {
     })
   })
 
+  it('faz o burnup: entregas, demandas e o planejado em reta', () => {
+    const { burnup, total } = relatorio.burndown
+
+    expect(burnup[0]).toMatchObject({
+      dia: '2026-12-01',
+      feitas: 0,
+      planejadas: 0,
+    })
+    expect(burnup.find((ponto) => ponto.dia === '2026-12-03').feitas).toBe(1)
+    // Tarefas sem a hora de criação no id contam desde o começo
+    expect(burnup[0].demandas).toBe(total)
+    // O planejado é uma reta até o escopo todo; o futuro não tem entregas
+    expect(burnup.at(-1)).toMatchObject({
+      planejadas: total,
+      feitas: null,
+      demandas: null,
+    })
+  })
+
+  it('no burnup, a tarefa criada no meio do projeto aumenta as demandas', () => {
+    const criadaDia5 = `${new Date(2026, 11, 5, 10).getTime().toString(36)}-abc123`
+    const { burndown } = gerarRelatorio({
+      sprints,
+      cartoes: [
+        ...cartoes,
+        cartao(criadaDia5, { prazo: '2026-12-09T23:59:00' }),
+      ],
+      membros,
+      hoje,
+    })
+    const dia = (texto) =>
+      burndown.burnup.find((ponto) => ponto.dia === texto).demandas
+
+    expect(dia('2026-12-04')).toBe(3)
+    expect(dia('2026-12-05')).toBe(4)
+  })
+
   it('escreve o relatório em texto', () => {
     const texto = textoDoRelatorio(relatorio, {
       grupo: 'Projeto',
